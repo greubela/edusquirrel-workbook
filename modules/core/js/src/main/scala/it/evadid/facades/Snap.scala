@@ -136,9 +136,7 @@ object Snap {
 
   @js.native
   @JSGlobal("ScriptsMorph")
-  class ScriptsMorph() extends Morph:
-
-    def scriptsPicture(): js.UndefOr[dom.HTMLCanvasElement] = js.native
+  class ScriptsMorph() extends Morph
 
   @js.native
   @JSGlobal("ArgMorph")

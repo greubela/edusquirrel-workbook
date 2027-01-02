@@ -13,11 +13,12 @@ introduction at the start of a section. Where the content suggests no heading of
 ([`SharedHeadings`](../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SharedHeadings.scala), e.g.
 "Darum geht es" for an introduction, "Das weißt du jetzt" for a section's closing text). `WorkbookDefinitionsSpec` checks it for every workbook.
 
-- **A text or picture between boxes** goes into the task box it leads to. One that leads to a text box shares a box
-  with it: an `ExerciseContainer` with a heading, which without an answer has no number and is no task. One that
-  stands for itself gets such a box of its own.
-- **An explanation that answers the task just done** may close that task's box, after the answer field, also with its
-  text box (phishing workbook 9.1).
+- **A text, picture or text box between boxes** goes into the task box it leads to, usually as its start: the term or
+  the piece of story a task needs stands in front of the task. Text boxes keep their own, softer heading inside it.
+- **What leads to no single task** gets a box of its own: an `ExerciseContainer` with a heading, which without an
+  answer has no number and is no task, e.g. the worked example for several tasks.
+- **An explanation that answers the task just done** closes that task's box, after the answer field
+  (phishing workbook 9.1).
 - **A heading says what the box is about.** It is no instruction ("Öffne …", "Nenne …"), which belongs into the box,
   and no "Aufgabe 1", since the workbook numbers its tasks itself.
 - **Close to the original.** The box adds only the heading: the texts of a migrated workbook keep their wording and are

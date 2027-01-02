@@ -32,7 +32,7 @@ final case class FindLineProgrammingExercise(override val elementId: ElementId, 
 
   /** The drawing shown, whose line `lineIndex` is highlighted: what a run of `program` draws. */
   def drawing(execution: ExecutionContextInformation): Future[TurtleGraphic] =
-    execution.run(program, WrittenStatements.run).map(run => TurtleGraphic(run.completedTurtleCommands))(using execution.futureExecutionContext)
+    execution.programs.run(program, WrittenStatements.run).map(run => TurtleGraphic(run.completedTurtleCommands))(using execution.futureExecutionContext)
 
   override def validateState(state: FindLineAnswer): Unit =
     require(state.chosen.forall(chosen => languages.contains(chosen.language) && chosen.place >= 1),

@@ -1,8 +1,9 @@
 package it.evadid.core.datastructures.color
 
 import it.evadid.core.util.text.Hex
+import upickle.default.ReadWriter
 
-case class RGBColor(red: Int, green: Int, blue: Int, alpha: Int = 255) extends AppColor {
+case class RGBColor(red: Int, green: Int, blue: Int, alpha: Int = 255) extends AppColor derives ReadWriter {
 
   def toRGB: RGBColor = this
 

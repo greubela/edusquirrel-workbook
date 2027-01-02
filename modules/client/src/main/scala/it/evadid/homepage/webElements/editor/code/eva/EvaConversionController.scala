@@ -1,12 +1,13 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.vm.execution.RunnableProgram
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.worker.WorkerCommands.ConversionAnalysisRequest
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
 import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange, Consequence, Normalization, ProgramDownload, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.PipelineResult
@@ -26,7 +27,7 @@ import it.evadid.vm.conversion.project.{ModuleId, TextBasedProgramModule}
   * a newer switch was requested or the editor was unmounted, and a successful one replaces the answer.
   */
 final class EvaConversionController(answer: Var[ProgrammingState], forced: Signal[ProgrammingState],
-    languages: Signal[Seq[ProgrammingLanguage]], analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) {
+    languages: Signal[Seq[ProgrammingLanguage]], forms: ProgramForms = PageWorkers.programForms) {
 
   import EvaConversionController.*
 
@@ -42,7 +43,7 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
     .map(ConversionAnalysisRequest(_, _, normalize = true))
 
   /** The analysis of what switching the current draft converts: pending until it has arrived. */
-  val analysis: Signal[Loadable[ConversionAnalysis]] = analyzer.conversionStatusOf(requests)
+  val analysis: Signal[Loadable[ConversionAnalysis]] = LoadableSignals.latestOf(requests)(forms.conversion)
 
   /** The latest analysed answer (as a forced commit writes it) with its analysis ([[LoadableSignals.latest]]), kept
     * while the next one is pending or fails, for the editors' notes.
@@ -103,9 +104,10 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
   /** Converts the answer to `tab`'s language; the converted answer then selects that tab's editor. The editor's
     * drafts are committed first, up to unreadable statements (drafts that cannot commit stay behind); the answer
     * converts once that commit is written, after the current transaction. The request is registered after the commit
-    * (whose answer change forgets earlier requests), so any later change of the answer cancels the switch.
+    * (whose answer change forgets earlier requests), so any later change of the answer cancels the switch. `written` is the
+    * answer as the converted program is written to it: by default as the student's own change.
     */
-  def switchTo(tab: EvaEditorTab): Future[Unit] =
+  def switchTo(tab: EvaEditorTab, written: Var[ProgrammingState] = answer): Future[Unit] =
     if answer.now().associatedLanguage == tab.language then {
       request.set(None)
       lastSwitch.set(None)
@@ -120,7 +122,7 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
           Future(tab.convert(source)).map { outcome =>
             if mounted.now() && request.now().contains(token) && answer.now() == source then {
               // One transaction: no observer sees the switch finished while the answer is still the old one.
-              outcome.toOption.foreach(converted => Var.set(lastSwitch -> None, request -> None, answer -> converted))
+              outcome.toOption.foreach(converted => Var.set(lastSwitch -> None, request -> None, written -> converted))
               lastSwitch.set(Some(Switched(source, tab.language, outcome)))
             }
           }

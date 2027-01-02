@@ -345,7 +345,10 @@
   "groupNone": "keines",
   "guessingGameTitle": "Zahlen erraten",
   "guessingGame": {
-    "markdown": "Aber sind eigentlich alle Pixel gleich wichtig und müssen somit auch alle betrachtet werden? Um das zu klären, wollen wir ein kleines Spiel spielen, nämlich Zahlen erraten. Es funktioniert ähnlich wie Schiffe versenken.\n\nSuche dir eine Partnerin oder einen Partner. Jeder von euch wählt eine Zahl aus den Ziffern im 3-mal-5-Pixel-Feld. Entscheidet, wer anfängt zu raten (Schere, Stein, Papier vielleicht?). Dann nennt ihr immer abwechselnd ein Feld (z. B. Feld 42), euer Mitspieler muss dann sagen, ob dieses Feld belegt ist oder nicht. Egal, ob du getroffen hast oder nicht, danach ist dein Gegenüber am Zug. Wenn du am Zug und sicher bist, welche Zahl dein Gegenüber hat, dann darfst du einmalig diese ansagen. Hast du richtig geraten, gewinnst du, andernfalls hat automatisch dein Gegenüber gewonnen. Es hat derjenige gewonnen, der zuerst 3 Runden gewinnt!\n\nTausche dich danach mit deinem Mitspieler aus: **Notiere**, welche Felder euch jeweils am meisten genützt haben, die gesuchte Zahl einzugrenzen."
+    "markdown": "Aber sind eigentlich alle Pixel gleich wichtig und müssen somit auch alle betrachtet werden? Um das zu klären, wollen wir ein kleines Spiel spielen, nämlich Zahlen erraten. Es funktioniert ähnlich wie Schiffe versenken.\n\nDer Computer hat sich in jeder Runde eine der zehn Ziffern ausgesucht. **Decke** Felder **auf**, bis du sicher bist, und **wähle** dann die Ziffer. Eine falsche Ziffer zählt wie ein aufgedecktes Feld. Versuche, mit möglichst wenigen Feldern auszukommen!"
+  },
+  "guessingGameFields": {
+    "markdown": "**Notiere**, welche Felder dir am meisten genützt haben, die gesuchte Zahl einzugrenzen."
   },
   "featureImportanceTitle": "Feature Importance",
   "featureImportance": {

@@ -71,7 +71,7 @@ object WrittenStatements {
     * from its [[run]].
     */
   def drawnBy(written: WrittenStatements, execution: ExecutionContextInformation): Future[Vector[Option[Int]]] =
-    execution.run(written.state, run).map(drawnBy)(using execution.futureExecutionContext)
+    execution.programs.run(written.state, run).map(drawnBy)(using execution.futureExecutionContext)
 
   /** The places of the calls that drew `record`'s lines, in drawing order. */
   def drawnBy(record: ProgramRunRecord): Vector[Option[Int]] = {

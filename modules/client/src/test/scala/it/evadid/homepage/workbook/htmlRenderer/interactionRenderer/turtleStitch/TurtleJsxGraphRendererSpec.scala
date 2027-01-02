@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
+import it.evadid.vm.execution.ProgramEntry
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingScenes
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.vm.execution.StaticRuns.*
 
@@ -22,7 +24,6 @@ import munit.FunSuite
 import com.raquo.airstream.state.Var
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.homepage.control.analysis.LocalWorker
 import scala.concurrent.duration.*
 
@@ -38,7 +39,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
   private val comparisons = List(segments, strokes, covered)
 
   private def assessed(commands: Seq[TurtleCommand[Double]], target: TurtleGraphic, policy: ShapeComparison) =
-    TurtleDrawingScenes.assess(commands, target, policy).fold(problem => fail(s"cannot compare: $problem"), identity)
+    TurtleDrawingScenes.assess(TurtleGraphic(commands), target, policy).fold(problem => fail(s"cannot compare: $problem"), identity)
 
   private def coverage(commands: List[TurtleCommand[Double]], target: TurtleGraphic) =
     assessed(commands, target, covered)
@@ -62,7 +63,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
         val visual = assessed(drawing(source), target, policy)
         RecreateShapeGrader(ShapeTarget.Drawing(target), GradingImportance.REQUIRED_TEST, comparison = policy)
           .resultFor(source, ExecutionContextInformation.default).map { saved =>
-            assertEquals(visual.matches, saved.isCorrect, clues(code, policy))
+            assertEquals(visual.verdict.isCorrect, saved.isCorrect, clues(code, policy))
             assertEquals(visual.scene.lines.forall(_.result == LineResult.Correct), saved.isCorrect)
           }
       }
@@ -70,8 +71,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
   }
 
   private def previewAssessment(state: ProgrammingState) =
-    CompareShapePreview(pageInfo, Var(state).signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"), ShapeComparison())
-      .assessment(ProgramAnalysis.of(state))
+    LocalWorker.programForms().comparison(state, ProgramEntry.start, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"), ShapeComparison())
 
   test("previews compare the analysed commands as graders compare the state") {
     val state = python("from turtle import *\n\nforward(12)")
@@ -79,16 +79,18 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
     val commands = drawing(state)
     comparisons.foreach { policy =>
       val preview = assessed(commands, target, policy)
-      val graded = TurtleGradingLogic.verdict(state.toBeExpression.startupDrawing, Some(target), policy)
-      assertEquals(preview.matches, graded.isCorrect, clues(policy))
+      val graded = TurtleGradingLogic.assess(state.toBeExpression.startupDrawing, target, policy).map(_.verdict)
+      assertEquals(Right(preview.verdict), graded, clues(policy))
     }
   }
 
   test("preview conversion retains Java drafts it cannot display") {
-    List("class Drawing {").foreach { code =>
-      val state = java(code)
-      val fingerprint = reference(state)
-      assert(previewAssessment(state).isLeft)
+    import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+    val code = "class Drawing {"
+    val state = java(code)
+    val fingerprint = reference(state)
+    previewAssessment(state).map { assessment =>
+      assert(assessment.isLeft)
       assertEquals(reference(state), fingerprint)
       assertEquals(state.toJavaCode, code)
     }
@@ -97,18 +99,22 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
   test("shape preview evaluates complete Java classes through the shared expression tree") {
     val code = "class Drawing { static void main(String[] args) { Turtle.forward(12); } }"
     val state = java(code)
-    val assessment = previewAssessment(state).toOption.get
-    assert(assessment.matches)
-    assertEquals(state.toJavaCode, code)
-    val empty = previewAssessment(ProgrammingState.fromRaw("class Drawing { static void main(String[] args) {} }", Java)).toOption.get
-    assert(!empty.matches)
+    import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+    for {
+      assessment <- previewAssessment(state)
+      empty <- previewAssessment(ProgrammingState.fromRaw("class Drawing { static void main(String[] args) {} }", Java))
+    } yield {
+      assertEquals(assessment.map(_.verdict.isCorrect), Right(true))
+      assertEquals(state.toJavaCode, code)
+      assertEquals(empty.map(_.verdict.isCorrect), Right(false))
+    }
   }
 
   test("while the program cannot be drawn, the shape preview keeps its last drawing and says why") {
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
     val answer = Var[ProgrammingState](python("from turtle import *\n\nforward(12)"))
     val element = CompareShapePreview(pageInfo, answer.signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"),
-      ShapeComparison(), 20.millis, LocalWorker.analyzer()).getDomElement()
+      ShapeComparison(), 20.millis, LocalWorker.programForms()).getDomElement()
     val close = mount(element)
     val root = element.ref
 
@@ -132,7 +138,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
     val answer = Var[ProgrammingState](python("from turtle import *\n\npencolor(\"red\")\nforward(12)"))
     val element = CompareShapePreview(pageInfo, answer.signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"),
-      ShapeComparison(), 20.millis, LocalWorker.analyzer()).getDomElement()
+      ShapeComparison(), 20.millis, LocalWorker.programForms()).getDomElement()
     val close = mount(element)
     val root = element.ref
 
@@ -159,9 +165,10 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
   }
 
   test("shape preview assesses supported turtle commands") {
-    val assessment = previewAssessment(python("from turtle import *\n\nforward(12)")).toOption.get
-    assert(assessment.matches)
-    assert(assessment.scene.lines.forall(_.result == LineResult.Correct))
+    import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+    previewAssessment(python("from turtle import *\n\nforward(12)")).map { assessment =>
+      assert(assessment.exists(shown => shown.verdict.isCorrect && shown.scene.lines.forall(_.result == LineResult.Correct)), assessment.toString)
+    }
   }
 
   private def assertPoint(actual: Point[Double], expected: Point[Double]): Unit = {
@@ -279,7 +286,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
     cases.foreach { (commands, expected) =>
       comparisons.zip(expected).foreach { (policy, matches) =>
         val result = assessed(commands, target, policy)
-        assertEquals(result.matches, matches, clue = (commands, policy))
+        assertEquals(result.verdict.isCorrect, matches, clue = (commands, policy))
         assertEquals(result.scene.lines.forall(_.result == LineResult.Correct), matches)
       }
     }
@@ -287,7 +294,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
       command("pendown"), command("forward", 10)))
     val detour = List(command("forward", 10), command("penup"), command("goto", 10, 5), command("goto", 20, 0),
       command("pendown"), command("forward", 10))
-    assertEquals(comparisons.map(policy => assessed(detour, disconnected, policy).matches),
+    assertEquals(comparisons.map(policy => assessed(detour, disconnected, policy).verdict.isCorrect),
       List(false, true, true))
   }
 
@@ -298,7 +305,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
       val expected = graphic(commands)
       comparisons.foreach { policy =>
         val result = assessed(commands, expected, policy)
-        assert(result.matches, clue = (commands, policy))
+        assert(result.verdict.isCorrect, clue = (commands, policy))
         assert(result.scene.lines.nonEmpty)
       }
       val neutral = shown(TurtleDrawingScenes.drawingScene(commands))
@@ -312,7 +319,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
     val repeated = List(command("forward", 10), command("backward", 10), command("forward", 10))
     List(split, repeated).foreach { commands =>
       val result = coverage(commands, expected)
-      assert(result.matches, clue = result)
+      assert(result.verdict.isCorrect, clue = result)
       val scene = result.scene
       assertEquals(scene.lines.map(_.result), List(LineResult.Correct))
       assertEquals(scene.lines.map(_.jump), List(false))
@@ -327,7 +334,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
     val expected = graphic(List(command("forward", 10)))
     val reversed = List(command("penup"), command("forward", 10), command("pendown"),
       command("backward", 10), command("penup"), command("goto", 50, 50))
-    assert(coverage(reversed, expected).matches)
+    assert(coverage(reversed, expected).verdict.isCorrect)
     val scene = coverage(reversed, expected).scene
     assertEquals(scene.lines.map(_.result), List(LineResult.Correct))
     assertEquals(scene.lines.map(_.jump), List(false))
@@ -340,7 +347,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
     val actual = List(command("forward", 10), command("penup"), command("goto", 30, 30),
       command("pendown"), command("forward", 5))
     val result = coverage(actual, expected)
-    assert(!result.matches)
+    assert(!result.verdict.isCorrect)
     val scene = result.scene
     assertEquals(scene.lines.map(_.result), List(LineResult.Correct, LineResult.Missing, LineResult.Unexpected))
     // Scenes are in SVG coordinates (y down); goto takes turtle coordinates (y up).
@@ -361,7 +368,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
     val nearby = List(command("penup"), command("forward", 2), command("pendown"),
       command("forward", 9.9), command("right", 90), command("forward", 10))
     List(split, reversed, nearby).foreach { commands =>
-      assert(coverage(commands, expected).matches)
+      assert(coverage(commands, expected).verdict.isCorrect)
       val scene = coverage(commands, expected).scene
       assertEquals(scene.lines.map(_.result), List(LineResult.Correct, LineResult.Correct))
       assertEquals(scene.angles.map(angle => (angle.lineBefore, angle.lineAfter)), List((0, 1)))
@@ -389,20 +396,20 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
     assertPoint(shown(TurtleDrawingScenes.drawingScene(reset)).lines.head.start, Point(0.0, 0.0))
     assertPoint(shown(TurtleDrawingScenes.drawingScene(reset)).lines.head.end, Point(5.0, 0.0))
     val home = List(command("forward", 10), command("right", 45), command("home"), command("forward", 5))
-    assert(coverage(home, graphic(List(command("forward", 10)))).matches)
+    assert(coverage(home, graphic(List(command("forward", 10)))).verdict.isCorrect)
     assertEquals(shown(TurtleDrawingScenes.drawingScene(home)).angles, Nil)
     List(clear, reset).foreach { commands =>
-      assert(coverage(commands, graphic(commands)).matches)
+      assert(coverage(commands, graphic(commands)).verdict.isCorrect)
     }
   }
 
   test("coverage handles empty and zero-only drawings without assigning a success color at rest") {
     val zero = List(command("forward", 0), command("right", 90), command("forward", -0.0))
     val empty = graphic(Nil)
-    assert(coverage(zero, empty).matches)
+    assert(coverage(zero, empty).verdict.isCorrect)
     assertEquals(shown(TurtleDrawingScenes.targetScene(empty)).lines, Nil)
     assertEquals(coverage(zero, empty).scene.lines, Nil)
-    assert(!coverage(List(command("forward", 1)), empty).matches)
+    assert(!coverage(List(command("forward", 1)), empty).verdict.isCorrect)
     assertEquals(coverage(List(command("forward", 1)), empty).scene.lines.map(_.result),
       List(LineResult.Unexpected))
   }

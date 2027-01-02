@@ -23,10 +23,17 @@ describe('startup loading', {concurrency:true}, () => {
     const languages=new Promise(resolve=>releaseLanguages=resolve);
     const config=new Promise(resolve=>releaseConfig=resolve);
     const open=()=>editorOpeners(page).first();
-    const preview=()=>page.locator('.be-program-snap-renderer__canvas:not(dialog *)').first();
+    const preview=()=>page.locator('.be-program-snap-renderer__image:not(dialog *)').first();
     // Pixel coverage, rather than DOM presence, proves that scripts were actually drawn.
     const hasBlocks=canvas=>canvas && canvas.width>1 && canvas.height>1 &&
       new Set(canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data).size>8;
+    const showsBlocks=image=>{
+      if(!image.complete || image.naturalWidth<=1) return false;
+      const canvas=Object.assign(document.createElement('canvas'),{width:image.naturalWidth,height:image.naturalHeight});
+      const context=canvas.getContext('2d');
+      context.drawImage(image,0,0);
+      return new Set(context.getImageData(0,0,canvas.width,canvas.height).data).size>8;
+    };
     const editorDrawn=()=>page.waitForFunction(`(${hasBlocks})(document.querySelector('dialog[open] canvas[aria-label="Block program editor"]'))`);
     const runtimeScripts=()=>page.locator('script[src*="20260212TurtleStitch/"]').evaluateAll(scripts=>scripts.map(script=>script.src));
 
@@ -98,7 +105,7 @@ describe('startup loading', {concurrency:true}, () => {
     test('once the runtime has loaded, the preview draws its blocks and the closed editor stays closed',async()=>{
       releaseLibraries();releaseConfig();
       await page.waitForFunction(()=>typeof window.SnapSerializer?.prototype.__eduOriginal_appName_loadProjectModel === 'function' && !!window.EduSquirrelCodeMirror && !!window.JXG && !!window.Algebrite);
-      await page.waitForFunction(hasBlocks,await preview().elementHandle());
+      await page.waitForFunction(showsBlocks,await preview().elementHandle());
       assert.equal(await page.locator('dialog[open]').count(),0,'late readiness cannot resurrect an unmounted editor');
     });
 

@@ -23,8 +23,8 @@ for all of them; problems in the text itself are one list of diagnostics with tw
    never hangs without explanation.
 4. **Errors are diagnostics, not results.** Why the current text cannot run is shown at its place in the code, not
    by replacing the result view.
-5. **Core first.** The selection lives in shared core (`LatestResult.after`); `InteractionSignals`, `LoadableSignals`
-   and `ProgramAnalyzer` only adapt it to signals. The earlier annotation is chosen by `FeedbackRecord.latestCompleted`,
+5. **Core first.** The selection lives in shared core (`LatestResult.after`); `InteractionSignals` and
+   `LoadableSignals` only adapt it to signals. The earlier annotation is chosen by `FeedbackRecord.latestCompleted`,
    from the history (`InteractionHistory.latestCompleted`) or, for formats it does not record (program runs), from the
    session (`FeedbackControl.latestAnnotation`).
 6. **Reasons are `MessageText`.** A reason is a language-map entry with its arguments, as every text core names; no
@@ -64,7 +64,7 @@ Sources:
 | Source | Entry point | Previous value from |
 | --- | --- | --- |
 | Annotation (run, steps, Pyodide trace) | `FeedbackControl.latestAnnotation`, `InteractionSignals.latestAnnotation` | the latest completed record of any answer |
-| Static analysis (turtle preview) | `ProgramAnalyzer.latestOf`, `LoadableSignals.latestResultOf` | the last ready analysis |
+| Static analysis (turtle preview) | `ProgramForms`, `LoadableSignals.latestResultOf` | the last ready analysis |
 
 What an interaction reports as answered, graded and finished is not a `LatestResult`: `InteractionReport` always
 reports the latest answer the learner gave (`InteractionHistory.latestGiven`), never an earlier one.
@@ -101,7 +101,7 @@ where it arises (parser, converter, run), not by the view.
 
 ## Plan
 
-1. Implemented: `LatestResult`, `Freshness` in core; `FeedbackControl.latestAnnotation`; `ProgramAnalyzer.latestOf`.
+1. Implemented: `LatestResult`, `Freshness` in core; `FeedbackControl.latestAnnotation`; `LoadableSignals.latestResultOf`.
 2. Implemented: turtle shape preview and console read `LatestResult` (`LatestResultStatus`).
 3. Debugger reads it, with `LineShift` for its positions (open). Implemented: `lastReady` and `DeferredRendering` are
    gone; their views read `LatestResult` and show `LatestResultStatus`.

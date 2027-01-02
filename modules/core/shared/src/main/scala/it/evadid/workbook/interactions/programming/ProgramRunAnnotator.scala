@@ -5,7 +5,8 @@ import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ModuleInputs, ProgramEngine, ProgramRun, ProgramRunRecord, ProgramRunRequest, ProgramStop}
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.RunProgramRequest
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, ExecutionWorker, FeedbackRunningBehavior, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, WorkbookInteractionElement}
+import it.evadid.workbook.interactions.programming.forms.{ExecutionWorker, ProgramForms, ProgramWorkers}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, WorkbookInteractionAnnotator}
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat
@@ -15,7 +16,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.core.datastructures.state.State
 
 import java.util.concurrent.atomic.AtomicBoolean
-import scala.concurrent.Future
+import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.DurationInt
 
 /** Runs a program as a request configures it ([[AnnotationRequest.programRun]]) by the engine it names
@@ -24,7 +25,7 @@ import scala.concurrent.duration.DurationInt
   * stepped run and the runs graders judge ([[ProgramRunAnnotator.read]]).
   *
   * A static run executes here, without a worker ([[ProgramRun.of]]): the interpreter's limits end it, and stopping ends
-  * it at its next step; the startup run with default limits is the analysis's ([[ExecutionContextInformation.analysis]]),
+  * it at its next step; the startup run with default limits is the analysis's ([[ProgramForms.analysis]]),
   * so the program runs from its start once for the analysis and this annotation. A run in Pyodide runs on a worker of
   * its own ([[ProgramTraceAnnotator.runInPyodide]]), its log arriving as parts; stopping terminates the worker. At most
   * `maxConcurrentRuns` runs that may run in Pyodide go at once ([[limited]]); another one stops the oldest. A request an
@@ -57,7 +58,7 @@ final case class ProgramRunAnnotator(override val runningBehavior: FeedbackRunni
   def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
       partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = ProgramRunFormat.run(state, request) match {
     case None => FeedbackRun(Future.failed(SerializedException("A program run needs its request")), () => ())
-    case Some(run) => ProgramRunAnnotator.start(state, run, execution, partial)
+    case Some(run) => ProgramRunAnnotator.start(state, run, execution.programs, partial)(using execution.futureExecutionContext)
   }
 }
 
@@ -79,38 +80,38 @@ object ProgramRunAnnotator {
     * ([[ProgramRunAnnotator.annotate]]) and any other program's ([[result]]). Parts arrive as `partial`; a run that
     * ends as the answer's result fails with [[FeedbackRun.Ended]].
     */
-  def start(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation,
-      partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = run.engine match {
-    case ProgramEngine.Static => static(state, run, execution)
+  def start(state: ProgrammingState, run: ProgramRunRequest, programs: ProgramForms,
+      partial: ProgramRunRecord => Unit)(using ExecutionContext): FeedbackRun[ProgramRunRecord] = run.engine match {
+    case ProgramEngine.Static => static(state, run, programs)
     case ProgramEngine.Pyodide => ProgramTraceAnnotator.unsupported(state, run) match {
       case Some(reason) => FeedbackRun.ended(unrunnable(run, reason))
-      case None => worker(state, run, execution).fold(ProgramTraceAnnotator.noWorker)(ProgramTraceAnnotator.runInPyodide(state, run, execution, _, partial))
+      case None => worker(state, run, programs.workers).fold(ProgramTraceAnnotator.noWorker)(ProgramTraceAnnotator.runInPyodide(state, run, _, partial))
     }
     case ProgramEngine.PyodideOrStatic =>
-      val pyodide = if ProgramTraceAnnotator.unsupported(state, run).isEmpty then worker(state, run, execution) else None
-      pyodide.fold(static(state, run, execution))(ProgramTraceAnnotator.runInPyodide(state, run, execution, _, partial))
+      val pyodide = if ProgramTraceAnnotator.unsupported(state, run).isEmpty then worker(state, run, programs.workers) else None
+      pyodide.fold(static(state, run, programs))(ProgramTraceAnnotator.runInPyodide(state, run, _, partial))
   }
 
   /** The worker Pyodide runs `run` of `state` on ([[ProgramStop]]) and how to release it: one bounded by its limits runs
-    * on the shared worker, where the executor has one, and releasing it does nothing; any other on a worker of its own
+    * on the shared worker, where there is one, and releasing it does nothing; any other on a worker of its own
     * within its time, which releasing terminates. None where no such worker is available.
     */
   private def worker(state: ProgrammingState, run: ProgramRunRequest,
-      execution: ExecutionContextInformation): Option[ExecutionWorker] = run.stop match {
-    case ProgramStop.Limits => Option.when(WorkerCommands.runProgram.isHandledBy(execution.executor, RunProgramRequest(state, run)))(
-      ExecutionWorker(execution.executor, () => ()))
-    case ProgramStop.Manual => execution.isolatedExecution(run.limits.maxSeconds.seconds)
+      workers: ProgramWorkers): Option[ExecutionWorker] = run.stop match {
+    case ProgramStop.Limits => Option.when(WorkerCommands.runProgram.isHandledBy(workers.shared, RunProgramRequest(state, run)))(
+      ExecutionWorker(workers.shared, () => ()))
+    case ProgramStop.Manual => workers.isolated(run.limits.maxSeconds.seconds)
   }
 
   /** The whole record of `run` of `state`, a program that is no answer (a sample solution, the program of a find-the-line
     * exercise): its parts joined as an answer's annotation joins them, ended with what it logged; it fails only where the
-    * execution itself fails. Callers read it through [[ExecutionContextInformation.run]], which may share it.
+    * execution itself fails. Callers read it through [[ProgramForms.run]], which shares it.
     */
-  def result(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation): Future[ProgramRunRecord] = {
+  def result(state: ProgrammingState, run: ProgramRunRequest, programs: ProgramForms)(using ExecutionContext): Future[ProgramRunRecord] = {
     val request = AnnotationRequest.Run(run)
     val parts = State(ProgramRunFormat.empty(state, request))
-    start(state, ProgramRunFormat.run(state, request).getOrElse(run), execution, part => parts.update(ProgramRunFormat.append(_, part)))
-      .result.recover { case FeedbackRun.Ended(part: ProgramRunRecord) => ProgramRunFormat.append(parts.now(), part) }(using execution.futureExecutionContext)
+    start(state, ProgramRunFormat.run(state, request).getOrElse(run), programs, part => parts.update(ProgramRunFormat.append(_, part)))
+      .result.recover { case FeedbackRun.Ended(part: ProgramRunRecord) => ProgramRunFormat.append(parts.now(), part) }
   }
 
   /** The run `run` of the graded answer, as a grader reads it from `evidence`: the recorded one, else a new one. */
@@ -119,18 +120,20 @@ object ProgramRunAnnotator {
       _.annotation(ProgramRunFormat, AnnotationRequest.Run(run), force = true)
     }
 
-  /** `run` of `state` on the interpreter; the startup run with default limits is the analysis's, recorded for `run`. */
-  private def static(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation): FeedbackRun[ProgramRunRecord] =
+  /** `run` of `state` on the interpreter; the startup run with default limits, reading any inputs, is the analysis's,
+    * recorded for `run`.
+    */
+  private def static(state: ProgrammingState, run: ProgramRunRequest, programs: ProgramForms)(using ExecutionContext): FeedbackRun[ProgramRunRecord] =
     // The interpreter measures no time and is never stopped by request, so these do not change its run.
     if run.copy(engine = ProgramEngine.Static, recordCalls = false, observe = false, stop = ProgramStop.Manual,
-      limits = run.limits.copy(maxSeconds = ExecutionLimits().maxSeconds)) == ProgramRunRequest().resolved(state) then
-      FeedbackRun(execution.analysis(state).map(_.run match {
+      limits = run.limits.copy(maxSeconds = ExecutionLimits().maxSeconds)) == ProgramRunRequest(inputs = run.inputs).resolved(state) then
+      FeedbackRun(programs.analysis(state, ProgramRunRequest(inputs = run.inputs)).map(_.run match {
         case console: ProgramRunRecord.Console => console.copy(request = run)
         case other => other
-      })(using execution.futureExecutionContext), () => ())
+      }), () => ())
     else {
       val cancelled = AtomicBoolean(false)
-      FeedbackRun(Future(ProgramRun.of(state, run, () => cancelled.get()))(using execution.futureExecutionContext), () => cancelled.set(true))
+      FeedbackRun(Future(ProgramRun.of(state, run, () => cancelled.get())), () => cancelled.set(true))
     }
 
   /** The record of `run`, which Pyodide cannot run for `reason`. */

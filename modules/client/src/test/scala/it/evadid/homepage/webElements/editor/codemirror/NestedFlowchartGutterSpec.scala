@@ -6,13 +6,13 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.analysis.FlowchartGutter
-import scala.scalajs.js.URIUtils.decodeURIComponent
+import it.evadid.core.util.io.Base64Text
 import org.scalajs.dom
 
 class NestedFlowchartGutterSpec extends EditorDomSuite {
   private def svg(image: String): dom.Element = {
     val host = dom.document.createElement("div")
-    host.innerHTML = decodeURIComponent(image.drop(image.indexOf(',') + 1))
+    host.innerHTML = String(Base64Text.read(image.drop(image.indexOf(',') + 1)), "UTF-8")
     host.firstElementChild
   }
 

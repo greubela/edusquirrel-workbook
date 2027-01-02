@@ -1,45 +1,40 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
+import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.LatestResultStatus
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
-import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.core.datastructures.language.MessageText
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
+import it.evadid.core.datastructures.state.LoadableSignals
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeComparison
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
+import it.evadid.vm.execution.ProgramEntry
 
 import scala.concurrent.duration.FiniteDuration
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** Compares the bound answer with the target as the exercise's grader does: what the answer draws from `entry` (the
   * program's start or the grader's call).
   *
-  * The board shows the latest drawing ([[ProgramAnalyzer.latestOf]]): analysis starts once the answer has rested for
+  * The board shows the latest drawing ([[LoadableSignals.latestResultOf]]): comparing starts once the answer has rested for
   * `delay`, and while the current answer cannot be drawn, the last drawing stays, dimmed, with the reason in the status
-  * line above it ([[LatestResultStatus]]); before the first drawing there is none. The program's turtle commands come
-  * from the shared analysis worker, so parsing and interpreting never block the page; only the comparison with the
-  * target runs here. All views of one preview share its latest assessment, each new one drawn on a fresh board.
+  * line above it ([[LatestResultStatus]]); before the first drawing there is none. Scene and verdict come from
+  * [[ProgramForms.comparison]], so the page only draws them. All views of one preview share its latest assessment, each
+  * new one drawn on a fresh board.
   *
   * Where the program set pen colors, a button below the drawing shows it in them while it is hovered or focused.
   */
 final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[ProgrammingState], expected: TurtleGraphic, comparison: ShapeComparison,
-    delay: FiniteDuration = ProgramAnalyzer.restingDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
+    delay: FiniteDuration = PreviewRuns.restingDelay, forms: ProgramForms = PageWorkers.programForms,
     entry: ProgramEntry = ProgramEntry.start) extends HtmlAppElement {
 
-  /** The comparison of the analysed drawing with the target, or why there is none: core's problem with the drawing
-    * or the analysis' reason why it has no commands.
-    */
-  private[turtleStitch] def assessment(analysis: ProgramAnalysis): Either[MessageText, TurtleDrawingScenes.Assessment] =
-    analysis.completedCommands.flatMap(commands =>
-      TurtleDrawingScenes.assess(commands, expected, comparison).left.map(_.text))
-
-  private lazy val latest = analyzer.latestOf(source, ProgramRunRequest(entry), delay.toMillis.toInt)(assessment)
+  private lazy val latest = LoadableSignals.latestResultOf(source, delay.toMillis.toInt)(forms.comparison(_, entry, expected, comparison))
 
   override def getDomElement(): L.Element = {
     val shown = latest.map(Some(_))

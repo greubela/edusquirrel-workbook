@@ -22,7 +22,7 @@ case object EvacuationFlowRenderer extends AnswerView.Factory[EvacuationFlowInte
       EvacuationFlowCanvas(state.signal, identity, (canvas, scenario) => EvacuationFlowCanvas.drawGraph(canvas, scenario.graph)),
       p(role := "status", text <-- state.signal.map(_.graph).combineWith(fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowSummary"))).map((graph, template) =>
         template.filledIn(Seq(graph.nodesList.size.toString, graph.peopleCount.toString, graph.exitCount.toString)))))
-    AnswerView.Card(DigitalWorkbooks("evacuationFlowPreview"), preview, () => editor(fullInfo, e, answer, None))
+    AnswerView.Card(DigitalWorkbooks("evacuationFlowPreview"), AnswerView.Preview.Shown(preview), () => editor(fullInfo, e, answer, None))
   }
 
   /** The exercise's editor on its `answer`, in the workbook's fullscreen and on its own page. */

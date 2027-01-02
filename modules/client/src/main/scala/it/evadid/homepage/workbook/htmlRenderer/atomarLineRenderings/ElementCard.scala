@@ -32,7 +32,7 @@ case class ElementCard(fullInfo: FullInfo, headline: WorkbookContent, content: D
 
   lazy val contentElement: Element = section.fold(div(body *))(_.body(body *))
 
-  lazy val domElement: Element = div(cls := "element-card", labelElement, contentElement)
+  lazy val domElement: HtmlElement = div(cls := "element-card", labelElement, contentElement)
 
   override def getDomElement(): L.Element = domElement
 }

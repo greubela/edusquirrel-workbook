@@ -21,7 +21,8 @@ stay German. Remaining source content: [migration inventory](../../project/digit
   ([marks in a picture](../image-marks.md)); this is ungraded, since many things can be a hazard. The cat photos are
   marked and graded; further groups of similar pictures are a written answer.
 - Labelling the network diagram becomes a matching of the six terms with the marks A to F drawn into the picture.
-- The partner game of chapter 3 is played on paper; the workbook keeps its rules and asks which fields helped.
+- The partner game of chapter 3 is played against the computer ([guessing a covered picture](../pixel-guessing.md)): a
+  wrong digit costs as much as a field instead of losing the round. The workbook still asks which fields helped.
 - Drawing hidden neurons (chapter 3, tasks 5 and 6) becomes a table of the three new detectors with a pixel canvas that
   shows all five, and four threshold neurons (digits 8, 7, 4 and 1) whose inputs are the five detectors. The original
   lets learners choose their four digits; 2 and 5 cannot be told apart by these detectors. The simplified five-pixel

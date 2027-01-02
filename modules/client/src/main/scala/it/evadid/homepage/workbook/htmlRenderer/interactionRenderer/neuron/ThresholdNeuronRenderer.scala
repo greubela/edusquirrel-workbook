@@ -19,7 +19,7 @@ case object ThresholdNeuronRenderer extends AnswerView.Factory[ThresholdNeuronIn
     val summary = p(cls := "neuron-preview", role := "status", text <-- state.signal.map(p => e.matches(p).count(identity))
       .combineWith(fullInfo.signals.textSignal(InteractionEditorLabel.NeuronEditor("Progress")))
       .map((count, text) => text.filledIn(Seq(count.toString, e.examples.size.toString))))
-    AnswerView.Card(InteractionEditorLabel.NeuronEditor("Title"), summary,
+    AnswerView.Card(InteractionEditorLabel.NeuronEditor("Title"), AnswerView.Preview.Shown(summary),
       () => ThresholdNeuronEditor(fullInfo, state, e.inputLabels, e.examples, answer.reset))
   }
 }
