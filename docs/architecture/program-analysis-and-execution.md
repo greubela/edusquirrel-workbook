@@ -103,7 +103,7 @@ from the language editor to the
 a unit of its own: only the shown one exists, Eva's toolbar and settings follow it, and leaving the editor commits its
 drafts as unmounting does. The debugger requests the answer's stepped run (`SteppedRuns`, a `RequestedAnnotation`,
 reused for an unchanged answer) and never runs anything itself: the recorded run is the only
-reference. A `StepNavigator` moves through it; step k shows the code that ran (`ProgramAnalysis.python`, the line that
+reference. A `StepPlayer` moves through it; step k shows the code that ran (`ProgramAnalysis.python`, the line that
 runs next marked in CodeMirror; a program of several files shows a tab per file, the tab of the file whose line runs
 next marked and chosen at each step, while a tab or a picked call shows another file until the next step), the calls with their variables as a tree table ([design](../lookandfeel/debugger-variables.md)), the console so far
 (`ProgrammingExecutionPanel.console`) and the drawing so far (`TurtleStepPanel.scene`). Eva offers it where the page

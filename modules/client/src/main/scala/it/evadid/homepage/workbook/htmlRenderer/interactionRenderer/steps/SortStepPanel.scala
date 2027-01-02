@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.basic.{LabelSelection, LatestResultStatus}
+import it.evadid.homepage.webElements.basic.{LabelSelection, LatestResultStatus, StepPlayer}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.vm.execution.ProgramRunRequest
@@ -33,7 +33,7 @@ final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunReques
     SortStepPanel.Replay(example.toVector, execution.value.fold(Nil)(shown => ListCommand.withSwaps(example, shown.observations.listCommands)), reads)
   }.distinct
 
-  private val navigator = new StepNavigator(replay.map(_.steps.size), text)
+  private val player = StepPlayer.keepingPosition(replay.map(_.steps.size))
 
   private def bars(replay: SortStepPanel.Replay, step: Int): Element = {
     val values = replay.listAt(step)
@@ -66,9 +66,9 @@ final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunReques
 
   override def getDomElement(): Element = div(cls := "step-panel sort-step-panel",
     LatestResultStatus.line(latest.map(Some(_)), status),
-    div(LatestResultStatus.dimmed(latest.map(Some(_))), child <-- replay.combineWith(navigator.step).map(bars)),
-    navigator.element,
-    p(cls := "step-panel__caption", aria.live := "polite", child.text <-- LabelSelection.formatted(replay.combineWith(navigator.step),
+    div(LatestResultStatus.dimmed(latest.map(Some(_))), child <-- replay.combineWith(player.position).map(bars)),
+    StepNavigator(player, text).element,
+    p(cls := "step-panel__caption", aria.live := "polite", child.text <-- LabelSelection.formatted(replay.combineWith(player.position),
       Seq(InteractionEditorLabel.SortSteps("Start"), InteractionEditorLabel.SortSteps("Get"), InteractionEditorLabel.SortSteps("Set"), InteractionEditorLabel.SortSteps("Swap"), InteractionEditorLabel.SortSteps("Length")), text)((replay, step) => Some(caption(replay, step)))),
     div(cls := "step-panel__footer",
       label(cls := "step-panel__toggle",

@@ -2,7 +2,9 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.slideshow
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.player.PlayerMove
 import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.basic.StepPlayer
 import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView, HtmlRenderFactory}
 import it.evadid.workbook.abstractions.InteractionFormat.{SlideshowFormat, State}
 import it.evadid.workbook.history.InteractionHistory
@@ -13,41 +15,39 @@ import it.evadid.workbook.interactions.slideshow.*
   */
 object HtmlSlideshowEditor extends AnswerView.Factory[SlideshowFormat.type, Slideshow] {
 
-  /** The shown slide with localized navigation buttons; navigating makes the newly shown slide the answer. */
+  /** The shown slide with localized navigation buttons; navigating makes the newly shown slide the answer. It has
+    * no bar to jump or play: a slide counts as seen once it was the answer. */
   override def answerView(fullInfo: FullInfo, slideshow: Slideshow, answer: AnswerBinding[State[SlideshowFormat.type]]): AnswerView = {
-    val totalSlides = slideshow.panelSize
     val currentIndex: Signal[Int] = answer.answer.signal.map(state => slideshow.indexOf(state.shownPanel).getOrElse(0)).distinct
 
-    def navigateBy(offset: Int): Unit = {
-      val oldIndex = slideshow.indexOf(answer.answer.now().shownPanel).getOrElse(0)
-      slideshow.showing((oldIndex + offset).max(0).min(totalSlides - 1)).foreach(answer.answer.set)
-    }
+    val player = StepPlayer(currentIndex, Val(slideshow.panelSize - 1), Observer(index => slideshow.showing(index).foreach(answer.answer.set)))
 
     def navigation(): Element =
       div(
         cls := "slide-deck-navigation",
         button(
           child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("plantWorkshop/slideshowBack")),
-          disabled <-- currentIndex.map(_ == 0),
-          onClick.mapTo(-1) --> navigateBy
+          disabled <-- player.atStart,
+          onClick.mapTo(PlayerMove.Previous) --> player.move
         ),
         span(
           cls := "slide-deck-counter",
-          child.text <-- currentIndex.map(counter(slideshow, _))
+          child.text <-- player.position.map(counter(slideshow, _))
         ),
         button(
           child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("plantWorkshop/slideshowNext")),
-          disabled <-- currentIndex.map(_ >= totalSlides - 1),
-          onClick.mapTo(1) --> navigateBy
+          disabled <-- player.atEnd,
+          onClick.mapTo(PlayerMove.Next) --> player.move
         )
       )
 
     AnswerView.Inline(div(
       cls := "slide-deck-container",
       onMountCallback(_ => answer.recordShown()),
+      player.binder,
       div(
         cls := "slide-deck-content",
-        child <-- currentIndex.map(createSlideshowPanelDom(fullInfo, slideshow, _))
+        child <-- player.position.map(createSlideshowPanelDom(fullInfo, slideshow, _))
       ),
       navigation()
     ), "slide-deck")

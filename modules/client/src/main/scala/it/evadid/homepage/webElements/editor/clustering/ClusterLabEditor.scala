@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.state.Loadable
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.{DrawingPointer, HtmlTabElement, UiIcon}
+import it.evadid.homepage.webElements.basic.{DrawingPointer, HtmlTabElement, StepPlayer, UiIcon}
 import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.homepage.webElements.editor.controls.EditorModes
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.StepNavigator
@@ -71,12 +71,12 @@ final case class ClusterLabEditor(fullInfo: FullInfo, answer: Var[ClusterExperim
 
   /** The algorithm step by step from its start, whose centres clicks choose in k-means. */
   private def runPlot: Element = withData(found.run) { run =>
-    val navigator = StepNavigator(Val(run.steps.size - 1), t)
-    val clicked = navigator.step.map(step => run.algorithm match {
+    val player = StepPlayer.keepingPosition(Val(run.steps.size - 1))
+    val clicked = player.position.map(step => run.algorithm match {
       case kMeans: ClusterAlgorithm.KMeans if step == 0 => Some(toggleCenter(kMeans, run.steps.headOption.toSeq.flatMap(_.centers)))
       case _ => None
     })
-    div(cls := "cluster-lab__run", plot(run, navigator.step.map(run.steps), clicked), Option.when(run.steps.size > 1)(navigator.element))
+    div(cls := "cluster-lab__run", plot(run, player.position.map(run.steps), clicked), Option.when(run.steps.size > 1)(StepNavigator(player, t).element))
   }
 
   private def resultPlot: Element = withData(found.run)(run => plot(run, Val(run.result), Val(None)))

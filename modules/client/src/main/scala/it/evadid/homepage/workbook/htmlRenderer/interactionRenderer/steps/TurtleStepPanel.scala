@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.basic.{LabelSelection, LatestResultStatus}
+import it.evadid.homepage.webElements.basic.{LabelSelection, LatestResultStatus, StepPlayer}
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{TurtleJsxGraphRenderer, TurtleLegend}
@@ -38,20 +38,20 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
   private val commands: Signal[Vector[TurtleCommand[Double]]] =
     latest.map(_.value.fold(Vector.empty)(_.turtleCommands.toVector)).distinct
 
-  private val navigator = new StepNavigator(commands.map(_.size), text)
+  private val player = StepPlayer.keepingPosition(commands.map(_.size))
 
   private val template = target.fold(Nil)(TurtleScene.template)
 
   private val scenes: Signal[TurtleScene] =
-    commands.combineWith(navigator.step).map((all, step) => TurtleStepPanel.scene(all, step).copy(template = template))
+    commands.combineWith(player.position).map((all, step) => TurtleStepPanel.scene(all, step).copy(template = template))
 
   override def getDomElement(): Element = div(cls := "step-panel turtle-step-panel",
     LatestResultStatus.line(shown, status),
     // Each program and step gets a fresh board in its default view.
     div(LatestResultStatus.dimmed(shown), TurtleJsxGraphRenderer.render(scenes, "Turtle steps", text(TurtleJsxGraphRenderer.ResetViewLabel))),
     TurtleLegend(scenes.map(TurtleLegend.steps), text, single = true),
-    navigator.element,
-    p(cls := "step-panel__caption", aria.live := "polite", child.text <-- LabelSelection.formatted(commands.combineWith(navigator.step), Seq(InteractionEditorLabel.TurtleSteps("Start"), InteractionEditorLabel.TurtleSteps("Command")), text) { (all, step) =>
+    StepNavigator(player, text).element,
+    p(cls := "step-panel__caption", aria.live := "polite", child.text <-- LabelSelection.formatted(commands.combineWith(player.position), Seq(InteractionEditorLabel.TurtleSteps("Start"), InteractionEditorLabel.TurtleSteps("Command")), text) { (all, step) =>
       Some(if step == 0 then InteractionEditorLabel.TurtleSteps("Start") -> Nil
       else InteractionEditorLabel.TurtleSteps("Command") -> Seq(step.toString, TurtleStepPanel.describe(all(step - 1))))
     }),

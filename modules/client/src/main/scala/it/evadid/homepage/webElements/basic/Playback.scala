@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 
 import scala.concurrent.duration.FiniteDuration
 
-/** Play and pause for anything that advances in steps (a step navigator, a dictionary coding, a transfer, an
+/** Play and pause for anything that advances in steps (a [[StepPlayer]], a dictionary coding, a transfer, an
   * evacuation). While playing and mounted ([[binder]]), every `interval` it calls `step` with the current `state`;
   * `step` advances its owner and answers whether there is more, and playing pauses at the end. It also pauses on
   * unmount and whenever `locked` turns true, and does not tick while locked. Speed is the `interval` signal. See

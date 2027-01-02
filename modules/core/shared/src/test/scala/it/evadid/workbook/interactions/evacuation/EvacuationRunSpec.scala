@@ -1,7 +1,9 @@
 package it.evadid.workbook.interactions.evacuation
 
-import it.evadid.evacuation.core.datastructures.matrix.MatrixPosition
-import it.evadid.evacuation.evacuationGrid.algorithm.escaping.EvacuationMetaData
+import it.evadid.evacuation.core.datastructures.matrix.{MatrixPosition, Neighbourhood}
+import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy
+import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy.{CGSimInfo, CGStepInfo}
+import it.evadid.evacuation.evacuationGrid.algorithm.escaping.{EvacuationStep, PersonOrderSelector}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.content.wip.CreateEvacuationWorkbook
@@ -48,21 +50,30 @@ class EvacuationRunSpec extends FunSuite {
     val simulated = run(corridor)
     assertEquals(simulated.result.steps, 3)
     assertEquals(simulated.result.remainingPeople, 0)
-    assertEquals(simulated.stepsUntil(simulated.simulation.states.size - 1), 3)
-    assert(EvacuationMetaData(simulated.simulation, 0, "neumann", "test").success)
+    // Each step shows another floor, from the one before the run to the empty one at its end.
+    val shown = (0 to 3).map(simulated.floorAfter)
+    assertEquals(shown.distinct.size, 4)
+    assertEquals((shown.head, shown.last.persons.size), (corridor.floorMap, 0))
+  }
+  test("the engine stops at a step budget and reports who remains") {
+    def simulate(limit: Int) = EvacuationStep.calculateEvacuation(corridor.floorMap, Neighbourhood.neumann,
+      ClosestGoalStrategy(PersonOrderSelector.getIdSelector[CGSimInfo, CGStepInfo], stableRoutes = true), limit)
+    val simulation = simulate(1)
+    assertEquals(simulation.steps.distinct.count(_ > 0), 1)
+    assert(simulation.states.last.persons.nonEmpty)
+    intercept[IllegalArgumentException](simulate(0))
   }
   test("blocked or exit-free scenarios keep their people and are reported blocked") {
     for (plan <- List(EvacuationFloorPlan.sketched("P##E"), EvacuationFloorPlan.sketched("PP.."))) {
       val simulated = run(plan)
       assert(simulated.simulation.states.last.persons.nonEmpty)
-      assert(!EvacuationMetaData(simulated.simulation, 0, "neumann", "test").success)
       assertEquals(simulated.result.outcome, EvacuationOutcome.Blocked)
     }
   }
   test("zero-person and initially-safe scenarios succeed without movement steps") {
     for (plan <- List(EvacuationFloorPlan.sketched("...E"), EvacuationFloorPlan.sketched("...S"))) {
       val simulated = run(plan)
-      assert(simulated.isLastState(0))
+      assertEquals(simulated.floorAfter(0), simulated.simulation.states.last)
       assertEquals(simulated.result.steps, 0)
       assertEquals(simulated.result.outcome, EvacuationOutcome.Evacuated)
     }

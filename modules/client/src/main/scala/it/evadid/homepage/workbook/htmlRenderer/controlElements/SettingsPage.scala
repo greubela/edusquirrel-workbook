@@ -140,7 +140,7 @@ final case class SettingsPage(fullInfo: FullInfo) {
   /** The layouts of the workbook's floors ([[EvacuationFloorPlan.spriteMaps]]) with their label. */
   private val spriteMapLayouts = List("default" -> WorkbookLabel.Settings("SpriteMapDefault"), "topdown" -> WorkbookLabel.Settings("SpriteMapTopdown"))
 
-  /** The evacuation simulators: how fast they play, whether the flow player starts over, its first strategy, and the grid's
+  /** The evacuation simulators: how fast they play, whether a run starts over, the flow player's first strategy, and the grid's
     * sprite map per layout, automatic or one of the layout's.
     */
   private def evacuation(simulators: Var[EvacuationEditorConfig]): Section = {

@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.state.Loadable
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, UiIcon}
+import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, StepPlayer, UiIcon}
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.eva.EvaToolbarControls
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgrammingExecutionLabels, ProgrammingExecutionPanel, RequestedAnnotation}
@@ -46,9 +46,8 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
   /** The last position is the run's end: its final state ([[it.evadid.vm.execution.python.ProgramStep.ended]]), else,
     * for a run stopped before it ended, the position after its last step.
     */
-  private val navigator = StepNavigator(run.map(value => if value.steps.lastOption.exists(_.ended) then value.steps.size - 1 else value.steps.size)
-    .distinct, labels.text)
-  private val position: Signal[(ProgramRunRecord.Stepped, Int)] = run.combineWith(navigator.step)
+  private val player = StepPlayer.keepingPosition(run.map(value => if value.steps.lastOption.exists(_.ended) then value.steps.size - 1 else value.steps.size).distinct)
+  private val position: Signal[(ProgramRunRecord.Stepped, Int)] = run.combineWith(player.position)
 
   /** The files the recorded run ran, or why they cannot be shown. */
   private val source: Signal[Either[String, Vector[ProgramFile]]] = steps.annotation.program.flatMapSwitch(_.fold(Val(Right(Vector.empty): Either[String, Vector[ProgramFile]]))(program =>
@@ -64,7 +63,7 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
   private def ends(value: ProgramRunRecord.Stepped, step: Int): Boolean = value.steps.lift(step).forall(_.ended)
 
   /** What the line that runs next and the end of the run say. */
-  private val status: Signal[String] = steps.annotation.annotation.combineWith(navigator.step).flatMapSwitch {
+  private val status: Signal[String] = steps.annotation.annotation.combineWith(player.position).flatMapSwitch {
     case (FeedbackState.Ended(outcome, _), step) => (outcome, outcome.arrived) match {
       case (_, Some(value: ProgramRunRecord.Stepped)) if !ends(value, step) => labels.next.map(_.filledIn(Seq(value.steps(step).at.line.toString)))
       case (FeedbackOutcome.Stopped(_), _) => execution.stopped
@@ -74,7 +73,7 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
   }
 
   /** The output so far, and at the end what a failed run gives as its reason. */
-  private val output: Signal[FeedbackState[ProgramRunRecord]] = recorded.combineWith(navigator.step).map((found, step) => found.fold(FeedbackState.NotRequested) { (outcome, value) =>
+  private val output: Signal[FeedbackState[ProgramRunRecord]] = recorded.combineWith(player.position).map((found, step) => found.fold(FeedbackState.NotRequested) { (outcome, value) =>
     val end = ends(value, step)
     val shown = ProgramRunRecord.Console(value.request, if end then value.outcome else ExecutionOutcome.Completed,
       ProgramLog(value.logBefore(if end then value.steps.size else step)))
@@ -107,7 +106,7 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
   private val chosen = Var(Option.empty[String])
 
   /** The file shown: the chosen one, else the one of the line that runs next or the run ended at, else the first. */
-  private val shownFile: Signal[Option[String]] = files.combineWith(run, navigator.step, chosen.signal).map { (all, value, step, choice) =>
+  private val shownFile: Signal[Option[String]] = files.combineWith(run, player.position, chosen.signal).map { (all, value, step, choice) =>
     val names = all.map(_.name)
     choice.orElse(value.steps.lift(step).orElse(value.steps.lastOption).map(_.at.file)).filter(names.contains).orElse(names.headOption)
   }.distinct
@@ -200,9 +199,9 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
       // Recorded steps of the answer shown, also after the console's history restores another one.
       steps.annotation.program.distinct --> (_ => steps.annotation.run(AnnotationRequest.Run(steps.request))),
       // A chosen file is shown until the next step.
-      navigator.step.changes --> (_ => chosen.set(None)),
+      player.position.changes --> (_ => chosen.set(None)),
       div(cls := "program-debugger__navigation",
-        navigator.element,
+        StepNavigator(player, labels.text).element,
         p(cls := "program-debugger__status", role := "status", aria.live := "polite", child.text <-- status)),
       div(cls := "program-debugger__body",
         sectionTag(cls := "program-debugger__code", aria.label <-- labels.code,

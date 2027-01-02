@@ -32,7 +32,7 @@ CC BY-SA 4.0.
 `ClusterLabEditor` shows the drawing in the modes Data, Cluster and Analyze (`EditorModes` with
 `ClusterLabMode`); `ClusterLabTabs` holds its side tabs, `ClusterLabRun` the signals derived from the experiment. Data
 draws the points as they are and changes them by clicks, while its view stays in place (`ClusterView.following`); the other modes draw them normalised. Cluster moves through a
-run with a `StepNavigator`; clicks change the start centres only at step 0, as only there they are what is drawn.
+run with a [`StepPlayer`](editor-building-blocks.md#stepplayer) and its bar; clicks change the start centres only at step 0, as only there they are what is drawn.
 Switching the data set or the normalised axes replaces chosen centres by drawn ones, as they had their place among the
 old points. The curves over k always use drawn start centres. Every drawing downloads as an image (`SvgImage`).
 

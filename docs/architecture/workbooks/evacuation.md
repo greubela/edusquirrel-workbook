@@ -7,7 +7,7 @@ The workbook reuses the existing simulators instead of a new engine. Teaching as
 The evacuationGrid engine lives in `it.evadid.evacuation.evacuationGrid` (core), with its browser parts in
 `homepage.webElements.editor.evacuation.grid`, and at
 <https://evadid.it/eva2/>. Workbook editors reuse its construction and playback
-facilities (`ScenarioEditorMode`, its canvas floor map and sprite selection, player, strategies, movement rules) with injected local state; they must not change the standalone
+facilities (`ScenarioEditorMode`, its canvas floor map and sprite selection, strategies, movement rules) with injected local state; they must not change the standalone
 application's global state. A saved floor (`EvacuationFloorPlan`) is evacuationGrid's scenario
 string; evacuationGrid's floor model (`EvaFloorMap`, `FloorMapIO`) and sprite map definitions
 (`SpriteMapDefinitions`) live in the shared core, so that answers are decoded and
@@ -54,9 +54,10 @@ the chosen mode's tabs (how they look: [evacuation look and feel](../../lookandf
 Choosing Simulate runs the answer as it is; a change of the floor or its settings while simulating runs it again. A grid
 run is an annotation of the answer (`EvacuationGridAnnotator`, `EvacuationGridRunFormat`) holding what it measures. The
 history does not record it, as it is derived; the runs a learner records for comparison are part of the answer. Its
-simulation is kept per floor and neighbourhood (`EvacuationRun`), so the annotation and the player share it. Both
+simulation is kept per floor and neighbourhood (`EvacuationRun`), so the annotation and the player share it; the editor plays its movement steps with the shared
+[`StepPlayer`](../editor-building-blocks.md#stepplayer) (`EvacuationRun.floorAfter`). Both
 simulators' simulations start in a later task (`NextTask`), so that the editor first shows that it is computing.
-Playback speed, whether the flow player starts over and the preferred flow strategy are the user's settings
+Playback speed, whether a run starts over at its end and the preferred flow strategy are the user's settings
 (`UserConfig.evacuationConfig`, `EditorSettings.Evacuation`), changed on the settings page or in the
 settings tab; neighbourhood and walking speed belong to the simulation's answer.
 

@@ -6,7 +6,7 @@ import it.evadid.workbook.interactions.evacuation.EvacuationFlowAnnotator
 import upickle.default.ReadWriter
 
 /** Everything configurable in the evacuation simulators' editors: how fast they play a run (`playbackSpeed`, a factor of
-  * [[EvacuationEditorConfig.speeds]]), whether the flow player starts over at the end (`loop`), the strategy the
+  * [[EvacuationEditorConfig.speeds]]), whether a run starts over at the end (`loop`), the strategy the
   * flow player shows first (`strategy`), and the sprite maps floors are drawn with (`spriteMaps`, at most one per layout;
   * for a layout without one, the [[SpriteMapResourceIdentifier.fitting]] one). It is part of the user's [[UserConfig]], so it stays the
   * same across exercises and is saved with the profile; the editors observe and change it through a view of the page's user

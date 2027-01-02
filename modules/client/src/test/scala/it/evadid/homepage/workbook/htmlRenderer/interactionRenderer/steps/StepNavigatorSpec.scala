@@ -3,6 +3,8 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.player.PlayerConfig
+import it.evadid.homepage.webElements.basic.StepPlayer
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import org.scalajs.dom
 import scala.concurrent.duration.{DurationInt, FiniteDuration}
@@ -15,9 +17,9 @@ class StepNavigatorSpec extends EditorDomSuite {
 
   private final class Fixture(initialTotal: Int) {
     val total = Var(initialTotal)
-    val navigator = new StepNavigator(total.signal, text, playInterval = 10.millis)
+    val player = StepPlayer.keepingPosition(total.signal, Val(PlayerConfig(interval = 10.millis)))
     val shown = Var(-1)
-    val element = div(navigator.element, navigator.step --> shown.writer)
+    val element = div(StepNavigator(player, text).element, player.position --> shown.writer)
 
     def root: dom.Element = element.ref.firstElementChild
 

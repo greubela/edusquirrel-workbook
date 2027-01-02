@@ -63,9 +63,26 @@ Each tick calls `step` with the current `state`; it advances the owner and answe
 end playing pauses. It pauses on unmount and when the optional `locked` signal turns true. Speed is the `interval`
 signal (Compression's slider).
 
-`StepNavigator`, Compression's dictionary and transfer playback, `EvacuationFlowPlayer` and `EvacuationPlayback` use
-it; no editor runs its own loop (polling, `setTimeout` chains). Blockchain mining's `setTimeout`
+`StepPlayer`, Compression's dictionary and transfer playback and `EvacuationFlowPlayer` (which runs in milliseconds, not
+in positions) use it; no editor runs its own loop (polling, `setTimeout` chains). Blockchain mining's `setTimeout`
 chunks are not playback (they are a long computation split into slices) and stay.
+
+### StepPlayer
+
+`StepPlayer(position, last, go, config)` in `webElements/basic` is the one player of anything shown position by position,
+from 0 to `last`. It is behaviour without a look:
+
+- **The position belongs to the caller**, which changes it on `go`: a slideshow's position is its answer.
+  `StepPlayer.keepingPosition` is for views whose position is nobody else's; it opens at the start (or `atEnd`) again
+  whenever `last` is set anew.
+- **`PlayerConfig`** (core, `datastructures/player`) says how it plays: `autoplay`, `loop` and `interval`. Where the values
+  come from, and whether the person can change them, is up to the view: the grid evacuation takes speed and repeating from
+  the user's settings.
+- **`PlayerMove`** (core) is what the person can do: first, previous, next, last or a position. A move pauses playing.
+
+Views of it are the shared bar `StepNavigator` (turtle, robot and list steps, the debugger, the cluster lab), the
+slideshow's two buttons and the grid evacuation's buttons. A slideshow has no bar and does not play, as every slide that was the answer
+counts as seen.
 
 ### Reset through AnswerNavigation
 

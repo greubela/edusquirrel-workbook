@@ -102,8 +102,7 @@ and misplacements still to resolve. Cycles inside `workbook` and the client are 
 
 ## 6. State
 
-- The live evacuation floor editor and playback run on legacy grid classes with `var` state (`ScenarioEditorMode`,
-  `ScenarioPlayerMode`).
+- The live evacuation floor editor runs on a legacy grid class with `var` state (`ScenarioEditorMode`).
 - `Var`s used as cells, read with `now()` and never observed (hover vars, CodeMirror runtime, `Workers.pools`,
   several vars per Snap session against [Snap editor](../../architecture/snap-editor.md)).
 - `var` or mutable collections in the CodeMirror runtime, `SnapCustomBlockRules`, the feedback demo's

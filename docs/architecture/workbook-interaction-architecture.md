@@ -305,7 +305,7 @@ dimmed below a status line ([`LatestResultStatus`](../../modules/client/src/main
 
 Content shown in cards (overview lines, the editor side panel and its tabs) lies in a [content frame](../lookandfeel/content-frame.md)
 (`ElementCard.preview`); cards themselves have no enlarge button. Step replays (`htmlRenderer/interactionRenderer/steps/`) keep only the selected step in
-`StepNavigator` and derive everything else from the answer.
+their [`StepPlayer`](editor-building-blocks.md#stepplayer) and derive everything else from the answer.
 
 ## The study mode's questions
 

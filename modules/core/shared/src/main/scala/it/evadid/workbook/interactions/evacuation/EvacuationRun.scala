@@ -7,6 +7,7 @@ import it.evadid.evacuation.core.datastructures.matrix.Neighbourhood
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy.{CGSimInfo, CGStepInfo}
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.{Evacuation, EvacuationStep, PersonOrderSelector}
+import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
 
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -14,20 +15,18 @@ import scala.concurrent.{ExecutionContext, Future}
   * `"Run"` until the learner names it ([[measurement]]).
   */
 case class EvacuationRun(simulation: Evacuation, result: EvacuationMeasurement) {
-  def neighbourhood: Neighbourhood = EvacuationRun.neighbours(result.settings.neighbourhood)
+  /** The floor after each movement step, first before any; the last one is the run's end. */
+  private val floors: Vector[EvaFloorMap] =
+    ((0 +: EvacuationRun.movementSteps(simulation)).init.map(simulation.states) :+ simulation.states.last).toVector
 
-  /** The movement steps taken up to the simulation state at `stateIndex`. */
-  def stepsUntil(stateIndex: Int): Int = simulation.steps.distinct.count(i => i > 0 && i <= stateIndex)
-
-  def isLastState(stateIndex: Int): Boolean = stateIndex == simulation.states.size - 1
+  /** The floor after `step` of the `result.steps` movement steps. */
+  def floorAfter(step: Int): EvaFloorMap = floors(step)
 
   /** The run's result under the learner's `label`. */
   def measurement(label: String): EvacuationMeasurement = result.copy(label = label.trim)
 }
 
 object EvacuationRun {
-  val strategyName = "closest goal / stable order"
-
   /** The two simulations computed last, so that the annotation ([[EvacuationGridAnnotator]]) and the player that shows it
     * simulate once and changing the neighbourhood back needs no new one; no more, as those of large buildings are large.
     * Each starts in a later task, so that the page can first draw that it is being computed.
@@ -47,7 +46,7 @@ object EvacuationRun {
     * the steps ran out, else `Blocked`.
     */
   def measure(floor: EvacuationFloorPlan, settings: EvacuationSettings, simulation: Evacuation): EvacuationMeasurement = {
-    val totalSteps = simulation.steps.distinct.count(_ > 0)
+    val totalSteps = movementSteps(simulation).size
     val remaining = simulation.states.last.persons.size
     val outcome = if (remaining == 0) EvacuationOutcome.Evacuated
     else if (totalSteps >= EvacuationExperiment.maxSteps) EvacuationOutcome.StepLimit else EvacuationOutcome.Blocked
@@ -65,6 +64,9 @@ object EvacuationRun {
   def pending(floor: EvacuationFloorPlan, settings: EvacuationSettings): EvacuationMeasurement =
     EvacuationMeasurement(unnamed, floor, settings, 0, floor.peopleCount,
       if (floor.peopleCount == 0) EvacuationOutcome.Evacuated else EvacuationOutcome.Blocked)
+
+  /** The states of `simulation` its movement steps end at; a step in which nobody moved is none. */
+  private def movementSteps(simulation: Evacuation): List[Int] = simulation.steps.distinct.filter(_ > 0)
 
   private val unnamed = "Run"
 

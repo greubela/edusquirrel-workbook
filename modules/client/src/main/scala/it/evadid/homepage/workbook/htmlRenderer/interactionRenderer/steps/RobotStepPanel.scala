@@ -2,7 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.homepage.webElements.basic.LatestResultStatus
+import it.evadid.homepage.webElements.basic.{LatestResultStatus, StepPlayer}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.robot.RobotWorldPicture
@@ -34,7 +34,7 @@ final class RobotStepPanel(state: Signal[ProgrammingState], start: RobotWorld, r
 
   private val worlds: Signal[Vector[RobotWorld]] = commands.map(start.replay)
 
-  private val navigator = new StepNavigator(worlds.map(_.size - 1), text, atEnd = test.isEmpty)
+  private val player = StepPlayer.keepingPosition(worlds.map(_.size - 1), atEnd = test.isEmpty)
 
   /** The grader's verdict on a run that ended, with what it tells the learner. */
   private val assessed: Signal[Option[(ExecutionOutcome, Verdict, Option[LanguageMapContentId])]] = latest.map(result => for {
@@ -48,10 +48,10 @@ final class RobotStepPanel(state: Signal[ProgrammingState], start: RobotWorld, r
   override def getDomElement(): Element = div(cls := "step-panel robot-step-panel",
     LatestResultStatus.line(shown, status),
     div(LatestResultStatus.dimmed(shown), cls <-- assessed.map(result => s"step-panel__frame${if result.exists(_._2 == Verdict.Correct) then " step-panel__frame--correct" else ""}"),
-      child <-- worlds.combineWith(navigator.step).map((worlds, step) =>
+      child <-- worlds.combineWith(player.position).map((worlds, step) =>
         RobotWorldPicture(worlds(step.min(worlds.size - 1)), text(InteractionEditorLabel.RobotWorld("Steps"))))),
-    navigator.element,
-    p(cls := "step-panel__caption", aria.live := "polite", child.text <-- commands.combineWith(navigator.step).flatMapSwitch { (commands, step) =>
+    StepNavigator(player, text).element,
+    p(cls := "step-panel__caption", aria.live := "polite", child.text <-- commands.combineWith(player.position).flatMapSwitch { (commands, step) =>
       if step == 0 then text(InteractionEditorLabel.RobotWorld("Start")) else Val(commands.lift(step - 1).fold("")(_.call))
     }),
     Option.when(test.isEmpty)(PreviewRuns.problemLine(latest, text)),

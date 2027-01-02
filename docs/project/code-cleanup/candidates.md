@@ -51,8 +51,7 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
 
 ## Client
 
-- **Evacuation grid editor.** The legacy grid editor classes (`editor/evacuation/grid/…`, `ScenarioEditorMode`,
-  `ScenarioPlayerMode`) still hold mutable `var` state and commented-out code; whether they stay at all is open.
+- **Evacuation grid editor.** The legacy grid editor classes (`editor/evacuation/grid/…`, `ScenarioEditorMode`) still hold mutable `var` state and commented-out code; whether they stay at all is open.
 
 - **Legacy evacuation code.** `DefaultFloors` except the sports halls (`dfSportsHall40` is the evacuation workbook's
   sports hall, `dfSportsHall120` the same hall with 120 people), the example graphs, pathfinding and the straight-line strategy have no caller on any page. They stay until the
