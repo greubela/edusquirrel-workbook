@@ -57,6 +57,10 @@ private[conversion] object PythonOwnModules {
       code.flatMap(_.subtree).collect { case PythonAttribute(_, owner: PythonName[Parsed] @unchecked, member) if visible(owner) => owner -> member }
     }
 
+    /** The names in the parts of it that are kept as text ([[PythonKeptText]]), which it does not define. */
+    val mentioned: Set[String] = PythonBindings.withHidden(code, own ++ libraries).flatMap((node, hidden) =>
+      PythonKeptText.in(text, node).flatMap(PythonTokens.words).map(_.name).filterNot(hidden)).toSet
+
     /** The names in its type hints, which are classes'. */
     val hinted: Set[String] = code.flatMap(_.subtree).collect {
       case parameter: PythonParameter[?] => parameter.typeHint
@@ -73,15 +77,15 @@ private[conversion] object PythonOwnModules {
         case statement: PythonAstElement[Parsed] @unchecked => PythonBindings.imported(statement)
         case _ => Nil
       }.toSet
-      free.exists((name, _) => imported(name.name) && !defined(name.name)) ||
+      (free.map(_._1.name) ++ mentioned).exists(name => imported(name) && !defined(name)) ||
         code.flatMap(_.subtree).exists { case statement: PythonImportFrom[?] => statement.importAll; case _ => false }
     }
 
-    /** Whether it still imports a module of `stems`, names one other than `connected` or sets a name another one `defined`,
-      * which no import in the one form gives it.
+    /** Whether it still imports a module of `stems`, names one other than `connected`, mentions one in a part kept as
+      * text, or sets a name another one `defined`, which no import in the one form gives it.
       */
     def unresolved(stems: Set[String], defined: String => Boolean, connected: Set[PythonName[Parsed]]): Boolean =
-      statements.exists(PythonBindings.imported(_, stems).nonEmpty) ||
+      statements.exists(PythonBindings.imported(_, stems).nonEmpty) || mentioned.exists(stems) ||
         free.exists((name, _) => stems(name.name) && !defined(name.name) && !connected(name)) || PythonBindings.globalAnywhere(code).exists(name => !own(name) && defined(name))
   }
 
@@ -96,12 +100,16 @@ private[conversion] object PythonOwnModules {
     val files = written.map(module => File(module.id.importedAs, module.text))
     val from: Map[String, Vector[File]] = files.flatMap(file => file.own.toVector.map(_ -> file)).groupMap(_._1)(_._2)
 
-    // A name a module imports from another and sets itself was the other's first.
+    // A name a module imports and sets itself was the import's first; what a `*` gives counts where it is used before.
     val sources = source.map(module => PythonProgramParser.parseModule(module.id, module.text).statements)
     val reset = sources.exists { statements =>
-      val (imports, code) = statements.partition(_.isInstanceOf[PythonImportFrom[?]])
+      val (imports, code) = statements.partition(statement => statement.isInstanceOf[PythonImport[?]] || statement.isInstanceOf[PythonImportFrom[?]])
       val set = PythonBindings.inScope(code) ++ PythonBindings.globalAnywhere(code)
-      imports.exists(PythonBindings.imported(_, stems).exists(set))
+      imports.exists {
+        case statement: PythonImportFrom[Parsed] if statement.importAll =>
+          PythonLibraryModule.of(statement.module).exists(module => PythonBindings.usedFirst(code).intersect(set).exists(module.all))
+        case statement => PythonBindings.imported(statement).exists(set)
+      }
     }
 
     /** What `file` uses of others: the classes and, at their places, the functions and variables, each with its module;
@@ -110,10 +118,11 @@ private[conversion] object PythonOwnModules {
     def connections(file: File): Option[(Map[String, Set[String]], Seq[(Int, String)], Set[String])] = {
       val named = file.qualified.collect { case (owner, member) if from.get(member).exists(_.exists(_.stem.contains(owner.name))) => owner }.toSet
       val used = file.free.filter((name, _) => from.contains(name.name))
-      val names = used.map(_._1.name).toSet ++ file.hinted.filter(from.contains)
+      val names = used.map(_._1.name).toSet ++ (file.hinted ++ file.mentioned).filter(from.contains)
       val single = names.forall(name => from(name).size == 1 && from(name).head.stem.nonEmpty)
-      Option.when(single && !file.unresolved(stems, from.contains, named)) {
-        val (classes, members) = names.partition(name => from(name).head.classes(name))
+      lazy val (classes, members) = names.partition(name => from(name).head.classes(name))
+      // A function or variable needs its module before it, which a part kept as text does not get.
+      Option.when(single && !file.unresolved(stems, from.contains, named) && !members.exists(file.mentioned)) {
         (classes.groupBy(name => from(name).head.stem.get), used.collect { case (name, hidden) if members(name.name) => (name, hidden, from(name.name).head.stem.get) })
       }.filter(_._2.forall((_, hidden, stem) => !hidden(stem))).map((classes, members) =>
         (classes, members.map((name, _, stem) => name.span.start -> stem), named.map(_.name)))

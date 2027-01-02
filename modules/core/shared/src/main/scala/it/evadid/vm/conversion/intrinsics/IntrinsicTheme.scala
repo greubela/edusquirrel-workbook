@@ -4,7 +4,6 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, SharedFunction}
 import it.evadid.vm.conversion.dependencies.LibraryDeclarations
 import it.evadid.vm.conversion.neutral.NeutralExpression
-import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType

@@ -6,24 +6,33 @@ private[conversion] object PythonBindings {
 
   private def children[P](node: Node[P]): Seq[Node[P]] = node.children.collect { case child: PythonAstElement[P] @unchecked => child }
 
-  /** The names an assignment to `target` binds: those of a tuple or list; an item or attribute binds none. */
-  private def targets[P](target: PythonExpression[P]): Seq[String] = target match {
-    case PythonName(_, name) => Seq(name)
+  /** The names an assignment to `target` binds, or a `case` with that pattern: those of a tuple or list, in a pattern
+    * also those of a class's values; an item or attribute binds none.
+    */
+  private def targets[P](target: PythonExpression[P]): Seq[PythonName[P]] = target match {
+    case name: PythonName[P] => Seq(name)
     case _: PythonAttribute[?] | _: PythonSubscript[?] => Nil
+    case PythonCall(_, _, values) => values.flatMap(targets)
     case other => children(other).collect { case part: PythonExpression[P] @unchecked => part }.flatMap(targets)
   }
 
-  /** The variables `node` itself sets in the scope it stands in. */
-  private def assigned[P](node: Node[P]): Seq[String] = node match {
+  /** The names `node` writes as the targets it gives a value, in the scope it stands in. */
+  private def written[P](node: Node[P]): Seq[PythonName[?]] = node match {
     case assignment: PythonAssignment[P] => targets(assignment.target)
-    case assignment: PythonAugmentedAssignment => targets(assignment.target)
     case assignment: PythonChainedAssignment[?] => assignment.targets.flatMap(targets(_))
     case loop: PythonFor[P] => targets(loop.target)
     case item: PythonWithItem[?] => item.target.toSeq.flatMap(targets(_))
+    case branch: PythonMatchCase[?] => targets(branch.pattern).filter(_.name != "_")
+    case _ => Nil
+  }
+
+  /** The variables `node` itself sets in the scope it stands in. */
+  private def assigned[P](node: Node[P]): Seq[String] = written(node).map(_.name) ++ (node match {
+    case assignment: PythonAugmentedAssignment => targets(assignment.target).map(_.name)
     case branch: PythonMatchCase[?] => branch.alias.toSeq
     case value: PythonNamedExpression[?] => Seq(value.name)
     case _ => Nil
-  }
+  })
 
   /** The names `node` itself defines in the scope it stands in, those it imports ([[imported]]) apart. */
   private def defined[P](node: Node[P]): Seq[String] = node match {
@@ -60,7 +69,7 @@ private[conversion] object PythonBindings {
   def variables[P](nodes: Seq[Node[P]]): Set[String] = scope(nodes).flatMap(assigned).toSet
 
   /** The names the clauses of a comprehension bind. */
-  def inClauses[P](comprehension: PythonComprehension[P]): Set[String] = comprehension.clauses.flatMap(clause => targets(clause.target)).toSet
+  def inClauses[P](comprehension: PythonComprehension[P]): Set[String] = comprehension.clauses.flatMap(clause => targets(clause.target).map(_.name)).toSet
 
   /** The names a function, lambda or comprehension binds for what is in it; none for another node. */
   def local[P](node: Node[P]): Set[String] = node match {
@@ -75,14 +84,47 @@ private[conversion] object PythonBindings {
   /** The names used in `nodes` that are not `hidden` there by a name bound around them, each with the names hidden at its
     * place.
     */
-  def free[P](nodes: Seq[Node[P]], hidden: Set[String]): Seq[(PythonName[P], Set[String])] = nodes.flatMap {
-    case name: PythonName[P] => Option.unless(hidden(name.name))(name -> hidden)
-    case function: PythonFunctionDef[P] => free(function.parameters, hidden) ++ free(Seq(function.body), hidden ++ local(function))
+  def free[P](nodes: Seq[Node[P]], hidden: Set[String]): Seq[(PythonName[P], Set[String])] =
+    withHidden(nodes, hidden).collect { case (name: PythonName[P] @unchecked, hidden) if !hidden(name.name) => name -> hidden }
+
+  /** `nodes` and every node in them, each with the names bound around it, those of `hidden` included. */
+  def withHidden[P](nodes: Seq[Node[P]], hidden: Set[String]): Seq[(Node[P], Set[String])] = nodes.flatMap(node => (node -> hidden) +: (node match {
+    case function: PythonFunctionDef[P] => withHidden(function.parameters, hidden) ++ withHidden(Seq(function.body), hidden ++ local(function))
     case owner: PythonClassDef[P] =>
       // A method does not see the names of its class.
       val (methods, others) = owner.members.partition(_.isInstanceOf[PythonFunctionDef[?]])
-      free(owner.bases ++ methods, hidden) ++ free(others, hidden ++ inScope(owner.members))
-    case other => free(children(other), hidden ++ local(other))
+      withHidden(owner.bases ++ methods, hidden) ++ withHidden(others, hidden ++ inScope(owner.members))
+    case other => withHidden(children(other), hidden ++ local(other))
+  }))
+
+  /** The names `nodes` use before they bind them, one node run after the other; what a function uses counts where it is
+    * defined.
+    */
+  def usedFirst[P](nodes: Seq[Node[P]]): Set[String] = {
+    val events = nodes.flatMap(uses)
+    events.groupBy(_._1).collect { case (name, Seq((_, true), _*)) => name }.toSet
+  }
+
+  /** The names `node` uses (`true`) and binds in the scope it stands in, in the order they happen. */
+  private def uses[P](node: Node[P]): Seq[(String, Boolean)] = {
+    val bound = written(node).toSet
+    val binds = defined(node).map(_ -> false)
+
+    def used(nodes: Seq[Node[P]]): Seq[(String, Boolean)] = nodes.flatMap {
+      case name: PythonName[?] if bound(name) => Nil
+      case other if bound.nonEmpty && other.isInstanceOf[PythonExpression[?]] => free(Seq(other), Set.empty).collect { case (name, _) if !bound(name) => name.name -> true }
+      case other => uses(other)
+    }
+
+    node match {
+      case PythonName(_, name) => Seq(name -> true)
+      case _: PythonFunctionDef[?] | _: PythonClassDef[?] | _: PythonLambda[?] | _: PythonComprehension[?] =>
+        free(Seq(node), Set.empty).map((name, _) => name.name -> true) ++ binds
+      case other if binds.nonEmpty =>
+        val (blocks, before) = children(other).partition(_.isInstanceOf[PythonBlock[?]])
+        used(before) ++ binds ++ used(blocks)
+      case other => used(children(other))
+    }
   }
 
   /** The names `nodes` declare `global` in the scope they stand in. */
