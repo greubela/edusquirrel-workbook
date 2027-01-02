@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeFunctionSignature}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeFunctionWithBody, BeNamedFunction, BeDefineVariable, BeFunctionSignature}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
@@ -30,7 +30,7 @@ object BeProgram {
   /** Whether a universal (snake case) name is reserved for a script without a startup hat. */
   def isUnusedCodeName(universalName: String): Boolean = UnusedCodeUniversalName.matches(universalName)
 
-  def isUnusedCode(function: BeDefineFunction): Boolean =
+  def isUnusedCode(function: BeNamedFunction): Boolean =
     isUnusedCodeName(function.signature.universalName)
 
   /** `expression` and its descendants, depth first in source order, that a run reaching `reach` runs: code outside
@@ -39,7 +39,7 @@ object BeProgram {
     */
   def usedCode(expression: BeExpression, reach: Reach): Vector[BeExpression] = {
     def walk(node: BeExpression, running: Boolean): Vector[BeExpression] = node match {
-      case function: BeDefineFunction => if reach.runs(function) then function +: function.children.flatMap(walk(_, true)) else Vector.empty
+      case function: BeNamedFunction => if reach.runs(function) then function +: function.children.flatMap(walk(_, true)) else Vector.empty
       case other => (if running then Vector(other) else Vector.empty) ++ other.children.flatMap(walk(_, running))
     }
 
@@ -52,7 +52,7 @@ object BeProgram {
     * [[isUnusedCode]]) is never reached.
     */
   final case class Reach(startup: Boolean, functions: Set[(String, Int)]) {
-    def runs(function: BeDefineFunction): Boolean = !isUnusedCode(function) && functions(Reach.key(function.signature))
+    def runs(function: BeNamedFunction): Boolean = !isUnusedCode(function) && functions(Reach.key(function.signature))
   }
 
   object Reach {
@@ -62,7 +62,7 @@ object BeProgram {
     def fromStart(program: BeExpression): Reach = Reach(startup = true, closure(program, calledOutsideFunctions(program)))
 
     /** What a call of `function`, one of `program`'s, reaches: `function` and the functions it calls, transitively. */
-    def fromCall(program: BeExpression, function: BeDefineFunction): Reach =
+    def fromCall(program: BeExpression, function: BeNamedFunction): Reach =
       Reach(startup = false, closure(program, Set(key(function.signature))))
 
     /** The keys of the functions `node` calls outside the functions it defines. */
@@ -74,7 +74,7 @@ object BeProgram {
 
     /** `start` and every function of `program` they call, transitively. */
     private def closure(program: BeExpression, start: Set[(String, Int)]): Set[(String, Int)] = {
-      val functions = program.subtree.collect { case function: BeDefineFunction if !isUnusedCode(function) => function }
+      val functions = program.subtree.collect { case function: BeFunctionWithBody if !isUnusedCode(function) => function }
         .groupBy(function => key(function.signature))
 
       @tailrec def grow(pending: List[(String, Int)], reached: Set[(String, Int)]): Set[(String, Int)] = pending match {

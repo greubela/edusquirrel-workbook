@@ -8,10 +8,7 @@ import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeErrorHandler, BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
-import it.evadid.vm.code.defining.{
-  BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeFunctionKind,
-  BeFunctionSignature, BeIntrinsic, BeVisibility
-}
+import it.evadid.vm.code.defining.{BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeFunctionKind, BeFunctionSignature, BeFunctionWithBody, BeFunctionWithoutBody, BeIntrinsic, BeNamedFunction, BeVisibility}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
@@ -98,11 +95,11 @@ private[vm] object BeToJava {
     private val statements: Seq[BeExpression] = root match {
       case BeStartProgram(Some(body)) => body.body
       case body: BeSequence => body.body
-      case definition: BeDefineFunction => List(definition)
+      case definition: BeNamedFunction => List(definition)
       case _ => Nil
     }
     private val moduleFunctions: Set[String] = statements.collect {
-      case definition: BeDefineFunction if definition.signature.owner.isEmpty => definition.signature.universalName
+      case definition: BeNamedFunction if definition.signature.owner.isEmpty => definition.signature.universalName
     }.toSet
 
     if statements.exists {
@@ -174,7 +171,7 @@ private[vm] object BeToJava {
       val (program, entryBody) = EntryFunction.split(whole)
       // Java's `main(String[] unusableArgs)` is the program's start; a function main that is not the entry function is
       // an overload of it. Two functions of one name and the same parameter types (Python redefining one) have no Java form.
-      program.startSequence.toSeq.flatMap(_.body).collect { case definition: BeDefineFunction => definition }
+      program.startSequence.toSeq.flatMap(_.body).collect { case definition: BeNamedFunction => definition }
         .groupBy(definition => entityName(definition.signature.name) -> definition.signature.inputs.map(_.variableType))
         .collectFirst { case ((name, _), definitions) if definitions.size > 1 => name }
         .foreach(name => throw ProgrammingConversionException.unsupported(UnsupportedReason.DuplicateJavaFunction(name)))
@@ -212,7 +209,7 @@ private[vm] object BeToJava {
           case (parts, definition: BeDefineClass) =>
             val (text, next) = parts.written(definition, scope.copy(insideMain = false))
             next.copy(classes = parts.classes :+ part(Some(definition), parts.withComments(text)), comments = Vector.empty)
-          case (parts, definition: BeDefineFunction) if unusedCodeApart && BeProgram.isUnusedCode(definition) =>
+          case (parts, definition: BeNamedFunction) if unusedCodeApart && BeProgram.isUnusedCode(definition) =>
             val (text, next) = parts.written(definition, scope)
             next.copy(unused = parts.unused :+ parts.withComments(text), comments = Vector.empty)
           case (parts, BeAssignVariable(target, value)) =>
@@ -262,7 +259,7 @@ private[vm] object BeToJava {
       case loop: BeFor => countingLoop(loop, scope)
       case loop: BeForEach => forEach(loop, scope)
       case dependency: BeDependency => dependency.definition(Java).getOrElse("") -> scope
-      case function: BeDefineFunction => this.function(function, scope)
+      case function: BeNamedFunction => this.function(function, scope)
       case owner: BeDefineClass => defineClass(owner, scope)
       case variable: BeDefineVariable => variableLine(variable, scope) -> scope.declaring(javaName(variable))
       case BeAssignVariable(target, value) => assignment(target, value, scope)
@@ -500,36 +497,40 @@ private[vm] object BeToJava {
     }
 
     /** The function's text, with `scope` and what writing it reported. */
-    private def function(function: BeDefineFunction, scope: JavaScope): (String, JavaScope) = {
+    private def function(function: BeNamedFunction, scope: JavaScope): (String, JavaScope) = {
       val signature = function.signature
       val inner = scope.copy(returnType = signature.output.map(_.variableType), declared = scope.declared ++ signature.inputs.map(javaName),
-        localNames = (signature.inputs ++ function.body.subtree.collect { case variable: BeDefineVariable => variable } ++
-          ModuleLayout.assigned(function.body)).map(javaName).toSet)
+        localNames = (signature.inputs ++ function.subtree.collect { case variable: BeDefineVariable => variable } ++
+          ModuleLayout.assigned(function)).map(javaName).toSet)
       val parameters = signature.inputs.map(input => variableLine(input, inner).replace("\n", "")).mkString("(", ", ", ")")
       val outputType = typeName(signature.output.map(_.variableType).getOrElse(BeDataType.Unit))
       // A class's members spell their visibility; the program's own functions are its module's.
       val access = if signature.owner.nonEmpty then modifier(signature.visibility) else ""
 
-      def plain = s"$access$outputType ${entityName(signature.name)}$parameters {"
+      val declared = s"$outputType ${entityName(signature.name)}$parameters"
 
       val header = signature.kind match {
-        case BeFunctionKind.Constructor(owner) => s"$access${className(owner.name)}$parameters {"
+        case BeFunctionKind.Constructor(owner) => s"$access${className(owner.name)}$parameters"
         case BeFunctionKind.StaticMethod(owner, name) if signature.inputs.isEmpty && EntryFunction.isMainName(name) &&
           scope.entryClass.exists(_.reference == owner) =>
-          "public static void main(String[] unusableArgs) {"
-        case _: BeFunctionKind.StaticMethod => access + "static " + plain.stripPrefix(access)
+          "public static void main(String[] unusableArgs)"
+        case _: BeFunctionKind.StaticMethod => s"${access}static $declared"
         // The program's own functions are shared by all its languages without a visibility: `Main`'s public methods
         // (loose code, as JShell's, spells none).
-        case _: BeFunctionKind.Function if scope.insideMain => (if loose then "" else "public ") + "static " + plain
-        case _ => plain
+        case _: BeFunctionKind.Function if scope.insideMain => (if loose then "" else "public ") + s"static $declared"
+        case _ => access + declared
       }
       // Main's own arguments are none of the program's; every other untyped parameter and result is written as Object.
       val untyped = if header.startsWith("public static void main(") then Nil else
         signature.inputs.filter(_.variableType == BeDataType.AnyType).map(javaName) ++
           signature.output.filter(_.variableType == BeDataType.AnyType).map(_ => s"${entityName(signature.name)}()")
       val reported = untyped.foldLeft(inner)((current, name) => current.reporting(JavaWritingPatterns.UntypedAsObject.written(name)))
-      val (text, after) = block(header, function.body, reported)
-      text -> scope.reportedIn(after)
+      function match {
+        case BeFunctionWithBody(_, body) =>
+          val (text, after) = block(s"$header {", body, reported)
+          text -> scope.reportedIn(after)
+        case _: BeFunctionWithoutBody => s"${access}abstract $declared;" -> scope.reportedIn(reported)
+      }
     }
 
     /** The class's text, with `scope` and what writing its methods reported. */
@@ -545,7 +546,8 @@ private[vm] object BeToJava {
       }
       val superclass = owner.superclass.fold("")(superclass => s" extends ${className(superclass.name)}")
       val groups = Seq(fields.mkString("\n")).filter(_.nonEmpty) ++ methods
-      s"${modifier(owner.visibility)}class ${className(owner.name)}$superclass {${if groups.isEmpty then "" else "\n" + indent(groups.mkString("\n\n"))}\n}" ->
+      val marked = if hierarchy.openMethods(owner).isEmpty then "" else "abstract "
+      s"${modifier(owner.visibility)}${marked}class ${className(owner.name)}$superclass {${if groups.isEmpty then "" else "\n" + indent(groups.mkString("\n\n"))}\n}" ->
         scope.reportedIn(after)
     }
 

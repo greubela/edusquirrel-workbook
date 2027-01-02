@@ -8,7 +8,7 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.execution.turtle.TurtleProgramAnalysis
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeRepeatNr, BeWhile}
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.defining.BeNamedFunction
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
@@ -72,9 +72,9 @@ case class ProgramStructureGrader(
   /** The program's own functions: not its entry function (the program's start, Java's and Python's `main`, Snap's
     * green flag); `nodes` holds only the code the test's entry reaches, so no unused code (Snap's detached scripts).
     */
-  private def functionSignatures(nodes: Seq[BeExpression], start: Option[BeDefineFunction]): Seq[(String, Seq[String])] = {
+  private def functionSignatures(nodes: Seq[BeExpression], start: Option[BeNamedFunction]): Seq[(String, Seq[String])] = {
     nodes.collect {
-      case function: BeDefineFunction if !start.contains(function) =>
+      case function: BeNamedFunction if !start.contains(function) =>
         FunctionNames.defined(function) -> function.signature.inputs.map(_.name.universalInterpretation())
     }
   }

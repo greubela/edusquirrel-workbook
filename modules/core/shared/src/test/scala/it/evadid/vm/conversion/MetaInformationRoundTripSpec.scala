@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, distances}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
+import it.evadid.vm.code.defining.{BeDefineClass, BeFunctionWithBody}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapcode.SnapMetaHeader
@@ -30,16 +30,16 @@ class MetaInformationRoundTripSpec extends FunSuite {
 
     def name(entity: BeEntityName) = entity.universalInterpretation()
 
-    def locals(owner: String, function: BeDefineFunction) = SnapMetaHeader.variableTypes(function.body.body)
+    def locals(owner: String, function: BeFunctionWithBody) = SnapMetaHeader.variableTypes(function.body.body)
       .filterNot((variable, _) => function.signature.inputs.exists(input => name(input.name) == variable))
       .map((variable, dataType) => (variable, s"local of $owner${name(function.signature.name)}", dataType.toString))
 
     val body = start.startSequence.toSeq.flatMap(_.body)
     (SnapMetaHeader.programVariables(start).map((variable, dataType) => (variable, "program", dataType.toString)) ++
-      body.collect { case function: BeDefineFunction => locals("", function) }.flatten ++
+      body.collect { case function: BeFunctionWithBody => locals("", function) }.flatten ++
       body.collect { case owner: BeDefineClass =>
         owner.staticAttributes.map(attribute => (name(attribute.signature.name), s"static of ${name(owner.name)}", attribute.signature.attributeType.toString)) ++
-          owner.functions.flatMap(locals(s"${name(owner.name)}.", _))
+          owner.functions.collect { case function: BeFunctionWithBody => locals(s"${name(owner.name)}.", function) }.flatten
       }.flatten).toSet
   }
 

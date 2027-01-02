@@ -73,7 +73,7 @@ object ArduinoFunctionality {
     BeDefineClass(name, methods = operations.map(operation => BeFunctionSignature(
       BeFunctionKind.StaticMethod(BeReference.OfClass(name), BeEntityName.fromLiteral(operation.name)),
       operation.parameters.map(name => BeDefineVariable(BeEntityName.fromLiteral(name), BeDataType.Int)).toList,
-      operation.result.map(BeDefineVariable(BeEntityName.fromLiteral("result"), _)), Some(BeIntrinsic.Arduino)).defined()).toList)
+      operation.result.map(BeDefineVariable(BeEntityName.fromLiteral("result"), _)), Some(BeIntrinsic.Arduino)).withoutBody).toList)
   }
 
   /** The library's method for `operation`. */

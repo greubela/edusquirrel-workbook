@@ -102,7 +102,7 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
             case statement if !statement.isInstanceOf[PythonComment[Parsed]] && !statement.isInstanceOf[PythonFunctionDef[Parsed]] && !statement.isInstanceOf[PythonAssignment[Parsed]] =>
               OtherMemberDeclaration(owner, statement.span, statement.span.text(source))
           }
-        val bases = value.bases.flatMap {
+        val bases = value.bases.filterNot(PythonUnsupported.marksAbstract).flatMap {
           case PythonName(_, name) => Some(name)
           case PythonAttribute(_, _, name) => Some(name)
           case _ => None

@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.code.defining.{BeAttributeSignature, BeDefineFunction, BeDefineVariable, BeDependency}
+import it.evadid.vm.code.defining.{BeAttributeSignature, BeDefineVariable, BeDependency, BeFunctionWithBody, BeFunctionWithoutBody, BeNamedFunction}
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.code.abstractions.BeExpression
@@ -94,13 +94,16 @@ object ProtectedFunctionsGrader {
     expression
   }
 
-  /** `function`'s parameters and body, the body as its persisted `BeExpression` without inferred types ([[withoutTypes]])
+  /** `function`'s parameters and body, if it has one, the body as its persisted `BeExpression` without inferred types ([[withoutTypes]])
     * (data types hold functions, which case-class equality compares by identity).
     */
-  private[programming] def signature(function: BeDefineFunction): (Seq[String], String) =
-    (function.signature.inputs.map(_.name.universalInterpretation()), JsonText.write[BeExpression](withoutTypes(function.body)))
+  private[programming] def signature(function: BeNamedFunction): (Seq[String], Option[String]) =
+    (function.signature.inputs.map(_.name.universalInterpretation()), function match {
+      case BeFunctionWithBody(_, body) => Some(JsonText.write[BeExpression](withoutTypes(body)))
+      case _: BeFunctionWithoutBody => None
+    })
 
-  private def signatures(dependency: BeDependency): Set[(String, Seq[String], String)] =
+  private def signatures(dependency: BeDependency): Set[(String, Seq[String], Option[String])] =
     ProgrammingEditorConfig.functions(dependency).map(function => (AllowedChanges.label(function.signature.reference), signature(function)))
       .map((label, compared) => (label, compared._1, compared._2)).toSet
 

@@ -6,7 +6,7 @@ import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.vm.state.ProgramFixtures.{converted, drawing}
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
+import it.evadid.vm.code.defining.{BeDefineClass, BeNamedFunction}
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -16,7 +16,7 @@ import munit.FunSuite
 import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 import it.evadid.core.datastructures.language.MapTexts.english
 
-/** The shared tree tells overloads apart by their number of parameters, as `BeDefineFunction`'s equality does: Java's
+/** The shared tree tells overloads apart by their number of parameters, as `BeNamedFunction`'s equality does: Java's
   * overloads of different numbers of parameters read as distinct functions and methods, each call binding to the one of
   * its number of arguments. Writing Python names them apart, with a warning, and they stay apart; Snap's blocks differ
   * in their inputs.
@@ -29,7 +29,7 @@ class OverloadedMethodsSpec extends FunSuite {
 
   /** The functions and methods the expression defines, as name and number of parameters. */
   private def defined(state: ProgrammingState): Vector[(String, Int)] = state.toBeExpression.expression.subtree.collect {
-    case definition: BeDefineFunction => definition.signature.universalName -> definition.signature.inputs.size
+    case definition: BeNamedFunction => definition.signature.universalName -> definition.signature.inputs.size
   }
 
   private val drawingSource =

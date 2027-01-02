@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.defining.BeNamedFunction
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.intrinsics.SystemIntrinsics
 import it.evadid.vm.naming.SourceNames
@@ -15,5 +15,5 @@ object FunctionNames {
     call.signature.intrinsic.flatMap(SystemIntrinsics.sharedName.get).getOrElse(SourceNames.python(call.signature.name))
 
   /** The name `definition` defines. */
-  def defined(definition: BeDefineFunction): String = SourceNames.python(definition.signature.name)
+  def defined(definition: BeNamedFunction): String = SourceNames.python(definition.signature.name)
 }

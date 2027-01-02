@@ -13,7 +13,7 @@ final case class BeDependency(
     structureName: BeEntityName,
     addDefinitions: Map[ProgrammingLanguage, String],
     override val definedClasses: List[BeDefineClass] = Nil,
-    override val definedFunctions: List[BeDefineFunction] = Nil,
+    override val definedFunctions: List[BeNamedFunction] = Nil,
     override val definedVariables: List[BeDefineVariable] = Nil
 ) extends BeDefineStructure {
   /** The case class hash, computed once: every program state holds its libraries, so hashing a state (in sets, maps
@@ -28,7 +28,7 @@ final case class BeDependency(
       val updated = allDefinedStructures.zipWithIndex.map((value, index) =>
         children.get(BeChildRole.ExpressionInSequence(index)).collect { case definition: BeDefineStructure => definition }.getOrElse(value))
       copy(definedClasses = updated.collect { case value: BeDefineClass => value },
-        definedFunctions = updated.collect { case value: BeDefineFunction => value },
+        definedFunctions = updated.collect { case value: BeNamedFunction => value },
         definedVariables = updated.collect { case value: BeDefineVariable => value })
     }
 

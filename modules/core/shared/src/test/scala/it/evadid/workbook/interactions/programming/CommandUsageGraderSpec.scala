@@ -7,7 +7,7 @@ import it.evadid.vm.execution.StaticRuns.*
 import it.evadid.vm.execution.{FunctionReference, ProgramValue}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.code.defining.{BeReference, BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeReference, BeNamedFunction, BeIntrinsic}
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
 import it.evadid.workbook.abstractions.grading.Verdict
 
@@ -25,7 +25,7 @@ class CommandUsageGraderSpec extends FunSuite {
   private val state = ProgramFixtures.python(
     "def step(n):\n    forward(n)\n    return n + 1\n\ndef unused():\n    step(10)\n\nfor i in range(3):\n    step(step(i))\n")
   private val step = state.toBeExpression.expression.subtree.collectFirst {
-    case definition: BeDefineFunction if definition.signature.universalName == "step" => definition
+    case definition: BeNamedFunction if definition.signature.universalName == "step" => definition
   }.get.signature.reference
 
   test("the shared interpreter counts nested user calls without counting unused definitions or evaluating twice") {
@@ -77,7 +77,7 @@ class CommandUsageGraderSpec extends FunSuite {
     val print = SystemFunctionality.function(BeIntrinsic.Print, 3).reference
     assertEquals(execution.executedCalls(print), 2)
     val tick = program.toBeExpression.expression.subtree.collectFirst {
-      case definition: BeDefineFunction if definition.signature.universalName == "tick" => definition.signature.reference
+      case definition: BeNamedFunction if definition.signature.universalName == "tick" => definition.signature.reference
     }.get
     assertEquals(execution.executedCalls(tick), 1)
     assertEquals(execution.executedCalls.getOrElse(BeReference.turtle("forward"), 0), 0)
@@ -94,7 +94,7 @@ class CommandUsageGraderSpec extends FunSuite {
   test("recursive calls retain one callable identity and count each invocation") {
     val recursive = ProgrammingState.fromRaw("def recurse(n):\n    if n > 0:\n        recurse(n - 1)\n\nrecurse(3)\n", Python)
     val reference = recursive.toBeExpression.expression.subtree.collectFirst {
-      case definition: BeDefineFunction if definition.signature.universalName == "recurse" =>
+      case definition: BeNamedFunction if definition.signature.universalName == "recurse" =>
         definition.signature.reference
     }.get
     val execution = recursive.toBeExpression.startupRun

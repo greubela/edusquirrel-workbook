@@ -9,7 +9,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeNamedFunction}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.project.{ModuleId, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
@@ -137,7 +137,7 @@ private[conversion] object ModuleConversion {
     case definition: BeDefineClass =>
       val name = definition.name.spelling(English)
       (name, -1) -> name
-    case definition: BeDefineFunction =>
+    case definition: BeNamedFunction =>
       val name = definition.signature.name.spelling(English)
       (name, definition.signature.inputs.size) -> s"$name()"
   }.toMap

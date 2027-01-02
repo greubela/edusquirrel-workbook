@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.state.ProgramFixtures.snapOf
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
+import it.evadid.vm.code.defining.{BeDefineClass, BeNamedFunction}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.state.*
@@ -156,7 +156,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
     def snakeName(name: BeEntityName) = name.getNameIn(English, NamingStyle.SnakeCase)
 
     val standaloneNames = read.subtree.collect {
-      case function: BeDefineFunction if function.signature.owner.isEmpty => snakeName(function.signature.name)
+      case function: BeNamedFunction if function.signature.owner.isEmpty => snakeName(function.signature.name)
     }.toSet
     assert(!standaloneNames.contains("twice") && !standaloneNames.contains("label"))
     val clazz = definedClasses.head

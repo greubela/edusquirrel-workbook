@@ -4,7 +4,7 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeSequence}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeFunctionWithBody, BeDefineVariable}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.BeAssignVariable
 import it.evadid.core.util.text.Markup
@@ -131,7 +131,7 @@ object SnapMetaHeader {
     */
   def variableTypes(statements: Seq[BeExpression]): Seq[(String, BeDataType)] = {
     def variables(node: BeExpression): Seq[BeDefineVariable] = node match {
-      case definition: BeDefineFunction if BeProgram.isUnusedCode(definition) => definition.body.body.flatMap(variables)
+      case definition: BeFunctionWithBody if BeProgram.isUnusedCode(definition) => definition.body.body.flatMap(variables)
       case _: BeDefineFunction | _: BeDefineClass => Nil
       case variable: BeDefineVariable => variable +: variable.initValue.toSeq.flatMap(variables)
       case BeAssignVariable(target, value) => target +: variables(value)

@@ -23,7 +23,10 @@ private[conversion] object PythonWrittenForms extends WrittenForms {
   /** Relevant: written back, a constructor of a subclass has `super().__init__()` first, which Python does not call silently. */
   val superConstructorWritten: PatternInfo = PatternInfo("python-super-constructor-written", relevant = true)
 
-  override val patterns: Vector[PatternInfo] = Vector(variableTypeWritten, signatureTypesWritten, attributeTypeWritten, superConstructorWritten,
+  /** Relevant: written back, a class without abstract methods has no `ABC`. */
+  val abstractLeftOut: PatternInfo = PatternInfo("python-abstract-without-methods-left-out", relevant = true)
+
+  override val patterns: Vector[PatternInfo] = Vector(variableTypeWritten, signatureTypesWritten, attributeTypeWritten, superConstructorWritten, abstractLeftOut,
     ListIntrinsics.positionWrittenWithLength)
 
   override def taken(value: BeExpression, wanted: BeDataType): Option[PatternInfo] = None
@@ -48,6 +51,9 @@ private[conversion] object PythonWrittenForms extends WrittenForms {
       attributeTypeWritten.copy(description =
         Messages("PythonAttributeTypeWritten", Messages.code(name), Messages.code(owner), Messages.code(s"$name: $spelled")))
     }
+
+  override def abstractWithoutMethods(name: String): Option[PatternInfo] =
+    Some(abstractLeftOut.copy(description = Messages("AbstractLeftOut", Messages.code(name), Messages.code("ABC"))))
 
   override def superConstructorCalled(runs: Option[String]): Option[PatternInfo] = {
     // An argument, since a template reads each `_` as a place for one.

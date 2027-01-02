@@ -3,7 +3,7 @@ package it.evadid.vm.editing.tree
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeFunctionWithBody, BeDefineVariable}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
 import it.evadid.vm.editing.text.StructureEdits.Refusal
 import it.evadid.vm.naming.{BeEntityName, SourceNames}
@@ -30,7 +30,7 @@ enum BeFocus {
 object BeProgramStructure {
 
   /** One function or method with where it is defined. */
-  final case class Definition(path: BeNodePath, owner: Option[BeDefineClass], function: BeDefineFunction) {
+  final case class Definition(path: BeNodePath, owner: Option[BeDefineClass], function: BeFunctionWithBody) {
     def name: String = function.signature.name.spelling()
   }
 
@@ -63,14 +63,14 @@ object BeProgramStructure {
   def classes(program: BeProgram): Seq[(BeNodePath, BeDefineClass)] =
     mainBody(program).zipWithIndex.collect { case (definition: BeDefineClass, index) => BeFreeScripts.main / ExpressionInSequence(index) -> definition }
 
-  /** Top-level functions (not free scripts), then each class's methods. */
+  /** Top-level functions (not free scripts), then each class's methods that have a body. */
   def definitions(program: BeProgram): Seq[Definition] = {
     val functions = mainBody(program).zipWithIndex.collect {
-      case (function: BeDefineFunction, index) if !BeProgram.isUnusedCode(function) =>
+      case (function: BeFunctionWithBody, index) if !BeProgram.isUnusedCode(function) =>
         Definition(BeFreeScripts.main / ExpressionInSequence(index), None, function)
     }
     functions ++ classes(program).flatMap((path, owner) => owner.constructor.map(Definition(path / ConstructorInClass, Some(owner), _)).toSeq ++
-      owner.methods.zipWithIndex.map((method, index) => Definition(path / MethodInClass(index), Some(owner), method)))
+      owner.methods.zipWithIndex.collect { case (method: BeFunctionWithBody, index) => Definition(path / MethodInClass(index), Some(owner), method) })
   }
 
   /** The focus of a function path, if it still names a function. */
@@ -96,7 +96,7 @@ object BeProgramStructure {
     val local = focus match {
       case BeFocus.Main => Nil
       case BeFocus.Function(path) => BeProgramEditing.find(program, path).toSeq.flatMap {
-        case function: BeDefineFunction => function.signature.inputs ++ assigned(function.body)
+        case function: BeFunctionWithBody => function.signature.inputs ++ assigned(function.body)
         case _ => Nil
       }
     }

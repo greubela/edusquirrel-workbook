@@ -2,7 +2,7 @@ package it.evadid.vm.execution
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeFunctionKind}
+import it.evadid.vm.code.defining.{BeDefineClass, BeFunctionWithBody, BeFunctionKind}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.naming.BeEntityName
@@ -54,7 +54,7 @@ final case class FunctionReference(name: String) {
     * those the last, which replaces the ones before it; else the first of this name, which the call then passes the
     * wrong number of values.
     */
-  def definitionIn(program: BeExpression, arity: Int): Option[BeDefineFunction] = {
+  def definitionIn(program: BeExpression, arity: Int): Option[BeFunctionWithBody] = {
     val named = FunctionReference.functions(program).filter(_.signature.universalName == universalName)
     named.findLast(_.signature.inputs.size == arity).orElse(named.headOption)
   }
@@ -62,11 +62,11 @@ final case class FunctionReference(name: String) {
 
 object FunctionReference {
   /** The functions a call can start at, in source order. */
-  private def functions(program: BeExpression): Seq[BeDefineFunction] = program match {
+  private def functions(program: BeExpression): Seq[BeFunctionWithBody] = program match {
     case start: BeStartProgram => start.startSequence.toList.flatMap(functions)
     case sequence: BeSequence => sequence.body.flatMap(functions)
-    case owner: BeDefineClass => owner.methods.filter(_.signature.kind.isInstanceOf[BeFunctionKind.StaticMethod])
-    case function: BeDefineFunction => List(function)
+    case owner: BeDefineClass => owner.methods.collect { case method: BeFunctionWithBody if method.signature.kind.isInstanceOf[BeFunctionKind.StaticMethod] => method }
+    case function: BeFunctionWithBody => List(function)
     case _ => Nil
   }
 

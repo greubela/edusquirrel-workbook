@@ -13,7 +13,7 @@ import it.evadid.vm.state.snap.SnapBlockCatalog
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.*
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeFunctionWithBody, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.modules.ListFunctionality
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
@@ -85,7 +85,7 @@ private[snapcode] object SnapRendering {
   }
 
   /** One fresh definition per function; Python decides whether the block reports a value. */
-  def planFor(defs: List[BeDefineFunction], newBlockCategory: BlockCategory = DefaultNewBlockCategory,
+  def planFor(defs: List[BeFunctionWithBody], newBlockCategory: BlockCategory = DefaultNewBlockCategory,
       spelling: SnapSpelling = SnapSpelling.universal): CustomBlockPlans =
     new CustomBlockPlans(defs.map { defn =>
       freshPlan(FunctionNames.defined(defn), defn.signature.inputs.map(SnapControlFlow.variableName), newBlockCategory, spelling)
@@ -93,7 +93,7 @@ private[snapcode] object SnapRendering {
     })
 
   /** Snap's block type for a definition: one returning a truth value is a predicate, any other value a reporter. */
-  def blockTypeOf(defn: BeDefineFunction): BlockType = defn.signature.output match {
+  def blockTypeOf(defn: BeFunctionWithBody): BlockType = defn.signature.output match {
     case None => BlockType.Command
     case Some(output) if output.variableType == BeDataType.Boolean => BlockType.Predicate
     case Some(_) => BlockType.Reporter

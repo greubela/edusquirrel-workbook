@@ -100,7 +100,7 @@ object RobotFunctionality {
     val name = BeEntityName.fromLiteral(moduleName)
     BeDefineClass(name, methods = operations.map(operation => BeFunctionSignature(
       BeFunctionKind.StaticMethod(BeReference.OfClass(name), operation.name), Nil,
-      operation.result.map(BeDefineVariable(BeEntityName.fromLiteral("result"), _)), Some(BeIntrinsic.Robot)).defined()).toList)
+      operation.result.map(BeDefineVariable(BeEntityName.fromLiteral("result"), _)), Some(BeIntrinsic.Robot)).withoutBody).toList)
   }
 
   /** The library's method for `operation`; every operation has one, by construction of [[library]]. */

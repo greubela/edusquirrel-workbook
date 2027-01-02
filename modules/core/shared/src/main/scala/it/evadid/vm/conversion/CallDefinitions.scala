@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineClass, BeNamedFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSourcePlaceholder}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.BeAssignVariable
@@ -49,7 +49,7 @@ private[vm] object CallDefinitions {
       // The statements themselves, whose places a reading knows; the layout also declares variables the script assigns.
       state.copy(expression = BeStartProgram(start.startSequence.map(sequence =>
         sequence.copy(body = sequence.body.filter(statement => module.exists(_ eq statement))))))
-    case definition: BeDefineFunction => state.copy(expression = BeStartProgram(BeSequence.optionalBody(List(definition))))
+    case definition: BeNamedFunction => state.copy(expression = BeStartProgram(BeSequence.optionalBody(List(definition))))
     case _ => state
   }
 
@@ -79,7 +79,7 @@ private[vm] object CallDefinitions {
     * program does not define it.
     */
   def called(function: FunctionReference, arity: Int, program: BeExpression, written: Boolean): Option[String] = {
-    def definitions(expression: BeExpression) = expression.subtree.collect { case definition: BeDefineFunction => definition }
+    def definitions(expression: BeExpression) = expression.subtree.collect { case definition: BeNamedFunction => definition }
 
     function.definitionIn(program, arity).map { found =>
       // Renaming keeps the tree's shape, so the definitions stay in order.

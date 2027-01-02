@@ -43,9 +43,18 @@ enum UnsupportedReason derives ReadWriter {
   case JavaClassBody
   /** Another kind of class member. */
   case ClassMember
-  case AbstractClass
+  /** A class `owner` that is not abstract but has the abstract method `method`, its own or an inherited one. */
+  case AbstractMethodOpen(owner: String, method: String)
+  /** An abstract method with code. */
+  case AbstractMethodWithBody(method: String)
+  /** An abstract method no subclass could override: private, static or final ones, and constructors. */
+  case AbstractNotOverridable(method: String)
+  /** An object of the abstract class `owner`, whose method `method` has no code. */
+  case AbstractObject(owner: String, method: String)
+  /** The superclass's method `method` called, which is abstract. */
+  case SuperMethodAbstract(method: String)
   case ClassDecorators
-  /** Decorators outside classes. */
+  /** Decorators other than those of static and abstract methods, or outside classes. */
   case FunctionDecorators
   case NestedFunctions
   /** A statement without a more specific reason. */

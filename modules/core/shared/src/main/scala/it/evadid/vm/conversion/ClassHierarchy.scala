@@ -2,9 +2,7 @@ package it.evadid.vm.conversion
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{
-  BeAttributeSignature, BeDefineClass, BeDefineFunction, BeFunctionKind, BeFunctionSignature, BeReference
-}
+import it.evadid.vm.code.defining.{BeAttributeSignature, BeDefineClass, BeFunctionKind, BeFunctionSignature, BeFunctionWithBody, BeFunctionWithoutBody, BeReference}
 import it.evadid.vm.code.usage.{BeFunctionCall, BeSuperInstance, BeUseValue}
 import it.evadid.vm.conversion.layer.Lineage
 import it.evadid.vm.types.{BeDataType, BeUseValueReference}
@@ -25,13 +23,23 @@ private[conversion] final class ClassHierarchy(definition: BeReference.OfClass =
   def methods(owner: BeDefineClass): Vector[BeFunctionSignature] =
     Lineage.members(lineage(owner), _.methods.map(_.signature), _.visibility)
 
+  /** The methods of `owner`'s objects without code, its own and the inherited ones it does not override; a class with one is
+    * abstract, so no object of it can be made. A library's methods have their code in the environment.
+    */
+  def openMethods(owner: BeDefineClass): Vector[BeFunctionSignature] =
+    Lineage.effective(lineage(owner), _.methods, _.signature.visibility, method => methodKey(method.signature)).collect {
+      case BeFunctionWithoutBody(signature) if signature.intrinsic.isEmpty => signature
+    }
+
   /** The static attributes `owner` has, as [[attributes]]. */
   def staticAttributes(owner: BeDefineClass): Vector[BeAttributeSignature] =
     Lineage.members(lineage(owner), _.staticAttributes.map(_.signature), _.visibility)
 
   /** Whether `method` of `owner` overrides one it would inherit. */
   def overrides(owner: BeDefineClass, method: BeFunctionSignature): Boolean = method.kind.isInstanceOf[BeFunctionKind.Method] &&
-    Lineage.overridden(lineage(owner), _.methods.map(_.signature), _.visibility, other => (other.universalName, other.inputs.size))(method).nonEmpty
+    Lineage.overridden(lineage(owner), _.methods.map(_.signature), _.visibility, methodKey)(method).nonEmpty
+
+  private def methodKey(method: BeFunctionSignature) = (method.universalName, method.inputs.size)
 
   /** The class whose methods of `method`'s name those of its class belong to, as they override them: the farthest superclass
     * that hands one on, else its own; none for a function.
@@ -48,7 +56,7 @@ private[conversion] final class ClassHierarchy(definition: BeReference.OfClass =
   /** `owner`'s constructor; without one, the constructor its objects are made by ([[construction]]), written out: it
     * passes its parameters on to the superclass's.
     */
-  def constructor(owner: BeDefineClass): BeDefineFunction = owner.constructor.getOrElse {
+  def constructor(owner: BeDefineClass): BeFunctionWithBody = owner.constructor.getOrElse {
     val signature = construction(owner)
     val passedOn = owner.superclass.flatMap(definition).map(superclass => BeFunctionCall.on(BeSuperInstance(superclass.reference), construction(superclass),
       signature.inputs.map(input => BeUseValue(BeUseValueReference(input), Some(input)))))

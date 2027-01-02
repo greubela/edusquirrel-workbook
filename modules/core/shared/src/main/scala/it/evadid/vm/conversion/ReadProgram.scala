@@ -2,7 +2,7 @@ package it.evadid.vm.conversion
 
 import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency}
+import it.evadid.vm.code.defining.{BeNamedFunction, BeDependency}
 import it.evadid.vm.conversion.layer.AppliedPattern
 import it.evadid.vm.conversion.layer.SourceIdentity
 import it.evadid.vm.state.ProgrammingStateBeExpression
@@ -16,5 +16,5 @@ import it.evadid.vm.state.ProgrammingStateBeExpression
   *                        them to the program; an editor or exercise may ([[ProgrammingStateConverter.calledLibraries]]).
   */
 final case class ReadProgram(program: ProgrammingStateBeExpression, appliedPatterns: Vector[AppliedPattern],
-    sourceOrigins: Map[SourceIdentity[BeExpression], CodeLocation], sourceFunctions: Map[CodeLocation, BeDefineFunction],
+    sourceOrigins: Map[SourceIdentity[BeExpression], CodeLocation], sourceFunctions: Map[CodeLocation, BeNamedFunction],
     calledLibraries: Set[BeDependency] = Set.empty)

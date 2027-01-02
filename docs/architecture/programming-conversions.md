@@ -147,11 +147,18 @@ reader's and writer's.
   overridden), members the tree spells like an inherited one (`getName` and `get_name`), a later call of the superclass's
   constructor, and a missing one where that constructor takes values.
 - Private members are usable in the code of their class alone (`Lineage.mayUse`), whatever the object: binding refuses any
-  other use (`UnsupportedReason.PrivateMember`), so the tree holds none and no writer or run checks it. Java lets the whole outermost class use
-  them; the tree has no classes inside each other, so reading opens those its other code uses
-  (`PrivateMembersOfNestedClassesOpened`). Python names a member with its prefix, so `pet.name` is not its `__name`. Protected and
-  package members stay usable. Python spells visibility in the name (`PythonMemberVisibility`): two attributes or two methods
-  of a class that differ in the underscores alone (`name`, `__name`) are unsupported, as other languages spell them alike.
+  other use (`UnsupportedReason.PrivateMember`), so the tree holds none and no writer or run checks it. Java lets the
+  whole outermost class use them; the tree has no classes inside each other, so reading opens those its other code uses
+  (`PrivateMembersOfNestedClassesOpened`). Python names a member with its prefix, so `pet.name` is not its `__name`.
+  Protected and package members stay usable. Python spells visibility in the name (`PythonMemberVisibility`): two
+  attributes or two methods of a class that differ in the underscores alone (`name`, `__name`) are unsupported, as other
+  languages spell them alike.
+- A function has a body or none (`BeFunctionWithBody`, `BeFunctionWithoutBody`); code that needs the body asks for the
+  first type, as a constructor always has one. Without one are a library's functions, known by their intrinsics, and
+  abstract methods. A class is abstract by a method without code, its own or an inherited one
+  (`ClassHierarchy.openMethods`), and has no mark of its own: writers derive `abstract` and `ABC`, and a source's mark
+  without such a method is left out and reported (`WrittenForms.abstractWithoutMethods`). Unsupported are an object of an
+  abstract class, a call of the superclass's abstract method, and an abstract method in a class that is not abstract.
 
 ### Errors
 
@@ -389,7 +396,7 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 | Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-throws-clauses-left-out`, `java-lift-nested-methods`, `java-private-members-of-nested-classes-opened` (Java lets the whole outermost class use them) | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
 | | Adjusted | `java-loop-over-characters` (`split("")`), `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression`, `java-character-literal-to-text` (`'a'` → `"a"`, which may change the behavior: reported only, and said so) | yes |
-| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`), `java-override-written` (`@Override`), `java-error-shown-by-message` (`"…" + e` → `"…" + e.getMessage()`) | yes |
+| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`), `java-override-written` (`@Override`), `java-abstract-without-methods-left-out`, `java-error-shown-by-message` (`"…" + e` → `"…" + e.getMessage()`) | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |

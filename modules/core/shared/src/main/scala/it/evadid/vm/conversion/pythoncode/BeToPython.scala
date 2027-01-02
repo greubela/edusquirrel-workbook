@@ -5,13 +5,11 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python
 import it.evadid.core.util.text.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeErrorHandler, BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
-import it.evadid.vm.code.defining.{
-  BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency,
-  BeFunctionKind, BeFunctionSignature, BeIntrinsic
-}
+import it.evadid.vm.code.defining.{BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineVariable, BeDependency, BeFunctionKind, BeFunctionSignature, BeFunctionWithBody, BeFunctionWithoutBody, BeIntrinsic, BeNamedFunction}
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.conversion.ClassHierarchy
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.LayoutStyle
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
@@ -44,7 +42,7 @@ object BeToPython {
     val scope = writer.initialScope
     // Each class written apart, the other statements in order: the classes each statement follows.
     val (statements, unusedCode) = module.startSequence.toSeq.flatMap(_.body).partition {
-      case definition: BeDefineFunction => !unusedCodeApart || !BeProgram.isUnusedCode(definition)
+      case definition: BeNamedFunction => !unusedCodeApart || !BeProgram.isUnusedCode(definition)
       case _ => true
     }
     val (classes, lines, placed, _) = statements.foldLeft(
@@ -132,7 +130,7 @@ object BeToPython {
   private def startup(program: BeStartProgram): Option[(ModuleLayout.Layout, Seq[BeExpression])] = {
     val (rest, entryBody) = EntryFunction.split(program)
     val namesMain = rest.startSequence.exists(_.body.exists {
-      case definition: BeDefineFunction => definition.signature.universalName == mainName.universalInterpretation()
+      case definition: BeNamedFunction => definition.signature.universalName == mainName.universalInterpretation()
       case definition: BeDefineClass => definition.name.universalInterpretation() == mainName.universalInterpretation()
       case _ => false
     })
@@ -147,7 +145,7 @@ object BeToPython {
       recorded: Option[String] = None) {
     val names: PythonNames = PythonNames(humanLanguage,
       root.subtree.collect { case BeExpressionUnsupported.OfClass(name) => name.universalInterpretation() }.toSet,
-      root.subtree.collect { case function: BeDefineFunction if !function.signature.isConstructor => function.signature.universalName }.toSet,
+      root.subtree.collect { case function: BeNamedFunction if !function.signature.isConstructor => function.signature.universalName }.toSet,
       recorded)
 
     import names.*
@@ -156,6 +154,7 @@ object BeToPython {
       case owner: BeDefineClass => owner.name.universalInterpretation()
       case BeExpressionUnsupported.OfClass(name) => name.universalInterpretation()
     }.toSet)
+    private val hierarchy = ClassHierarchy.of(root)
     private val values = PythonValues(names, humanLanguage, withoutUnparsable, node)
 
     import values.{typedValue, value}
@@ -187,7 +186,9 @@ object BeToPython {
         .mkString("\n")
       // Single-line dependency definitions are imports and lead the module; helpers follow them.
       val (dependencyImports, helpers) = KnownDependencies.definitionsFor(root, Python).partition(!_.contains('\n'))
-      val imports = dependencyImports ++ List(
+      val abstractNames = Option.when(root.subtree.exists { case owner: BeDefineClass => startsAbstract(owner); case _ => false })(PythonUnsupported.abstractBase) ++
+        Option.when(root.subtree.exists { case BeFunctionWithoutBody(signature) => signature.intrinsic.isEmpty; case _ => false })(PythonUnsupported.abstractDecorator)
+      val imports = dependencyImports ++ Option.when(abstractNames.nonEmpty)(s"from ${PythonUnsupported.abstractModule} import ${abstractNames.mkString(", ")}") ++ List(
         "Any" -> "from typing import Any",
         "ClassVar" -> "from typing import ClassVar",
         "date" -> "from datetime import date"
@@ -216,7 +217,7 @@ object BeToPython {
         }
         block(s"for $name in ${value(iterated, scope).replaceAll("\n", "").trim}:", body, scope.declaring(name))
       case dependency: BeDependency => dependency.definition(Python).getOrElse("") -> scope
-      case function: BeDefineFunction => this.function(function, scope) -> scope
+      case function: BeNamedFunction => this.function(function, scope) -> scope
       case owner: BeDefineClass => defineClass(owner, scope) -> scope.defining(owner.name)
       case source@BeExpressionUnsupported.OfClass(name) => value(source, scope) -> scope.defining(name)
       case attribute: BeDefineAttribute =>
@@ -328,11 +329,11 @@ object BeToPython {
 
     // Definitions
 
-    private def function(function: BeDefineFunction, scope: PythonScope): String = {
+    private def function(function: BeNamedFunction, scope: PythonScope): String = {
       val signature = function.signature
       val parameters = signature.inputs.map(input => entityName(input.name)).toSet
       // A function assigns module variables (as in the shared tree); Python needs `global` for that.
-      val globals = ModuleLayout.assigned(function.body).map(variable => entityName(variable.name)).distinct
+      val globals = ModuleLayout.assigned(function).map(variable => entityName(variable.name)).distinct
         .filter(name => moduleVariables(name) && !parameters(name))
       // Parameters are annotated in the signature; names declared `global` cannot be annotated.
       val inner = PythonScope(parameters ++ globals, scope.classVariables, signature.output.map(_.variableType))
@@ -351,10 +352,20 @@ object BeToPython {
         case _: BeFunctionKind.StaticMethod => "@staticmethod\n" + plain
         case _ => plain
       }
-      val (body, _) = node(function.body, inner)
-      val withGlobals = if globals.isEmpty then body else s"global ${globals.mkString(", ")}" + (if body.trim.isEmpty then "" else "\n" + body)
-      s"$header\n${indented(blockBody(withGlobals))}"
+      function match {
+        case BeFunctionWithBody(_, statements) =>
+          val (body, _) = node(statements, inner)
+          val withGlobals = if globals.isEmpty then body else s"global ${globals.mkString(", ")}" + (if body.trim.isEmpty then "" else "\n" + body)
+          s"$header\n${indented(blockBody(withGlobals))}"
+        case _: BeFunctionWithoutBody => s"@${PythonUnsupported.abstractDecorator}\n$header\n${indented(blockBody(""))}"
+      }
     }
+
+    /** Whether `owner` is abstract and derives from no abstract class: Python marks it as one (`ABC`), and the classes
+      * deriving from it may leave methods open without a mark of their own.
+      */
+    private def startsAbstract(owner: BeDefineClass): Boolean =
+      hierarchy.openMethods(owner).nonEmpty && !hierarchy.lineage(owner).tail.exists(hierarchy.openMethods(_).nonEmpty)
 
     /** A class: its static attributes (`ClassVar`), its instance attributes, then its methods. The class body runs before
       * the class exists, so its static attributes read earlier ones by their plain names. A value that calls a method of
@@ -377,8 +388,8 @@ object BeToPython {
       val methods = owner.functions.map(function(_, inner))
       val body = if attributes.isEmpty && methods.isEmpty then "pass"
       else (attributes ++ Option.when(attributes.nonEmpty && methods.nonEmpty)("") ++ methods).mkString("\n")
-      val bases = owner.superclass.fold("")(superclass => s"(${className(superclass.name)})")
-      val definition = s"class ${className(owner.name)}$bases:\n${indented(body)}"
+      val bases = owner.superclass.map(superclass => className(superclass.name)) ++ Option.when(startsAbstract(owner))(PythonUnsupported.abstractBase)
+      val definition = s"class ${className(owner.name)}${if bases.isEmpty then "" else bases.mkString("(", ", ", ")")}:\n${indented(body)}"
       val assignments = after.flatMap(attribute => attribute.initValue.map(initial =>
         value(BeAssignMember(BeClassReference(owner.reference), attribute.signature, initial), scope)))
       (definition +: assignments).mkString("\n")

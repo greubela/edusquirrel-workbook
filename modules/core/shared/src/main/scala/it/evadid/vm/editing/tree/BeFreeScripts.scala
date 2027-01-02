@@ -3,7 +3,7 @@ package it.evadid.vm.editing.tree
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineFunction, BeFunctionSignature}
+import it.evadid.vm.code.defining.{BeFunctionWithBody, BeFunctionSignature}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence}
 
@@ -15,9 +15,9 @@ object BeFreeScripts {
   val main: BeNodePath = BeNodePath.root / BodySequence(0)
 
   /** The free scripts in program order, with the path of each function. */
-  def of(program: BeProgram): Seq[(BeNodePath, BeDefineFunction)] =
+  def of(program: BeProgram): Seq[(BeNodePath, BeFunctionWithBody)] =
     mainSequence(program).toSeq.flatMap(_.body.zipWithIndex.collect {
-      case (function: BeDefineFunction, index) if BeProgram.isUnusedCode(function) => (main / ExpressionInSequence(index), function)
+      case (function: BeFunctionWithBody, index) if BeProgram.isUnusedCode(function) => (main / ExpressionInSequence(index), function)
     })
 
   def isFreeScript(program: BeProgram, path: BeNodePath): Boolean = of(program).exists(_._1 == path)
@@ -43,11 +43,11 @@ object BeFreeScripts {
   /** Removes free scripts that became empty and numbers the others `unused_code`, `unused_code_2`, … in order. */
   def tidy(program: BeProgram): BeProgram = mainSequence(program).fold(program) { sequence =>
     val kept = sequence.body.filter {
-      case function: BeDefineFunction if BeProgram.isUnusedCode(function) => function.body.body.nonEmpty
+      case function: BeFunctionWithBody if BeProgram.isUnusedCode(function) => function.body.body.nonEmpty
       case _ => true
     }
     val numbered = kept.foldLeft((1, Vector.empty[BeExpression])) {
-      case ((number, done), function: BeDefineFunction) if BeProgram.isUnusedCode(function) =>
+      case ((number, done), function: BeFunctionWithBody) if BeProgram.isUnusedCode(function) =>
         (number + 1, done :+ function.copy(signature = unused(number)))
       case ((number, done), other) => (number, done :+ other)
     }._2.toList

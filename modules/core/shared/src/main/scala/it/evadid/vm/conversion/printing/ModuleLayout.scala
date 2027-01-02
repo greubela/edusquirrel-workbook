@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.printing
 
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeNamedFunction, BeDefineVariable}
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach}
@@ -101,7 +101,7 @@ private[conversion] object ModuleLayout {
       case source: BeExpressionUnsupported if source.definition.nonEmpty =>
         DefinitionOrder.Statement(item, DefinitionOrder.Kind.Definition, Set.empty, source.definition.map(definition => entityName(definition.name)).toSet,
           opaque = true)
-      case function: BeDefineFunction =>
+      case function: BeNamedFunction =>
         DefinitionOrder.Statement(item, DefinitionOrder.Kind.Definition, Set.empty, Set(entityName(function.signature.name)))
       case variable: BeDefineVariable =>
         val values = variable.initValue.toSeq

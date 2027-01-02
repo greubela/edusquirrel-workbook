@@ -89,13 +89,28 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
       if target.isConstructor && receiver.isEmpty then BeExpressionUnsupported(syntax.construction(name, arguments.map(written)), Some(language), reason)
       else unbound(name, arguments, reason))
 
-    ParseStep.inspect(context => target.owner.filterNot(context.mayUse(target.visibility, _))).flatMap {
-      case Some(owner) =>
-        refused(privateMember(target.name, target.visibility, owner))
+    ParseStep.inspect(context => target.owner.filterNot(context.mayUse(target.visibility, _)).map(privateMember(target.name, target.visibility, _))
+      .orElse(withoutCode(target, receiver, context))).flatMap {
+      case Some(reason) => refused(reason)
       case None if target.intrinsic.contains(BeIntrinsic.Error) => error(SharedOperations.asWritten(language, name), target, arguments)
       case None if arguments.size != target.inputs.size =>
         refused(UnsupportedReason.ArgumentCount(name, target.inputs.size, arguments.size))
       case None => passed(target, arguments).map(BeFunctionCall(target, _, receiver))
+    }
+  }
+
+  /** Why `target`, called on `receiver`, would run code that does not exist: an object of an abstract class would have a method
+    * without, and so has the superclass's part of an object (`super`).
+    */
+  private def withoutCode(target: BeFunctionSignature, receiver: Option[BeExpression], context: ParseContext): Option[UnsupportedReason] = {
+    def open = target.owner.toSeq.flatMap(owner => context.classForType(BeDataType.ClassType(owner.name))).flatMap(context.hierarchy.openMethods)
+
+    receiver match {
+      case None if target.isConstructor =>
+        open.headOption.map(method => UnsupportedReason.AbstractObject(target.name.spelling(), syntax.memberName(method.name.spelling(), method.visibility)))
+      case Some(_: BeSuperInstance) =>
+        open.find(_ == target).map(method => UnsupportedReason.SuperMethodAbstract(syntax.memberName(method.name.spelling(), method.visibility)))
+      case _ => None
     }
   }
 

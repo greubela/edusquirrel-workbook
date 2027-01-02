@@ -56,7 +56,7 @@ private[binding] object Inheritance {
   def overriding(owner: S.ClassDef, classes: Map[String, S.ClassDef]): Seq[(S.FunctionDef, S.FunctionDef)] =
     for {
       own <- owner.methods if own.kind == NeutralFunctionKind.Method
-      overridden <- Lineage.overridden(lineage(owner, classes), _.methods.filterNot(isConstructor), _.visibility, method => (method.name, method.parameters.size))(own)
+      overridden <- Lineage.overridden(lineage(owner, classes), _.methods.filterNot(isConstructor), _.visibility, methodKey)(own)
     } yield own -> overridden
 
   private def classesOf(statements: Seq[NeutralStatement]): Map[String, S.ClassDef] =
@@ -65,6 +65,8 @@ private[binding] object Inheritance {
   /** The constructor making objects of the first class of `lineage`, with the class declaring it. */
   def constructing(lineage: Vector[S.ClassDef]): Option[(S.ClassDef, S.FunctionDef)] =
     lineage.flatMap(holder => holder.methods.find(isConstructor).map(holder -> _)).headOption
+
+  private def methodKey(method: S.FunctionDef) = (method.name, method.parameters.size)
 
   private def isConstructor(method: S.FunctionDef): Boolean = method.kind == NeutralFunctionKind.Constructor
 
@@ -109,7 +111,10 @@ private[binding] object Inheritance {
       }
       .map(own => UnsupportedReason.OverridesOtherwise(own.name))
     val nothing = owner.methods.find(own => own.marksOverriding && !methods.exists(_.name == own.name)).map(own => UnsupportedReason.OverridesNothing(own.name))
-    alike.orElse(redeclared).orElse(otherwise).orElse(nothing).orElse(Option.when(owner.superclass.nonEmpty)(constructorReason(owner, classes)).flatten)
+    val open = Option.unless(lineage(owner, classes).takeWhile(_.abstraction != S.Abstraction.Concrete).exists(_.abstraction == S.Abstraction.Declared))(
+        Lineage.effective(lineage(owner, classes), _.methods.filterNot(isConstructor), _.visibility, methodKey).find(_.isAbstract)).flatten
+      .map(method => UnsupportedReason.AbstractMethodOpen(owner.name, method.name))
+    alike.orElse(redeclared).orElse(otherwise).orElse(nothing).orElse(open).orElse(Option.when(owner.superclass.nonEmpty)(constructorReason(owner, classes)).flatten)
   }
 
   /** The first of the names `added` by `owner` that the shared tree takes for another one among the `inherited` ones, as it

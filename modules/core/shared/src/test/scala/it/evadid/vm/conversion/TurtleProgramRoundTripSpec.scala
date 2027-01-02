@@ -13,7 +13,7 @@ import it.evadid.vm.state.*
 
 import it.evadid.vm.conversion.snapcode.SnapExpressionSupport
 import munit.FunSuite
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.defining.BeNamedFunction
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.vm.modules.BeModules
 
@@ -270,7 +270,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
     assertEquals(execution.status, ExecutionOutcome.Completed)
     assertEquals(execution.moduleCommands(BeModules.Turtle), squareCommands(25))
     // `square` is a helper; `main` is the program's entry function, which keeps its locals.
-    assertEquals(state.toBeExpression.expression.subtree.collect { case function: BeDefineFunction =>
+    assertEquals(state.toBeExpression.expression.subtree.collect { case function: BeNamedFunction =>
       function.signature.universalName
     }.filter(Set("square", "main")).toSet, Set("square", "main"))
     assertEquals(state.toJavaCode, squareJava().trim)

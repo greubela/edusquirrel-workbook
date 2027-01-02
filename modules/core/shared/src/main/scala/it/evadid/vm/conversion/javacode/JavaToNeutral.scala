@@ -178,7 +178,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       Option.when(owner.isEmpty && facts.globalFields.contains(declaration.name))(UnsupportedReason.LocalHidesField(declaration.name))
   }
 
-  /** A method's body; one without a body ([[JavaUnsupported]] reports it) has an empty one. */
+  /** A method's body; an abstract one has an empty one. */
   private def bodyOf(method: JavaMethodDef[Adjusted]): JavaBlock[Adjusted] = method.body.getOrElse(JavaBlock(method.origin, Vector.empty))
 
   lazy val part: JavaModulePart = {
@@ -348,7 +348,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         val kind = if method.returnType.isEmpty && method.name == definition.name then NeutralFunctionKind.Constructor
         else if method.isStatic then NeutralFunctionKind.StaticMethod else NeutralFunctionKind.Method
         val read = function(method, kind, Scope(Some(owner.copy(isStatic = kind == NeutralFunctionKind.StaticMethod)), Map.empty))
-        read.copy(visibility = JavaModifier.visibility(method.modifiers), marksOverriding = method.annotations.exists(_.name == JavaUnsupported.overrideAnnotation))
+        read.copy(visibility = JavaModifier.visibility(method.modifiers), marksOverriding = method.annotations.exists(_.name == JavaUnsupported.overrideAnnotation),
+          isAbstract = method.body.isEmpty)
       }
       // A static field is the class's own variable; inside the class its name means `Owner.name`.
       val constructed = parsedMethods.find(_.kind == NeutralFunctionKind.Constructor).fold(Set.empty[String])(constructor => startingAssignments(constructor.body))
@@ -356,7 +357,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.isStatic)), Map.empty)))
           .orElse(Option.unless(constructed(field.name))(startingValue(parsedType(field.javaType)))), isStatic = field.isStatic,
         visibility = JavaModifier.visibility(field.modifiers), origin = Some(field.location)))
-      S.ClassDef(definition.name, parsedFields, parsedMethods, source, JavaModifier.visibility(definition.modifiers), Some(definition.location), definition.superclass)
+      S.ClassDef(definition.name, parsedFields, parsedMethods, source, JavaModifier.visibility(definition.modifiers), Some(definition.location), definition.superclass,
+        if definition.modifiers.contains(JavaModifier.Abstract) then S.Abstraction.Declared else S.Abstraction.Concrete)
     }
   }
 
@@ -384,8 +386,10 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     assigned(body.toList, Set.empty)
   }
 
-  /** A function of the module. */
-  private def moduleFunction(method: JavaMethodDef[Adjusted], scope: Scope): NeutralStatement = function(method, NeutralFunctionKind.Function, scope)
+  /** A function of the module; outside a class, none can override one without code. */
+  private def moduleFunction(method: JavaMethodDef[Adjusted], scope: Scope): NeutralStatement =
+    if method.body.isEmpty then S.Unsupported(text(method), UnsupportedReason.MethodsWithoutBody, unparsable = false, Some(method.location))
+    else function(method, NeutralFunctionKind.Function, scope)
 
   private def function(method: JavaMethodDef[Adjusted], kind: NeutralFunctionKind, scope: Scope): S.FunctionDef = {
     val parameters = method.parameters.map(parameter => NeutralParameter(parameter.name, Some(parsedType(parameter.javaType))))

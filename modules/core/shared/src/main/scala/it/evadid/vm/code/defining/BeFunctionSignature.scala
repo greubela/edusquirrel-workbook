@@ -9,8 +9,8 @@ import upickle.default.{ReadWriter, macroRW}
 import upickle.implicits.key
 
 /** What a function is called by and how it is called: its name and class (`kind`), its parameters and its result. A
-  * [[BeDefineFunction]] adds the body, which stands once in the tree; calls hold only the signature, as do a library's
-  * functions, whose bodies the environment provides (`intrinsic`).
+  * [[BeNamedFunction]] defines it, with its body, if it has one, which stands once in the tree; calls hold only the
+  * signature. The environment provides the bodies of a library's functions (`intrinsic`).
   *
   * @param visibility meaningful for methods and constructors; other functions are public
   */
@@ -45,8 +45,11 @@ final case class BeFunctionSignature(
     BeReference.OfFunction(named.owner, named.name, named.inputs.size, intrinsic)
   }
 
-  /** The function with `body`; a library's function has none of its own. */
-  def defined(body: BeSequence = BeExpression.pass): BeDefineFunction = BeDefineFunction(this, body)
+  /** The function with `body`. */
+  def defined(body: BeSequence = BeExpression.pass): BeFunctionWithBody = BeFunctionWithBody(this, body)
+
+  /** The function without a body of its own: a library's or an abstract method. */
+  def withoutBody: BeFunctionWithoutBody = BeFunctionWithoutBody(this)
 }
 
 object BeFunctionSignature {

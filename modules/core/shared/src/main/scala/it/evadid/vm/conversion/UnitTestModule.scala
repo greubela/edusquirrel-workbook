@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeFunctionSignature}
+import it.evadid.vm.code.defining.{BeNamedFunction, BeDefineVariable, BeFunctionSignature}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, StaticClassModule}
@@ -39,7 +39,7 @@ private[evadid] object UnitTestModule {
       // Tests run the whole program as startup: the entry function is the program, not a function they call.
       val layout = ModuleLayout.of(EntryFunction.lowered(program))
       val functionNames = layout.module.collect {
-        case definition: BeDefineFunction if !BeProgram.isUnusedCode(definition) => FunctionNames.defined(definition)
+        case definition: BeNamedFunction if !BeProgram.isUnusedCode(definition) => FunctionNames.defined(definition)
       }
       val functions = functionNames.toSet
       if functions.size != functionNames.size then Left("Two functions have the same name after conversion to Python.")

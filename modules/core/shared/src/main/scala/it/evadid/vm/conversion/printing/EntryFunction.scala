@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.printing
 
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeFunctionKind, BeFunctionSignature}
+import it.evadid.vm.code.defining.{BeDefineClass, BeFunctionWithBody, BeFunctionKind, BeFunctionSignature}
 import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
@@ -29,14 +29,14 @@ private[conversion] object EntryFunction {
 
   /** The entry function of `program`, if it has one. Calls refer to it by its name.
     */
-  def of(program: BeStartProgram): Option[BeDefineFunction] = program.startSequence.flatMap { sequence =>
+  def of(program: BeStartProgram): Option[BeFunctionWithBody] = program.startSequence.flatMap { sequence =>
     val body = sequence.body
     val calledLast = body.lastOption.exists {
       case call: BeFunctionCall => call.signature.owner.isEmpty && isEntry(call.signature)
       case _ => false
     }
     // A redefined main (Python's later `def main()` replacing an earlier one) is no single entry function.
-    Option(body.collect { case definition: BeDefineFunction if isEntry(definition.signature) => definition }).collect { case Seq(only) => only }.filter { _ =>
+    Option(body.collect { case definition: BeFunctionWithBody if isEntry(definition.signature) => definition }).collect { case Seq(only) => only }.filter { _ =>
       calledLast && sequence.subtree.count {
         case call: BeFunctionCall => call.signature.owner.isEmpty && isEntry(call.signature)
         case _ => false
@@ -70,7 +70,7 @@ private[conversion] object EntryFunction {
     else program.startSequence.fold(program) { sequence =>
       val replaced = first.map(_.universalInterpretation()).toSet
       val started = sequence.body.collect {
-        case definition: BeDefineFunction if definition.signature.universalName == start.universalInterpretation() => definition
+        case definition: BeFunctionWithBody if definition.signature.universalName == start.universalInterpretation() => definition
       }.lastOption
       val rest = sequence.body.filterNot {
         case call: BeFunctionCall => call.signature.owner.isEmpty && call.arguments.isEmpty &&
@@ -84,7 +84,7 @@ private[conversion] object EntryFunction {
     * method the program itself does not call ([[it.evadid.vm.conversion.MainEntry.called]]); unchanged without one.
     */
   def calling(program: BeStartProgram, name: BeEntityName): BeStartProgram = program.startSequence.fold(program) { sequence =>
-    sequence.body.collect { case definition: BeDefineFunction if definition.signature.universalName == name.universalInterpretation() => definition }
+    sequence.body.collect { case definition: BeFunctionWithBody if definition.signature.universalName == name.universalInterpretation() => definition }
       .lastOption.fold(program)(main => BeStartProgram(Some(sequence.copy(body = sequence.body :+ BeFunctionCall(main.signature, Nil)))))
   }
 
@@ -95,7 +95,7 @@ private[conversion] object EntryFunction {
     (program.startSequence, of(program)) match {
       case (Some(sequence), Some(main)) =>
         val rest = sequence.body.filterNot {
-          case definition: BeDefineFunction => definition eq main
+          case definition: BeFunctionWithBody => definition eq main
           case _ => false
         }.dropRight(1)
         (BeStartProgram(Some(sequence.copy(body = rest))), main.body.body.filterNot {

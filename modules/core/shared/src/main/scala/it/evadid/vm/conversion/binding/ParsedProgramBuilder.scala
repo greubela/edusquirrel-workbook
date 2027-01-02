@@ -13,7 +13,7 @@ import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeErrorHandler, BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
 import it.evadid.vm.code.defining.{
-  BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency,
+  BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeNamedFunction, BeDefineVariable, BeDependency,
   BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference
 }
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, BeSourceDefinition, BeSourceDefinitionKind}
@@ -288,7 +288,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   }
 
   /** Parameters and locals live in the function's own scope; its signature is known to its body for recursion. */
-  private def buildFunction(definition: S.FunctionDef): ParseStep[BeDefineFunction] = for {
+  private def buildFunction(definition: S.FunctionDef): ParseStep[BeNamedFunction] = for {
     outer <- ParseStep.inspect(_.result)
     _ <- ParseStep.update(_.pushScope.copy(result = result(definition.returnType).map(_.variableType)))
     parameters <- ParseStep.traverse(definition.parameters)(defineParameter)
@@ -320,6 +320,12 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       method.parameters.map(parameter => BeDefineVariable(BeEntityName.fromCodeString(parameter.name), declaredType(parameter.typeHint))).toList,
       result(method.returnType),
       visibility = method.visibility)
+  }
+
+  /** `method` before its code is read. */
+  private def declaredMethod(owner: BeReference.OfClass, method: S.FunctionDef): BeNamedFunction = {
+    val signature = methodSignature(owner, method)
+    if method.isAbstract then signature.withoutBody else signature.defined()
   }
 
   private def withParameters(context: ParseContext, parameters: Seq[NeutralParameter]): ParseContext =
@@ -355,7 +361,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   private def staticFields(definition: S.ClassDef, context: ParseContext, sources: ParsedSources): (List[BeDefineAttribute], ParsedSources) = {
     val owner = {
       val named = BeDefineClass(BeEntityName.fromCodeString(definition.name), superclass(definition))
-      named.withFunctions(definition.methods.map(methodSignature(named.reference, _).defined()))
+      named.withFunctions(definition.methods.map(declaredMethod(named.reference, _)))
     }
     val (read, after) = definition.fields.filter(_.isStatic).foldLeft((Vector.empty[BeDefineAttribute], sources)) { case ((done, sources), field) =>
       val fieldContext = context.child(Some(owner)).registerClass(definition.name, owner.copy(staticAttributes = done.toList)).withSources(_ => sources)
@@ -387,26 +393,32 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     val (statics, sources) = staticFields(definition, context, instanceSources)
     val owner = BeDefineClass(BeEntityName.fromCodeString(definition.name), superclass(definition), attributes, staticAttributes = statics,
       visibility = definition.visibility)
-    (owner.withFunctions(definition.methods.map(methodSignature(owner.reference, _).defined())), sources)
+    (owner.withFunctions(definition.methods.map(declaredMethod(owner.reference, _))), sources)
   }
 
   /** Method bodies are read in child contexts; the sources they record are passed on to the next method and back. */
   private def buildClass(definition: S.ClassDef): ParseStep[BeDefineClass] = ParseStep { context =>
     val (signatures, fieldSources) = classSignatures(definition, context)
     val classContext = context.child().registerClass(definition.name, signatures)
-    val (methods, sources) = definition.methods.foldLeft((Vector.empty[BeDefineFunction], fieldSources)) { case ((done, sources), method) =>
+    val (methods, sources) = definition.methods.foldLeft((Vector.empty[BeNamedFunction], fieldSources)) { case ((done, sources), method) =>
       val signature = methodSignature(signatures.reference, method)
       val methodContext = withParameters(classContext.child(Some(signatures), hasInstance = !signature.kind.isInstanceOf[BeFunctionKind.StaticMethod]).withSources(_ => sources)
         .copy(result = result(method.returnType).map(_.variableType)), method.parameters)
-      val (code, after) = body(method.body).run(methodContext)
-      val built = signature.defined(code)
+      val (built, after) = if method.isAbstract then signature.withoutBody -> methodContext
+      else {
+        val (code, after) = body(method.body).run(methodContext)
+        signature.defined(code) -> after
+      }
       val recorded = method.origin.fold(after.sources)(after.sources.function(_, built))
       val marked = Option.when(!method.marksOverriding && context.hierarchy.overrides(signatures, signature))(
         forms.overriding(definition.name, method.name)).flatten
       (done :+ built, method.origin.zip(marked).fold(recorded)((span, pattern) => recorded.appliedAt(pattern, span)))
     }
     val built = signatures.withFunctions(methods)
-    val reported = definition.origin.zip(ParsedProgramBuilder.classNameWritten(language, definition.name)).fold(sources)((span, pattern) => sources.appliedAt(pattern, span))
+    val notAbstract = Option.when(definition.abstraction == S.Abstraction.Declared && context.hierarchy.openMethods(built).isEmpty)(
+      forms.abstractWithoutMethods(definition.name)).flatten
+    val reported = definition.origin.toSeq.flatMap(span => (ParsedProgramBuilder.classNameWritten(language, definition.name) ++ notAbstract).map(_ -> span))
+      .foldLeft(sources) { case (sources, (pattern, span)) => sources.appliedAt(pattern, span) }
     (built, context.registerClass(definition.name, built).withSources(_ => reported))
   }
 
@@ -837,7 +849,7 @@ private[conversion] object ParsedProgramBuilder {
     * it calls that nothing defines.
     */
   final case class Result(expression: BeSequence, context: ParseContext,
-      sourceFunctions: Map[CodeLocation, BeDefineFunction], sourceOrigins: Map[SourceIdentity[BeExpression], CodeLocation],
+      sourceFunctions: Map[CodeLocation, BeNamedFunction], sourceOrigins: Map[SourceIdentity[BeExpression], CodeLocation],
       missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String]) {
     /** The program the statements start, with what binding recorded. */
     def bound: Bound = Bound(BeStartProgram(expression), sourceOrigins, sourceFunctions, missingLibraries, undefinedFunctions,
@@ -849,7 +861,7 @@ private[conversion] object ParsedProgramBuilder {
     * became, the libraries it calls without depending on them and the functions it calls that nothing defines.
     */
   final case class Bound(program: BeStartProgram, sourceOrigins: Map[SourceIdentity[BeExpression], CodeLocation],
-      sourceFunctions: Map[CodeLocation, BeDefineFunction], missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String],
+      sourceFunctions: Map[CodeLocation, BeNamedFunction], missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String],
       applied: Vector[(PatternInfo, Option[CodeLocation])], differences: Vector[(BehaviorDifference, Option[CodeLocation])]) {
     /** The reports of the patterns binding applied ([[patterns]]), at the statements they changed (unlocated where it knows none). */
     def patternReports: Vector[Diagnostic] = applied.map((pattern, span) =>

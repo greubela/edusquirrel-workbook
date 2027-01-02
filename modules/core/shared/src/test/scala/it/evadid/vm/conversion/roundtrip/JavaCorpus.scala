@@ -313,7 +313,10 @@ object JavaCorpus {
     unsupported("two constructors", withClasses("class P {\n    int v;\n    P() {\n        v = 0;\n    }\n    P(int v) {\n        this.v = v;\n    }\n}")(
       "System.out.println(1);"), "class P"),
     unsupported("record", withClasses("record Point(int x, int y) {}")("System.out.println(1);"), "record Point"),
-    unsupported("abstract class", withClasses("abstract class Shape {\n}")("System.out.println(1);"), "abstract class Shape"),
+    supported("abstract class", withClasses("class Square extends Shape {\n    double side;\n    Square(double side) {\n        this.side = side;\n    }\n" +
+      "    @Override\n    double area() {\n        return side * side;\n    }\n}",
+      "abstract class Shape {\n    abstract double area();\n    void show() {\n        System.out.println(area());\n    }\n}")(
+      "Shape shape = new Square(2.0);", "shape.show();")),
     supported("inheritance", withClasses("class Dog extends Animal {\n    int age;\n    Dog(String name, int age) {\n        super(name);\n        this.age = age;\n    }\n" +
       "    @Override\n    String sound() {\n        return \"Woof after \" + super.sound() + age;\n    }\n}",
       "class Animal {\n    String name;\n    static int made = 0;\n    Animal(String name) {\n        this.name = name;\n        made++;\n    }\n" +

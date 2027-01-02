@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.intrinsics.{CoreLibrary, SharedOperations}
 import it.evadid.vm.types.BeDataType.AnyType
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeFunctionKind, BeFunctionSignature, BeReference, BeVisibility}
+import it.evadid.vm.code.defining.{BeDefineClass, BeNamedFunction, BeDefineVariable, BeDependency, BeFunctionKind, BeFunctionSignature, BeReference, BeVisibility}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.modules.{ErrorFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.layer.{BehaviorDifference, Lineage, PatternInfo, SourceIdentity}
@@ -390,11 +390,11 @@ private[conversion] object SymbolTable {
     * the patterns binding applied, at the statements they changed (`pending` until that statement is built; those never
     * located stay there), and the behavior differences it found, likewise at their statements (`pendingDifferences`).
     */
-  final case class ParsedSources(functions: Map[CodeLocation, BeDefineFunction], origins: Map[SourceIdentity[BeExpression], CodeLocation],
+  final case class ParsedSources(functions: Map[CodeLocation, BeNamedFunction], origins: Map[SourceIdentity[BeExpression], CodeLocation],
       missingLibraries: Set[BeDependency] = Set.empty, undefinedFunctions: Vector[String] = Vector.empty,
       applied: Vector[(PatternInfo, CodeLocation)] = Vector.empty, pending: Vector[PatternInfo] = Vector.empty,
       differences: Vector[(BehaviorDifference, CodeLocation)] = Vector.empty, pendingDifferences: Vector[BehaviorDifference] = Vector.empty) {
-    def function(origin: CodeLocation, function: BeDefineFunction): ParsedSources = copy(functions = functions.updated(origin, function))
+    def function(origin: CodeLocation, function: BeNamedFunction): ParsedSources = copy(functions = functions.updated(origin, function))
 
     def origin(value: BeExpression, origin: CodeLocation): ParsedSources = copy(origins = origins.updated(SourceIdentity(value), origin))
 

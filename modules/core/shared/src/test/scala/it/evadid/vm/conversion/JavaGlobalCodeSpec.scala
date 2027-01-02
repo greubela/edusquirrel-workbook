@@ -5,7 +5,7 @@ import it.evadid.vm.state.ProgramFixtures.{converted, distances}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
+import it.evadid.vm.code.defining.{BeDefineClass, BeNamedFunction}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.state.*
@@ -89,7 +89,7 @@ class JavaGlobalCodeSpec extends FunSuite {
     assertEquals(ProgrammingStateConverter.mainEntries(state.asInstanceOf[ProgrammingStateTextBased]).orThrow.map(_.owner.label),
       Vector("First", "Second"))
     assert(program(state).startSequence.get.body.exists {
-      case definition: BeDefineFunction => definition.signature.universalName == "main2"
+      case definition: BeNamedFunction => definition.signature.universalName == "main2"
       case _ => false
     }, program(state).toString)
   }

@@ -16,7 +16,7 @@ import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.vm.state.ProgrammingStateBeExpression
 import munit.FunSuite
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.defining.BeNamedFunction
 
 class BeProgramEditingSpec extends FunSuite {
   private val main = BeNodePath.root / BodySequence(0)
@@ -129,7 +129,7 @@ class BeProgramEditingSpec extends FunSuite {
     }.get
     val distance = sequencePath / FunctionParameter(0)
     val edited = BeValueInput.update(program, distance, "add(1, 2*3)").toOption.get
-    val defined = edited.fullProgram.subtree.collect { case d: BeDefineFunction
+    val defined = edited.fullProgram.subtree.collect { case d: BeNamedFunction
       if d.signature.universalName == "add" => d
     }.head
     assertEquals(valueAt(edited, distance).collect { case call: BeFunctionCall => call.signature }, Some(defined.signature))

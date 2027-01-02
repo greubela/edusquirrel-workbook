@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.FunctionNames
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeFor
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeNamedFunction, BeDefineVariable}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
 import it.evadid.vm.types.BeUseValueReference
 import it.evadid.vm.naming.NamingStyle
@@ -34,12 +34,12 @@ object SnapSpelling {
         case BeAssignVariable(target, _) => Seq(target)
         case BeUseValue(BeUseValueReference(variable), _) => Seq(variable)
         case loop: BeFor => Seq(loop.variable)
-        case function: BeDefineFunction => function.signature.inputs
+        case function: BeNamedFunction => function.signature.inputs
         case _ => Nil
       }.toVector
       .groupBy(SnapControlFlow.variableName).view.mapValues(copies =>
         copies.find(_.name.snapName.nonEmpty).getOrElse(copies.head).name.snapNameIn(humanLanguage)).toMap,
-    program.subtree.collect { case function: BeDefineFunction if !function.signature.isConstructor =>
+    program.subtree.collect { case function: BeNamedFunction if !function.signature.isConstructor =>
       FunctionNames.defined(function) -> function.signature.name.getNameIn(humanLanguage, NamingStyle.SnakeCase).trim
     }.toMap)
 }

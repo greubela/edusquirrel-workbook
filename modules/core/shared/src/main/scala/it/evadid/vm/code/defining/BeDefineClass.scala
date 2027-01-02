@@ -17,8 +17,8 @@ case class BeDefineClass(
     name: BeEntityName,
     superclass: Option[BeReference.OfClass] = None,
     attributes: List[BeDefineAttribute] = Nil,
-    constructor: Option[BeDefineFunction] = None,
-    methods: List[BeDefineFunction] = Nil,
+    constructor: Option[BeFunctionWithBody] = None,
+    methods: List[BeNamedFunction] = Nil,
     staticAttributes: List[BeDefineAttribute] = Nil,
     visibility: BeVisibility = BeVisibility.Package
 ) extends BeDefineStructure {
@@ -26,11 +26,14 @@ case class BeDefineClass(
   def reference: BeReference.OfClass = BeReference.OfClass(name)
 
   /** Its constructor and methods. */
-  def functions: List[BeDefineFunction] = constructor.toList ++ methods
+  def functions: List[BeNamedFunction] = constructor.toList ++ methods
 
   /** This class with the constructor and methods `functions`; of several constructors, the last. */
-  def withFunctions(functions: Seq[BeDefineFunction]): BeDefineClass = {
-    val (constructors, others) = functions.toList.partition(_.signature.isConstructor)
+  def withFunctions(functions: Seq[BeNamedFunction]): BeDefineClass = {
+    val (others, constructors) = functions.toList.partitionMap {
+      case constructor: BeFunctionWithBody if constructor.signature.isConstructor => Right(constructor)
+      case method => Left(method)
+    }
     copy(constructor = constructors.lastOption, methods = others)
   }
 
@@ -50,13 +53,14 @@ case class BeDefineClass(
       def attribute(role: BeChildRole, current: BeDefineAttribute) =
         newChildren.get(role).collect { case replacement: BeDefineAttribute => replacement }.getOrElse(current)
 
-      def function(role: BeChildRole, current: BeDefineFunction) =
-        newChildren.get(role).collect { case replacement: BeDefineFunction => replacement }.getOrElse(current)
+      def method(role: BeChildRole, current: BeNamedFunction) =
+        newChildren.get(role).collect { case replacement: BeNamedFunction => replacement }.getOrElse(current)
 
       copy(
         attributes = attributes.zipWithIndex.map((current, index) => attribute(BeChildRole.AttributeInClass(index), current)),
-        constructor = constructor.map(function(BeChildRole.ConstructorInClass, _)),
-        methods = methods.zipWithIndex.map((current, index) => function(BeChildRole.MethodInClass(index), current)),
+        constructor = constructor.map(current =>
+          newChildren.get(BeChildRole.ConstructorInClass).collect { case replacement: BeFunctionWithBody => replacement }.getOrElse(current)),
+        methods = methods.zipWithIndex.map((current, index) => method(BeChildRole.MethodInClass(index), current)),
         staticAttributes = staticAttributes.zipWithIndex.map((current, index) => attribute(BeChildRole.StaticAttributeInClass(index), current)))
     }
 

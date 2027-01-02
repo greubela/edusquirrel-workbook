@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeReference, BeDefineFunction}
+import it.evadid.vm.code.defining.{BeReference, BeNamedFunction}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath, StructureType}
@@ -24,7 +24,7 @@ enum AllowedChanges derives ReadWriter {
   @key("NonModuleMethods") case NonModuleMethods
 
   /** The functions of `program` that may not change, in program order; dependencies are not part of a program. */
-  def lockedIn(program: BeExpression): Seq[BeDefineFunction] = this match {
+  def lockedIn(program: BeExpression): Seq[BeNamedFunction] = this match {
     case Everything | NonModuleMethods => Nil
     case WhitelistedMethods(methods) => AllowedChanges.definitions(program).filterNot(function => methods.contains(function.signature.reference))
     case BlacklistedMethods(methods) => AllowedChanges.definitions(program).filter(function => methods.contains(function.signature.reference))
@@ -53,7 +53,7 @@ enum AllowedChanges derives ReadWriter {
     * change: every function except the locked ones ([[lockedIn]]) and the entry function (`main`, Snap's green flag),
     * which runs the program and is no part of the task's structure.
     */
-  def givenIn(program: BeExpression): Seq[BeDefineFunction] = {
+  def givenIn(program: BeExpression): Seq[BeNamedFunction] = {
     val entry = program match {
       case start: BeStartProgram => ProgrammingStateConverter.entryFunction(start).map(_.signature.reference)
       case _ => None
@@ -106,6 +106,6 @@ object AllowedChanges {
   /** The functions `program` defines, its entry function (`main`, Snap's green flag) included and Snap's detached
     * scripts left out, in program order.
     */
-  def definitions(program: BeExpression): Seq[BeDefineFunction] =
-    program.subtree.collect { case function: BeDefineFunction if !BeProgram.isUnusedCode(function) => function }
+  def definitions(program: BeExpression): Seq[BeNamedFunction] =
+    program.subtree.collect { case function: BeNamedFunction if !BeProgram.isUnusedCode(function) => function }
 }

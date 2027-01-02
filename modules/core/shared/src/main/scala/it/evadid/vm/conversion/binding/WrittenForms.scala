@@ -50,6 +50,10 @@ private[conversion] trait WrittenForms {
     */
   def superConstructorCalled(runs: Option[String]): Option[PatternInfo] = None
 
+  /** The pattern reporting the class `name`, which its source calls abstract though no method lacks code, as written
+    * without that mark: a class is abstract by its methods alone.
+    */
+  def abstractWithoutMethods(name: String): Option[PatternInfo] = None
 }
 
 private[conversion] object WrittenForms {

@@ -277,7 +277,7 @@ object TurtleOperations {
     val name = BeEntityName.fromUniversalNameInParts("turtle")
     BeDefineClass(name, methods = operations.flatMap(operation => operation.method.map(method => BeFunctionSignature(
       BeFunctionKind.StaticMethod(BeReference.OfClass(name), names(operation.name)), method.parameters.map(variable).toList,
-      Some(variable("result", if operation.query.nonEmpty then Numeric else UnitType)), Some(BeIntrinsic.Turtle)).defined())).toList)
+      Some(variable("result", if operation.query.nonEmpty then Numeric else UnitType)), Some(BeIntrinsic.Turtle)).withoutBody)).toList)
   }
 
   def isTurtleMethod(definition: BeFunctionSignature): Boolean = definition.intrinsic.contains(BeIntrinsic.Turtle)

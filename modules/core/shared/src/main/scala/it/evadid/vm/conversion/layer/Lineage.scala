@@ -34,6 +34,12 @@ object Lineage {
   def inherited[C, M](lineage: Vector[C], of: C => Seq[M], visibility: M => BeVisibility): Vector[M] =
     lineage.drop(1).flatMap(of).filter(member => handsOn(visibility(member)))
 
+  /** The [[members]] the first class of `lineage` has without those another of them overrides: of several that mean the same
+    * by `key`, the nearest.
+    */
+  def effective[C, M, K](lineage: Vector[C], of: C => Seq[M], visibility: M => BeVisibility, key: M => K): Vector[M] =
+    members(lineage, of, visibility).distinctBy(key)
+
   /** The member `member` of the first class of `lineage` overrides: the nearest one it would inherit that means the same by
     * `key`, its name and its number of parameters.
     */

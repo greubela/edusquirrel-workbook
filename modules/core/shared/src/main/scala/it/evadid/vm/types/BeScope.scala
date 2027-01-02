@@ -1,7 +1,7 @@
 package it.evadid.vm.types
 
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
+import it.evadid.vm.code.defining.{BeDefineClass, BeNamedFunction}
 
 sealed trait BeScope {
 
@@ -16,7 +16,7 @@ object BeScope {
     def parentScopes: List[BeScope] = List()
   }
 
-  case class InFunctionScope(function: BeDefineFunction, parentScope: BeScope) extends BeScope {
+  case class InFunctionScope(function: BeNamedFunction, parentScope: BeScope) extends BeScope {
     def parentScopes: List[BeScope] = parentScope :: parentScope.parentScopes
   }
 
