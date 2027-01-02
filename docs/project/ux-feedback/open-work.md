@@ -87,6 +87,7 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Proofread the translations** of the sewing machine texts (Danish, Spanish, French, Turkish, Ukrainian) and of the new PRIMM texts (English, Danish). | small, content |
 | **PRIMM workbooks: check the details.** Seen once: line numbers and lines not matching in the program preview (2.2, 4.2), backticks in the text (2.4, 4.3), pen colours given in starting programs although [drawings](../../lookandfeel/turtle-drawings.md) avoid them. | small |
 | **Unused files in the bundled Snap.** Nothing refers to `morphic.dist.js` and `morphic.dist.txt` in `turtlestitchsrc` (about 400 KB); they are not part of the published Snap. Delete them. | small |
+| **`PersistedHistorySnapshotSpec` has no sample of a recorded program test** (`AnnotationFormat.ProgramTestRunFormat`); the compiler warns about the missing case, and no test holds its saved form. | small |
 | **Try on real devices:** the needles for marking places in a picture on a tablet and a phone, and a downloaded DST file on a real embroidery machine, with sharp corners and a change of colour. | small, not a coding task |
 | **Permission for the saliency maps** by Peter Eisert (autonomous weapons, marked `third-party`): ask him; Andre does this in person. | small, not a coding task |
 | **Make the place of grading more obvious**, e.g. an arrow fading in beside the panel that points to the check button when nobody checks for 10 s after answering. Designed in its own thread. | medium |
