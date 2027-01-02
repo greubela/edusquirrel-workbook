@@ -26,6 +26,12 @@ lazy val core = crossProject(JSPlatform, JVMPlatform)
     libraryDependencies ++= coreDependencies.value,
     // A library: sbt 2 packages it for its dependents (exportJars) and would otherwise warn that it has several mains.
     Compile / mainClass := None,
+    // Uncached: it reads the bundled Snap's files, which sbt 2 would not see as inputs of a cached task.
+    Compile / sourceGenerators += Def.task {
+      Def.uncached {
+        SnapBlockData.generate((LocalRootProject / baseDirectory).value, (Compile / sourceManaged).value)
+      }
+    }.taskValue,
     // Test helpers shared by the JVM and Scala.js tests (and, through test->test, by the client's tests).
     Test / unmanagedSourceDirectories += baseDirectory.value.getParentFile / "shared" / "src" / "fixtures" / "scala"
   )

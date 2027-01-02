@@ -2,25 +2,33 @@ package it.evadid.core.datastructures.font
 
 import it.evadid.core.datastructures.geometry.Dimension
 import org.scalajs.dom
-import org.scalajs.dom.document
 
 import scala.scalajs.js
 
+/** Measures with a canvas that belongs to no document, so that a worker measures as a page does. */
 private[font] object PlatformFontMeasurer extends FontMeasurer {
+  private lazy val context: dom.CanvasRenderingContext2D =
+    js.Dynamic.newInstance(js.Dynamic.global.OffscreenCanvas)(1, 1).getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+
   override def measureText(font: AppFont, text: String): Dimension[Double] = {
-    val canvas = document.createElement("canvas").asInstanceOf[dom.html.Canvas]
-    val context = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+    val metrics = measured(font, text)
+    val glyphHeight = metrics.actualBoundingBoxAscent.asInstanceOf[Double] + metrics.actualBoundingBoxDescent.asInstanceOf[Double]
+    // A text of spaces has no glyphs.
+    Dimension(metrics.width.asInstanceOf[Double], if glyphHeight > 0 then glyphHeight else font.sizeInPx)
+  }
+
+  override def descent(font: AppFont): Double = {
+    def below(baseline: String): Double = {
+      context.textBaseline = baseline
+      measured(font, "").fontBoundingBoxDescent.asInstanceOf[Double]
+    }
+
+    // In this order the canvas keeps its usual baseline.
+    -(below("bottom") - below("alphabetic"))
+  }
+
+  private def measured(font: AppFont, text: String): js.Dynamic = {
     context.font = font.toCssString
-
-    val metrics = context.measureText(text)
-    val ascent = metrics.asInstanceOf[js.Dynamic].actualBoundingBoxAscent
-    val descent = metrics.asInstanceOf[js.Dynamic].actualBoundingBoxDescent
-    val glyphHeight =
-      if (js.isUndefined(ascent) || js.isUndefined(descent)) 0.0
-      else ascent.asInstanceOf[Double] + descent.asInstanceOf[Double]
-    // Spaces and older canvas implementations may have no glyph-height metrics.
-    val height = if glyphHeight.isFinite && glyphHeight > 0 then glyphHeight else font.sizeInPx
-
-    Dimension(metrics.width, height)
+    context.measureText(text).asInstanceOf[js.Dynamic]
   }
 }

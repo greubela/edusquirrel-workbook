@@ -107,6 +107,13 @@ final case class CanvasSvg private(private val path: Option[SvgPathBuilder[Doubl
   /** This drawing with a new gradient, and the gradient's number. */
   def withGradient(shape: GradientShape): (CanvasSvg, Int) = (copy(gradients = gradients :+ Gradient(shape, Vector.empty)), gradients.size)
 
+  /** This drawing with the gradient through the color `stops`, and the gradient's number; equal gradients share one. */
+  def withGradient(shape: GradientShape, stops: Vector[(Double, String)]): (CanvasSvg, Int) = {
+    val gradient = Gradient(shape, stops)
+    val known = gradients.indexOf(gradient)
+    if known >= 0 then (this, known) else (copy(gradients = gradients :+ gradient), gradients.size)
+  }
+
   def withColorStop(gradient: Int, offset: Double, color: String): CanvasSvg =
     if gradients.isDefinedAt(gradient) then copy(gradients = gradients.updated(gradient, gradients(gradient).withStop(offset, color))) else this
 

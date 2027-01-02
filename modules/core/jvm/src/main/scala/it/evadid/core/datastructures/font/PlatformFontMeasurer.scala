@@ -10,13 +10,17 @@ private[font] object PlatformFontMeasurer extends FontMeasurer {
   private val renderingContext = new FontRenderContext(new AffineTransform(), true, true)
 
   override def measureText(font: AppFont, text: String): Dimension[Double] = {
+    val bounds = platformFont(font).getStringBounds(text, renderingContext)
+    Dimension(bounds.getWidth, bounds.getHeight)
+  }
+
+  override def descent(font: AppFont): Double = platformFont(font).getLineMetrics("", renderingContext).getDescent
+
+  private def platformFont(font: AppFont): Font = {
     val style =
       (if (font.bold) Font.BOLD else Font.PLAIN) |
         (if (font.italic) Font.ITALIC else Font.PLAIN)
-    val awtFont = new Font(font.name, style, math.max(1, font.sizeInPx.round.toInt))
+    new Font(font.name, style, math.max(1, font.sizeInPx.round.toInt))
       .deriveFont(font.sizeInPx.toFloat)
-    val bounds = awtFont.getStringBounds(text, renderingContext)
-
-    Dimension(bounds.getWidth, bounds.getHeight)
   }
 }
