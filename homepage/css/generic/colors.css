@@ -6,6 +6,7 @@
     --color-evacuation-control-button-hover: var(--color-accent-primary);
     --color-network-positive: var(--color-blue-5);
     --color-network-negative: var(--color-red-6);
+    --color-network-active: var(--color-yellow-2);
     --color-catalog-background-start: #fdf0d5;
     --color-catalog-background-end: #f9f5ff;
     --color-catalog-audience: var(--color-background-colored);

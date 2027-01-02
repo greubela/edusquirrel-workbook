@@ -5,6 +5,7 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel}
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.neuron.*
+import it.evadid.workbook.interactions.network.{Activation, NetworkAnswer, NetworkDataset, NetworkTrainerMode, NetworkTrainingInteraction, NeuralNetwork}
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
 import it.evadid.workbook.interactions.table.*
@@ -164,12 +165,8 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
         LabeledWorkbookElement.term(ElementId("image-binary-pixels-feature-importance-box"), key("featureImportance")))),
       ExerciseContainer(ElementId("image-binary-pixels-network-rows-box"), key("networkRowsTitle"), List(
         ContentDisplay.text(ElementId("image-binary-pixels-network-rows"), key("networkRows")),
-        AnswerTableInteraction.editable(ElementId("image-binary-pixels-network-rows-table"), key("networkRowsTitle"), List(key("bottomProbe"), key("leftProbe"), key("rightProbe")), List(key("detectorPixels"), key("detectorThreshold"), key("detectorDigits")), Some(key("detector"))),
-        ContentDisplay.text(ElementId("image-binary-pixels-network-rows-check"), key("networkRowsCheck")),
-        BinaryPixelInteraction(ElementId("image-binary-pixels-network-rows-pixels"), key("networkRowsPixelsTitle"), digitImages(8),
-          probes = detectors, presets = digitPresets))),
-      ExerciseContainer(ElementId("image-binary-pixels-digit-neurons-box"), key("digitNeuronsTitle"), List(
-        ContentDisplay.text(ElementId("image-binary-pixels-digit-neurons"), key("digitNeurons"))) ++ outputDigits.flatMap(digit => List(ContentDisplay.text(ElementId(s"image-binary-pixels-digit-neuron$digit"), key(s"digitNeuron$digit")), digitNeuron(digit)))),
+        ContentDisplay.text(ElementId("image-binary-pixels-digit-neurons"), key("digitNeurons")),
+        digitNetwork)),
       ExerciseContainer.text(ElementId("image-binary-pixels-network-done"), SharedHeadings.learned, key("networkDone"))))
   }
 
@@ -245,15 +242,19 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
   private val topRow = probe("pixelTopProbe", (0 until 3).map(PixelPosition(0, _)))
   private val middleRow = probe("pixelMiddleProbe", (0 until 3).map(PixelPosition(2, _)))
 
-  /** The hidden neurons of part 2 chapter 3 after task 5, in the original's order. */
-  private val detectors: Seq[PixelThresholdProbe] = List(topRow, probe("leftProbe", (0 until 5).map(PixelPosition(_, 0))),
-    middleRow, probe("rightProbe", (0 until 5).map(PixelPosition(_, 2))), probe("bottomProbe", (0 until 3).map(PixelPosition(4, _))))
-
-  /** Task 6: an output neuron over the five detectors that is active for `digit` only. */
-  private def digitNeuron(digit: Int) = ThresholdNeuronInteraction(ElementId(s"image-binary-pixels-digit-neuron-$digit"),
-    detectors.map(_.label), digitImages.zip(digitKeys).zipWithIndex.map { case ((image, name), d) =>
-      NeuronExample(key(name), detectors.map(p => if p.activates(image) then 1.0 else 0.0), d == digit)
-    }, NeuronParameters(detectors.map(_ => 1.0), 3))
+  /** Part 2 chapter 3, tasks 5 and 6: the network over the digits, of whose five hidden neurons the top and the middle
+    * row are given, is to recognize four digits of the learner's choice.
+    */
+  private val digitNetwork: NetworkTrainingInteraction = {
+    val dataset = NetworkDataset.Digits3x5
+    val empty = NeuralNetwork.untrained(Seq(dataset.pixels, 5, dataset.classes), Activation.Threshold, seed = 0)
+    val prepared = List(topRow, middleRow).zipWithIndex.foldLeft(empty) { case (network, (detector, neuron)) =>
+      detector.cells.foldLeft(network.withWeight(network.bias(1, neuron), -detector.threshold))((connected, cell) =>
+        connected.withWeight(NeuralNetwork.Connection(0, cell.row * dataset.width + cell.column, neuron), 1))
+    }
+    NetworkTrainingInteraction(ElementId("image-binary-pixels-digit-network"), dataset, initial = Some(NetworkAnswer(prepared, 0)),
+      minimumPercent = Some(40), modes = Seq(NetworkTrainerMode.Weights, NetworkTrainerMode.Test))
+  }
 
   // Part 2 chapter 4: the one-pixel detector recognizes 1 among the ten source templates.
   // Variants are explicitly digital counterfactuals, not transcriptions of every PDF illustration.
@@ -291,6 +292,4 @@ object CreateImageRecognitionWorkbook {
   val oneWithoutFeature: BinaryPixelImage = digitImages(1).toggle(PixelPosition(1, 1))
   val invertedOne: BinaryPixelImage = digitImages(1).copy(pixels = digitImages(1).pixels.map(!_))
 
-  /** The digits of task 6's output neurons; the five detectors tell each of them from the other nine. */
-  val outputDigits: Seq[Int] = List(8, 7, 4, 1)
 }

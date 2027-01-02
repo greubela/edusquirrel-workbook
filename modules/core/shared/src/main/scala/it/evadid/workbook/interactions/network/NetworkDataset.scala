@@ -9,15 +9,19 @@ import upickle.implicits.key
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
 
-/** The example data sets of NetVisard (Daniela Andres, Universität Würzburg, CC BY-NC-SA 4.0), each NetVisard's own ZIP
-  * file of images below `resources/workbookresources/networkTraining/` ([[NetworkImages.load]]), with the pixels of its
-  * images and its number of classes, which a network for it reads and names.
+/** The built-in data sets, each a ZIP file of images below `resources/workbookresources/networkTraining/`
+  * ([[NetworkImages.load]]), with the size of its images and its number of classes, which a network for it reads and
+  * names. The flags and the grayscale images are NetVisard's (Daniela Andres, Universität Würzburg, CC BY-NC-SA 4.0), the
+  * digits the image recognition workbook's, one test image each, whose dark pixels are stored white, so that they read as 1.
   */
-enum NetworkDataset(val file: String, val pixels: Int, val classes: Int) derives ReadWriter {
-  @key("grayscale-2x2") case Grayscale2x2 extends NetworkDataset("Graustufen2x2.zip", 4, 3)
-  @key("flags-3x3") case Flags3x3 extends NetworkDataset("Flaggen3x3.zip", 9, 2)
-  @key("flags-6x6") case Flags6x6 extends NetworkDataset("Flaggen6x6.zip", 36, 2)
-  @key("flags-6x6-noise") case Flags6x6Noise extends NetworkDataset("Flaggen6x6Rauschen.zip", 36, 2)
+enum NetworkDataset(val file: String, val width: Int, val height: Int, val classes: Int) derives ReadWriter {
+  @key("grayscale-2x2") case Grayscale2x2 extends NetworkDataset("Graustufen2x2.zip", 2, 2, 3)
+  @key("flags-3x3") case Flags3x3 extends NetworkDataset("Flaggen3x3.zip", 3, 3, 2)
+  @key("flags-6x6") case Flags6x6 extends NetworkDataset("Flaggen6x6.zip", 6, 6, 2)
+  @key("flags-6x6-noise") case Flags6x6Noise extends NetworkDataset("Flaggen6x6Rauschen.zip", 6, 6, 2)
+  @key("digits-3x5") case Digits3x5 extends NetworkDataset("Ziffern3x5.zip", 3, 5, 10)
+
+  def pixels: Int = width * height
 
   /** The ZIP file's path below the site's `resources` folder. */
   def resourcePath: String = s"workbookresources/networkTraining/$file"

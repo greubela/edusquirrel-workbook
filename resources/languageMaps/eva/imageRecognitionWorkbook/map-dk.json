@@ -355,25 +355,7 @@
     "markdown": "Du har forhåbentlig mærket, at nogle felter hjælper mere end andre, fordi de indskrænker de mulige tal mere. At nogle felter er vigtigere, kaldes **feature importance** (betydningen af kendetegn). Det udtrykker, at nogle input eller kendetegn betyder mere end andre for afgørelsen. I vores selvkørende bil ville alle pixels inden for en cirkel nok være vigtigere end andre, fordi de kan pege på vejskilte. Eller pixlerne i billedets nederste halvdel er mere relevante, fordi de andre trafikanter ses der. Det kan vi udnytte i vores talgenkendelse.\n\nSelv om enkelte pixels nogle gange er nok til at skelne ét tal fra et andet, kan vi også bruge rækkerne og kolonnerne i vores tal. Vi har allerede set, hvordan det ser ud for den øverste og den midterste række. Men der findes andre nyttige rækker og kolonner."
   },
   "networkRowsTitle": "Udvidelse af netværket",
-  "networkRows": {
-    "markdown": "**Udvid** netværket, så det kan genkende følgende pixelmønstre: 1. nederste række pixels, 2. venstre pixelkolonne (oppefra og ned), 3. højre pixelkolonne (oppefra og ned). **Udfyld** for hver ny skjult neuron, hvilke pixels den er forbundet med, hvilken tærskelværdi den skal have, og hvilke cifre den genkender.\n\nTip: Navngiv de skjulte neuroner, f.eks. „øverste række“."
-  },
-  "detector": "Skjult neuron",
-  "detectorPixels": "Forbundne pixels",
-  "detectorThreshold": "Tærskelværdi",
-  "detectorDigits": "Genkendte cifre",
-  "bottomProbe": "Detektor for nederste række",
-  "leftProbe": "Detektor for venstre kolonne",
-  "rightProbe": "Detektor for højre kolonne",
-  "networkRowsCheck": "Tjek din løsning: Følgende netværk indeholder alle fem skjulte neuroner med vægtene 1. Indlæs cifrene, og sammenlign, hvilke neuroner der bliver aktive. Nogle inputneuroner er slet ikke brugt endnu. Har vi overhovedet brug for dem?",
-  "networkRowsPixelsTitle": "Fem skjulte neuroner",
-  "digitNeuronsTitle": "Sikker genkendelse af cifre",
-  "digitNeurons": {
-    "markdown": "**Udvid** det neurale netværk, så det kan genkende enkelte tal sikkert: Byg en output-neuron for hvert af cifrene 8, 7, 4 og 1. Dens input er de fem skjulte neuroner ovenfor (1 = aktiv). Find vægte og en tærskelværdi, så neuronen kun bliver aktiv ved sit ciffer.\n\nTip: Vægte kan også være negative; så kan du sige, at det på ingen måde kan være et bestemt tal, hvis en bestemt skjult neuron er aktiv."
-  },
-  "digitNeuron8": "Output-neuron for cifferet 8",
-  "digitNeuron7": "Output-neuron for cifferet 7",
-  "digitNeuron4": "Output-neuron for cifferet 4",
-  "digitNeuron1": "Output-neuron for cifferet 1",
+  "networkRows": {"markdown": "**Udvid** netværket, så det også kan genkende disse pixelmønstre: 1. nederste række pixels, 2. venstre pixelkolonne (oppefra og ned), 3. højre pixelkolonne (oppefra og ned). **Åbn** editoren for at gøre det. De skjulte neuroner for den øverste og den midterste række er der allerede. **Forbind** de tre andre med deres pixels, og **indstil** deres tærskelværdi.\n\nNogle inputneuroner er slet ikke brugt endnu. Har vi overhovedet brug for dem?"},
+  "digitNeurons": {"markdown": "**Udvid** nu netværket, så det genkender mindst fire cifre sikkert. Du **bestemmer** selv hvilke. **Find** vægte og en tærskelværdi til deres output-neuroner, så hver kun bliver aktiv ved sit ciffer. Under „Test“ kan du se, hvilke cifre dit netværk genkender.\n\nTip: Vægte kan også være negative; så kan du sige, at det på ingen måde kan være et bestemt tal, hvis en bestemt skjult neuron er aktiv."},
   "networkDone": "Super, nu har du set, hvordan et neuralt netværk til genkendelse af tal kunne se ud. Sammenlign dit færdige netværk med dine klassekammeraters: Hvad har de måske gjort anderledes, hvor har I gjort det samme? I det følgende ser vi på, hvilke vanskeligheder den selvkørende bil stadig kan have."
 }

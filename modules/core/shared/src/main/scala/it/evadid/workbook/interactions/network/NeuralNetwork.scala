@@ -28,8 +28,8 @@ final case class NeuralNetwork(layers: Seq[Int], activation: Activation, weights
   /** The output layer's values for `input`. */
   def output(input: Seq[Double]): Seq[Double] = forward(input).last._2
 
-  /** The class the network chooses for `input`: the output neuron with the highest value (the first of equal ones). */
-  def classify(input: Seq[Double]): Int = NeuralNetwork.highest(output(input))
+  /** The class the network chooses for `input`: the output neuron with the highest value; none where several share it. */
+  def classify(input: Seq[Double]): Option[Int] = NeuralNetwork.highest(output(input))
 
   /** Per layer the weighted sums (none for the input) and the values, without the biases. */
   private def forward(input: Seq[Double]): Seq[(Seq[Double], Seq[Double])] =
@@ -54,6 +54,9 @@ final case class NeuralNetwork(layers: Seq[Int], activation: Activation, weights
     copy(weights = weights.indices.map(k => weights(k).lazyZip(layerValues(k)._2 :+ 1.0).map((row, source) =>
       row.lazyZip(deltas(k)).map((weight, delta) => weight - learningRate * source * delta))))
   }
+
+  /** The connection from the bias to neuron `to` of `layer`. */
+  def bias(layer: Int, to: Int): Connection = Connection(layer - 1, layers(layer - 1), to)
 
   /** The weight of `connection`; none where this network does not have it. */
   def weight(connection: Connection): Option[Double] =
@@ -115,8 +118,19 @@ object NeuralNetwork {
   def withoutWeights(layers: Seq[Int], activation: Activation): NeuralNetwork =
     NeuralNetwork(layers, activation, (0 until layers.size - 1).map(k => Vector.fill(sources(layers, k), layers(k + 1))(0.0)))
 
-  /** The index of the highest of `values` (the first of equal ones); 0 for none. */
-  def highest(values: Seq[Double]): Int = values.indices.foldLeft(0)((best, i) => if values(i) > values(best) then i else best)
+  /** A network of the given shape to start from: one to train has [[random]] weights, one of thresholds no connections
+    * ([[withoutWeights]]) and thresholds of 1, so that its neurons are inactive.
+    */
+  def untrained(layers: Seq[Int], activation: Activation, seed: Long): NeuralNetwork =
+    if activation.trainable then random(layers, activation, seed)
+    else {
+      val empty = withoutWeights(layers, activation)
+      empty.copy(weights = empty.weights.map(matrix => matrix.init :+ matrix.last.map(_ => -1.0)))
+    }
+
+  /** The index of the highest of `values`; none where several share it. */
+  def highest(values: Seq[Double]): Option[Int] =
+    values.maxOption.map(values.indexOf(_)).filter(best => values.lastIndexOf(values(best)) == best)
 
   private def round(weight: Double): Double =
     if weight == 0 || !weight.isFinite then weight else BigDecimal(weight).round(new java.math.MathContext(6)).toDouble

@@ -17,8 +17,10 @@ final class NetworkTrainerData(fullInfo: FullInfo, interaction: NetworkTrainingI
 
   private given ExecutionContext = ExecutionContext.global
 
-  /** Whether other images may be chosen: a goal is measured on the task's own data set. */
-  val free: Boolean = interaction.minimumPercent.isEmpty
+  /** Whether other images may be chosen: a goal is measured on the task's own data set, and a network of thresholds is
+    * built for it.
+    */
+  val free: Boolean = interaction.minimumPercent.isEmpty && !interaction.thresholds
 
   val source: Var[Source] = Var(Source.BuiltIn((interaction.dataset +: NetworkDataset.values.toSeq).find(set => free && set.fits(network))
     .getOrElse(interaction.dataset)))
@@ -28,7 +30,12 @@ final class NetworkTrainerData(fullInfo: FullInfo, interaction: NetworkTrainingI
   /** The chosen images, pending until they are loaded. */
   val images: StrictSignal[Loadable[NetworkImages]] = loaded.signal
 
-  /** Loads the chosen images while the editor is shown. */
+  /** The images while `current` reads them, and the names of its classes, none without them. */
+  def fitting(current: Signal[NeuralNetwork]): Signal[Option[NetworkImages]] =
+    images.combineWith(current).map((found, network) => found.toOption.filter(_.fits(network)))
+  def classes(current: Signal[NeuralNetwork]): Signal[Seq[String]] = fitting(current).map(_.fold(Nil)(_.labels)).distinct
+
+  /** Loads the chosen images while the network is shown. */
   val binder: Modifier[HtmlElement] = LoadableSignals.latestOf(source.signal) {
     case Source.BuiltIn(dataset) => fullInfo.workbookContextInformation.networkImages(dataset)
     case Source.Uploaded(_, images) => Future.successful(images)

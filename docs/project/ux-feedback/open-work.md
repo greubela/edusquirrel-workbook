@@ -106,7 +106,6 @@ with existing interactions; implementing them in full needs a new interaction, e
 
 | To-do | Effort |
 | --- | --- |
-| **Network editor.** Drawing hidden neurons and their connections (part 2, chapter 3, tasks 2, 5 and 6), including the simplified five-pixel network of option 2; today a detector table, a pixel canvas with fixed detectors and four threshold neurons. Own design session. | large |
 
 ## Ideas for new workbooks
 

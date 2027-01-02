@@ -41,7 +41,7 @@ final class NetworkTrainerTabs(fullInfo: FullInfo, interaction: NetworkTrainingI
     val images = data.images.map(_.toOption)
 
     def renew(): Unit = for (set <- data.images.now().toOption; layers <- NeuralNetwork.readHiddenLayers(hidden.now()))
-      answer.update(current => NetworkAnswer(NeuralNetwork.random(set.pixels +: layers :+ set.labels.size, current.network.activation, Random.nextLong()), 0))
+      answer.update(current => NetworkAnswer(NeuralNetwork.untrained(set.pixels +: layers :+ set.labels.size, current.network.activation, Random.nextLong()), 0))
 
     SideTabControls.panel(
       SideTabControls.card(fullInfo, InteractionEditorLabel.NetworkEditor("Structure"),
@@ -53,9 +53,9 @@ final class NetworkTrainerTabs(fullInfo: FullInfo, interaction: NetworkTrainingI
           Seq(NeuralNetwork.maxHiddenLayers.toString, NeuralNetwork.maxHiddenNeurons.toString))),
         SideTabControls.tools(SideTabControls.iconButton(UiIcon.Reset, t(InteractionEditorLabel.NetworkEditor("NewNetwork")),
           disabled <-- hidden.signal.combineWith(images).map((typed, set) => NeuralNetwork.readHiddenLayers(typed).isEmpty || set.isEmpty), onClick --> (_ => renew()))),
-        SideTabControls.fields(t(InteractionEditorLabel.NetworkEditor("Activation")) -> SideTabControls.Choices.named[Activation](Activation.values.toSeq,
+        Option.when(interaction.activations.size > 1)(SideTabControls.fields(t(InteractionEditorLabel.NetworkEditor("Activation")) -> SideTabControls.Choices.named[Activation](interaction.activations,
           option => t(activationName(option)), answer.signal.map(_.network.activation),
-          option => answer.update(current => current.copy(network = current.network.copy(activation = option)))))),
+          option => answer.update(current => current.copy(network = current.network.copy(activation = option))))))),
       Option.when(interaction.trains)(SideTabControls.card(fullInfo, InteractionEditorLabel.NetworkEditor("Progress"),
         p(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NetworkEditor("Trained"), answer.signal.map(current => Seq(current.trainedImages.toString)))),
         SideTabControls.tools(reset.button(t(InteractionEditorLabel.Editor("Reset")))))))
@@ -112,7 +112,7 @@ final class NetworkTrainerTabs(fullInfo: FullInfo, interaction: NetworkTrainingI
     // The images' size tells whether the file's input layer holds the bias.
     def open(chosen: dom.File): Unit = data.images.now().toOption.foreach(images =>
       BrowserFiles.bytes(chosen).map(bytes => NetVisardFormat.read(String(bytes, UTF_8), Some(images.pixels))).onComplete {
-        case Success(Right(read)) =>
+        case Success(Right(read)) if interaction.accepts(read.network) =>
           invalid.set(false)
           answer.set(read)
         case _ => invalid.set(true)
@@ -142,6 +142,7 @@ object NetworkTrainerTabs {
     case Activation.Tanh => InteractionEditorLabel.NetworkEditor("ActivationTanh")
     case Activation.ReLU => InteractionEditorLabel.NetworkEditor("ActivationRelu")
     case Activation.Logistic => InteractionEditorLabel.NetworkEditor("ActivationLogistic")
+    case Activation.Threshold => InteractionEditorLabel.NetworkEditor("Threshold")
   }
 
   private def datasetName(dataset: NetworkDataset): LanguageMapContentId = dataset match {
@@ -149,5 +150,6 @@ object NetworkTrainerTabs {
     case NetworkDataset.Flags3x3 => InteractionEditorLabel.NetworkEditor("DatasetSmallFlags")
     case NetworkDataset.Flags6x6 => InteractionEditorLabel.NetworkEditor("DatasetFlags")
     case NetworkDataset.Flags6x6Noise => InteractionEditorLabel.NetworkEditor("DatasetNoisyFlags")
+    case NetworkDataset.Digits3x5 => InteractionEditorLabel.NetworkEditor("DatasetDigits")
   }
 }

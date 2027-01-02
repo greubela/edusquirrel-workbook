@@ -18,8 +18,13 @@ The model behind it: [network trainer architecture](../../architecture/workbooks
   the weights grow beyond all numbers, the network stays and a message suggests a smaller learning rate.
 - **Test.** The share of test images recognised, up to date without a button, and every test image with what the network
   recognises, wrong ones framed in red. Clicking an image colours the neurons with its values.
+- **Thresholds.** A network of thresholds over small images shows the image once on the left and each neuron of the first
+  layer as a card with the same pixels, those it is connected to in the accent colour. A click on a pixel connects or cuts
+  it. Every neuron names its threshold, there is no bias neuron, and the outputs carry their class. Clicking a card opens
+  the field of its threshold in it, clicking an output those of its weights and its threshold. Active neurons turn
+  yellow for the image clicked under Test. An image no single output is active for is recognised as “–”.
 - **Side tabs.** Network (structure, activation, training so far, reset), data set, and file. A graded task shows its data
   set without a choice. A network that does not fit the data set says what it needs and where to make a new one.
 
 A task that offers only some modes shows only their tabs, and none for a single one; without training it says nothing about
-training so far. The side tabs stay otherwise.
+training so far, and its card in the workbook is called “Dein Netz”. The side tabs stay otherwise.

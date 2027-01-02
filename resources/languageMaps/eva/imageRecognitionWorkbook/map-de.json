@@ -355,25 +355,7 @@
     "markdown": "Du hast hoffentlich gemerkt, dass dir einige Felder mehr helfen als andere, da diese die möglichen Zahlen stärker einschränken. Dass einige Felder wichtiger sind, wird als **Feature Importance** (zu deutsch: Merkmals-Wichtigkeit) bezeichnet. Sie gibt eben jene Erkenntnis an, dass einige Eingaben oder auch Merkmale wichtiger sind als andere bei der Bestimmung. So wären bei unserem selbstfahrenden Auto wohl alle Pixel, die in einem Kreis sind, wichtiger als andere, da diese auf Verkehrszeichen hinweisen könnten. Oder die Pixel in der unteren Bildhälfte sind relevanter, da hier die anderen Verkehrsteilnehmer zu sehen sind. Dies können wir uns bei unserer Zahlenerkennung zunutze machen.\n\nAuch wenn uns einzelne Pixel teilweise schon ausreichen, um eine Zahl von einer anderen zu unterscheiden, so können wir ebenso die Zeilen und Spalten bei unseren Zahlen nutzen. Einführend haben wir schon gesehen, wie dies für die obere und mittlere Zeile aussieht. Aber es gibt noch andere nützliche Zeilen und Spalten."
   },
   "networkRowsTitle": "Das Netz erweitern",
-  "networkRows": {
-    "markdown": "**Erweitere** das Netz, sodass es folgende Pixelanordnungen erkennen kann: 1. untere Reihe mit Pixeln, 2. Pixelspalte links (von oben nach unten), 3. Pixelspalte rechts (von oben nach unten). **Trage** für jedes neue versteckte Neuron **ein**, mit welchen Pixeln es verbunden ist, welchen Schwellenwert es braucht und welche Ziffern es erkennt.\n\nTipp: Beschrifte die versteckten Neuronen, z. B. „obere Zeile“."
-  },
-  "detector": "Verstecktes Neuron",
-  "detectorPixels": "Verbundene Pixel",
-  "detectorThreshold": "Schwellenwert",
-  "detectorDigits": "Erkannte Ziffern",
-  "bottomProbe": "Detektor für die untere Zeile",
-  "leftProbe": "Detektor für die linke Spalte",
-  "rightProbe": "Detektor für die rechte Spalte",
-  "networkRowsCheck": "Prüfe deine Lösung: Das folgende Netz enthält alle fünf versteckten Neuronen mit den Gewichten 1. Lade die Ziffern und vergleiche, welche Neuronen aktiv werden. Gleichzeitig wurden einige Eingabe-Neuronen noch gar nicht betrachtet. Brauchen wir diese überhaupt?",
-  "networkRowsPixelsTitle": "Fünf versteckte Neuronen",
-  "digitNeuronsTitle": "Ziffern sicher erkennen",
-  "digitNeurons": {
-    "markdown": "**Erweitere** das neuronale Netz so, dass es einzelne Zahlen sicher erkennen kann: Baue für die Ziffern 8, 7, 4 und 1 je ein Ausgabe-Neuron. Seine Eingaben sind die fünf versteckten Neuronen von oben (1 = aktiv). Finde Gewichte und einen Schwellenwert, sodass das Neuron nur bei seiner Ziffer aktiv wird.\n\nTipp: Gewichte können auch negativ sein, so kannst du sagen, dass es eine Zahl auf gar keinen Fall sein kann, wenn ein bestimmtes verstecktes Neuron aktiv ist."
-  },
-  "digitNeuron8": "Ausgabe-Neuron für die Ziffer 8",
-  "digitNeuron7": "Ausgabe-Neuron für die Ziffer 7",
-  "digitNeuron4": "Ausgabe-Neuron für die Ziffer 4",
-  "digitNeuron1": "Ausgabe-Neuron für die Ziffer 1",
+  "networkRows": {"markdown": "**Erweitere** das Netz: Es soll auch diese Pixelanordnungen erkennen: 1. untere Reihe mit Pixeln, 2. Pixelspalte links (von oben nach unten), 3. Pixelspalte rechts (von oben nach unten). **Öffne** dazu den Editor. Die versteckten Neuronen für die obere und die mittlere Zeile sind schon da. **Verbinde** die drei anderen mit ihren Pixeln und **stelle** ihren Schwellenwert **ein**.\n\nEinige Eingabe-Neuronen wurden noch gar nicht betrachtet. Brauchen wir diese überhaupt?"},
+  "digitNeurons": {"markdown": "**Erweitere** das Netz nun so, dass es mindestens vier Ziffern sicher erkennt. Welche das sind, **entscheidest** du. **Finde** für ihre Ausgabe-Neuronen Gewichte und einen Schwellenwert, sodass jedes nur bei seiner Ziffer aktiv wird. Unter „Testen“ siehst du, welche Ziffern dein Netz erkennt.\n\nTipp: Gewichte können auch negativ sein, so kannst du sagen, dass es eine Zahl auf gar keinen Fall sein kann, wenn ein bestimmtes verstecktes Neuron aktiv ist."},
   "networkDone": "Super, du hast nun gesehen, wie ein neuronales Netz zur Erkennung von Zahlen aussehen könnte. Vergleiche dein fertiges Netz mit dem deiner Mitschüler: Was haben sie vielleicht anders gemacht, wo seid ihr gleich vorgegangen? Im Folgenden wollen wir schauen, welche Schwierigkeiten das autonom fahrende Auto noch haben kann."
 }

@@ -355,25 +355,7 @@
     "markdown": "You have hopefully noticed that some fields help you more than others because they narrow down the possible numbers more. That some fields are more important is called **feature importance**. It expresses that some inputs, or features, matter more than others for the decision. For our self-driving car, all pixels within a circle would probably matter more than others, as they could point to road signs. Or the pixels in the lower half of the picture are more relevant, as other road users appear there. We can use this for our number recognition.\n\nEven if single pixels are sometimes enough to tell one number from another, we can also use the rows and columns of our numbers. We have already seen how this looks for the top and the middle row. But there are other useful rows and columns."
   },
   "networkRowsTitle": "Extending the network",
-  "networkRows": {
-    "markdown": "**Extend** the network so that it recognises the following pixel patterns: 1. the bottom row of pixels, 2. the left column of pixels (top to bottom), 3. the right column of pixels (top to bottom). For each new hidden neuron, **enter** which pixels it is connected to, which threshold it needs and which digits it recognises.\n\nTip: label the hidden neurons, e.g. “top row”."
-  },
-  "detector": "Hidden neuron",
-  "detectorPixels": "Connected pixels",
-  "detectorThreshold": "Threshold",
-  "detectorDigits": "Recognised digits",
-  "bottomProbe": "Detector for the bottom row",
-  "leftProbe": "Detector for the left column",
-  "rightProbe": "Detector for the right column",
-  "networkRowsCheck": "Check your solution: the following network contains all five hidden neurons with weights of 1. Load the digits and compare which neurons become active. Some input neurons have not been used at all. Do we need them?",
-  "networkRowsPixelsTitle": "Five hidden neurons",
-  "digitNeuronsTitle": "Recognising digits reliably",
-  "digitNeurons": {
-    "markdown": "**Extend** the neural network so that it recognises single numbers reliably: build an output neuron for each of the digits 8, 7, 4 and 1. Its inputs are the five hidden neurons above (1 = active). Find weights and a threshold so that the neuron becomes active for its digit only.\n\nTip: weights can be negative, too; that way you can say that the input is by no means a certain digit if a certain hidden neuron is active."
-  },
-  "digitNeuron8": "Output neuron for the digit 8",
-  "digitNeuron7": "Output neuron for the digit 7",
-  "digitNeuron4": "Output neuron for the digit 4",
-  "digitNeuron1": "Output neuron for the digit 1",
+  "networkRows": {"markdown": "**Extend** the network so that it also recognises these pixel patterns: 1. the bottom row of pixels, 2. the left column of pixels (top to bottom), 3. the right column of pixels (top to bottom). **Open** the editor to do so. The hidden neurons for the top and the middle row are already there. **Connect** the other three to their pixels and **set** their thresholds.\n\nSome input neurons have not been used at all. Do we need them?"},
+  "digitNeurons": {"markdown": "Now **extend** the network so that it recognises at least four digits reliably. You **decide** which ones. **Find** weights and a threshold for their output neurons so that each becomes active for its digit only. “Test” shows which digits your network recognises.\n\nTip: weights can be negative, too; that way you can say that the input is by no means a certain digit if a certain hidden neuron is active."},
   "networkDone": "Great, you have now seen what a neural network for recognising numbers could look like. Compare your finished network with your classmates': what did they do differently, where did you proceed the same way? Next, we look at which difficulties the self-driving car can still have."
 }

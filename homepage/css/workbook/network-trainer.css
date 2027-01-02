@@ -32,6 +32,18 @@
 .network-neuron--choice { cursor: pointer; }
 .network-neuron--choice:focus { outline: none; }
 .network-neuron--choice:is(:hover, :focus-visible, .network-neuron--chosen) .network-neuron__body { stroke: var(--control-accent, var(--color-accent-primary)); stroke-width: 4; }
+/* A network of thresholds (ThresholdNetworkDrawing): cards with pixels, and the threshold beside every neuron. */
+.network-weight--threshold { translate: 0 -50%; }
+.network-edge--image { stroke: var(--color-border-soft); stroke-width: 2; }
+.network-pixel { fill: var(--color-pixel-off); stroke: var(--color-border-soft); }
+.network-pixel--on { fill: var(--color-pixel-on); }
+.network-pixel--input.network-pixel--on { fill: var(--color-accent-active); }
+.network-pixel--choice { cursor: pointer; }
+.network-pixel--choice:is(:hover, :focus-visible) { outline: none; stroke: var(--color-accent-active); stroke-width: 3; }
+.network-neuron--active .network-neuron__body { fill: var(--color-network-active); }
+.network-neuron__label { text-anchor: middle; font-weight: var(--font-weight-bold); }
+.network-neuron__name { font-weight: var(--font-weight-bold); }
+
 .network-drawing__weight { position: absolute; z-index: 1; translate: -50% calc(-100% - var(--space-md)); padding: var(--space-xs) var(--space-md); background: var(--color-surface-base); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); box-shadow: var(--shadow-soft); font-size: var(--font-size-sm); white-space: pre-line; text-align: center; pointer-events: none; }
 .network-preview { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
 .network-preview p { margin: 0; color: var(--color-text-secondary); }

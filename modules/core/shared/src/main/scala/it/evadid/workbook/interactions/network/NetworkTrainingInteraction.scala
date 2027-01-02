@@ -9,7 +9,8 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
   * changed by editing its weights and layers or by training it on `dataset`'s images. With `minimumPercent` the network
   * has to classify at least that percentage of the test images ([[NetworkAccuracyGrader]]); without
   * it the trainer is ungraded. It starts with `initial`, else with an untrained network for the data set. `modes` are
-  * what the task offers to do with the network, all of them unless it names fewer.
+  * what the task offers to do with the network, all of them unless it names fewer. A network of thresholds
+  * ([[Activation.Threshold]]) is built by hand: its first neurons are connected to pixels of `dataset`'s images or not.
   */
 case class NetworkTrainingInteraction(elementId: ElementId, dataset: NetworkDataset = NetworkDataset.Grayscale2x2,
     initial: Option[NetworkAnswer] = None, minimumPercent: Option[Int] = None,
@@ -18,10 +19,23 @@ case class NetworkTrainingInteraction(elementId: ElementId, dataset: NetworkData
 
   require(minimumPercent.forall(percent => percent >= 1 && percent <= 100), "The minimum is 1 to 100 percent")
   require(modes.nonEmpty, "The trainer offers at least one mode")
+  require(!thresholds || !trains, "A network of thresholds cannot be trained")
   initial.foreach(answer => validateState(answer))
 
   /** Whether the task offers training, so that how many images trained the network says something. */
   def trains: Boolean = modes.contains(NetworkTrainerMode.Train)
+
+  /** Whether the network's neurons have thresholds. This is the task's, so that no answer changes it. */
+  def thresholds: Boolean = initial.exists(!_.network.activation.trainable)
+
+  /** The activations an answer's network may have. */
+  def activations: Seq[Activation] = Activation.values.toSeq.filter(_.trainable != thresholds)
+
+  /** Whether `network` can be an answer: of valid size, and one of thresholds reads the task's images with weights of 0
+    * and 1.
+    */
+  def accepts(network: NeuralNetwork): Boolean = NeuralNetwork.isValid(network) && activations.contains(network.activation) &&
+    (!thresholds || dataset.fits(network) && network.weights.head.init.flatten.forall(weight => weight == 0 || weight == 1))
 
   override val defaultValue: NetworkAnswer = initial.getOrElse(NetworkAnswer(dataset.newNetwork, 0))
   override lazy val childrenOfThisElement = Nil
@@ -30,8 +44,8 @@ case class NetworkTrainingInteraction(elementId: ElementId, dataset: NetworkData
   override val associatedFactory = NetworkTrainingInteraction.factory
 
   override def validateState(value: NetworkAnswer): Unit =
-    require(NeuralNetwork.isValid(value.network), s"A network has at most ${NeuralNetwork.maxHiddenLayers} hidden layers of at most " +
-      s"${NeuralNetwork.maxHiddenNeurons} neurons and a weight for each connection")
+    require(accepts(value.network), s"A network has at most ${NeuralNetwork.maxHiddenLayers} hidden layers of at most " +
+      s"${NeuralNetwork.maxHiddenNeurons} neurons, a weight for each connection and an activation of its task")
 }
 
 object NetworkTrainingInteraction {

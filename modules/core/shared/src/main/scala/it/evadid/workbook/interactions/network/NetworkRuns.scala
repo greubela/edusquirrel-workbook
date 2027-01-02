@@ -6,9 +6,9 @@ import scala.util.Random
 
 /** A training step: the network after training on `images` training images in an order drawn from a seed, how many
   * of them it classified correctly just before learning from each (NetVisard's training statistic), and the last
-  * image with the class it chose for it.
+  * image with the class it chose for it, if any.
   */
-final case class TrainingStep(network: NeuralNetwork, images: Int, hits: Int, last: Option[(NetworkImage, Int)]) {
+final case class TrainingStep(network: NeuralNetwork, images: Int, hits: Int, last: Option[(NetworkImage, Option[Int])]) {
   def hitPercent: Int = Percent.roundedDown(hits, images)
 
   /** Whether the weights grew beyond all numbers, so that [[network]] is of no use. */
@@ -28,11 +28,11 @@ enum TrainingAmount {
   }
 }
 
-/** A test of a network on a data set's test images: the class it chooses for each, in the images' order. Derived from
+/** A test of a network on a data set's test images: the class it chooses for each, if any, in the images' order. Derived from
   * the network whenever it is shown or graded, never stored.
   */
-final case class NetworkTest(chosen: Seq[Int], expected: Seq[Int]) {
-  def correct: Int = chosen.zip(expected).count(_ == _)
+final case class NetworkTest(chosen: Seq[Option[Int]], expected: Seq[Int]) {
+  def correct: Int = chosen.zip(expected).count(_.contains(_))
   def total: Int = expected.size
   def percent: Int = Percent.roundedDown(correct, total)
 }
@@ -51,7 +51,7 @@ object NetworkRuns {
         val input = image.input
         val chosen = step.network.classify(input)
         TrainingStep(step.network.trainedOn(input, images.target(image, network.activation), learningRate), step.images + 1,
-          step.hits + (if chosen == image.label then 1 else 0), Some(image -> chosen))
+          step.hits + (if chosen.contains(image.label) then 1 else 0), Some(image -> chosen))
       }
       trained.copy(network = trained.network.rounded)
     }

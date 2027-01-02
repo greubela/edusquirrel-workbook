@@ -9,7 +9,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.DrawingPointer
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.network.NeuralNetwork.Connection
-import it.evadid.workbook.interactions.network.{NetworkChoice, NetworkLayout, NeuralNetwork}
+import it.evadid.workbook.interactions.network.{NetworkChoice, NetworkLayout, NetworkTrainingInteraction, NeuralNetwork}
 import org.scalajs.dom
 
 /** A network drawn as NetVisard draws it ([[NetworkLayout]]): blue connections carry positive weights, red ones negative
@@ -48,10 +48,7 @@ final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], v
   private val chosen: Signal[Seq[Connection]] = editing.fold[Signal[Seq[Connection]]](Val(Nil))(_.choice.signal
     .combineWith(layout).map((choice, at) => choice.toSeq.flatMap(at.chosen)).distinct)
 
-  def element: HtmlElement = div(cls := "network-drawing", cls("network-drawing--editing") := editing.nonEmpty,
-    styleProp("--layout-width") <-- layout.map(_.width.toString), styleProp("--layout-height") <-- layout.map(_.height.toString),
-    editing.map(edit => onKeyDown.filter(event => event.key == "Escape" && edit.choice.now().nonEmpty)
-      .preventDefault.stopPropagation --> (_ => edit.choice.set(None))),
+  def element: HtmlElement = frame(layout.map(at => (at.width, at.height)), editing,
     child <-- layout.map(drawing),
     child.maybe <-- pointedWeight.combineWith(network, names, chosen).map((pointedAt, current, name, open) =>
       pointedAt.filter((connection, _, _) => open != Seq(connection)).map((connection, weight, at) =>
@@ -63,7 +60,7 @@ final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], v
   private def fields(edit: Editing, layout: NetworkLayout, choice: NetworkChoice): Seq[HtmlElement] = {
     def named(connection: Connection) = names.map(name =>
       s"${name(layout.layers, connection.layer, connection.from)} → ${name(layout.layers, connection.layer + 1, connection.to)}")
-    def at(pos: Point[Double]) = styleAttr := s"--x: ${100 * pos.x / layout.width}%; --y: ${100 * pos.y / layout.height}%"
+    def at(pos: Point[Double]) = place(pos, layout.width, layout.height)
     choice match {
       case NetworkChoice.Weight(_) => layout.chosen(choice).map(connection => div(cls := "network-weight network-weight--single",
         at(layout.start(connection).between(layout.end(connection), 0.5)), span(text <-- named(connection)), edit.field(connection, named(connection)),
@@ -83,7 +80,7 @@ final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], v
       onClick --> (_ => edit.choice.set(pointed.now().map((connection, _) => NetworkChoice.Weight(connection)))))),
     svg.g(svg.cls("network-drawing__background") <-- chosen.map(_.nonEmpty), children <-- network.map(lines(layout, _, layout.layers.indices.init.flatMap(layout.connections)))),
     svg.g(svg.cls := "network-drawing__chosen", children <-- network.combineWith(chosen).map(lines(layout, _, _))),
-    svg.g(children <-- pointedWeight.map(_.toSeq.map((connection, weight, _) => line(layout, connection, weight, strength = 1, "network-edge--pointed")))),
+    svg.g(children <-- pointedWeight.map(_.toSeq.map((connection, weight, _) => line(layout.start(connection), layout.end(connection), weight, strength = 1, "network-edge--pointed")))),
     layout.layers.indices.flatMap(layer => (0 until layout.neurons(layer)).map(neuron(layout, layer, _))))
 
   private def lines(layout: NetworkLayout, network: NeuralNetwork, connections: Seq[Connection]): Seq[SvgElement] =
@@ -91,15 +88,8 @@ final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], v
     else {
       val strongest = network.weights.flatMap(_.flatten).map(_.abs).maxOption.filter(_ > 0).getOrElse(1.0)
       connections.flatMap(connection =>
-        network.weight(connection).map(weight => line(layout, connection, weight, weight.abs / strongest)))
+        network.weight(connection).map(weight => line(layout.start(connection), layout.end(connection), weight, weight.abs / strongest)))
     }
-
-  private def line(layout: NetworkLayout, connection: Connection, weight: Double, strength: Double, extra: String = ""): SvgElement = {
-    val (start, end) = (layout.start(connection), layout.end(connection))
-    svg.line(svg.cls := s"network-edge--${sign(weight)} $extra",
-      svg.x1 := start.x.toString, svg.y1 := start.y.toString, svg.x2 := end.x.toString, svg.y2 := end.y.toString,
-      svg.opacity := (0.1 + 0.9 * strength).toString, svg.strokeWidth := (1 + 1.5 * strength).toString)
-  }
 
   private def neuron(layout: NetworkLayout, layer: Int, index: Int): SvgElement = {
     val at = layout.position(layer, index)
@@ -114,13 +104,7 @@ final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], v
         svg.opacity <-- value.map(_.fold(0.0)(_.abs.min(1)).toString)),
       Option.when(bias && layout.radius(layer) >= biasTextRadius)(svg.text(svg.x := at.x.toString, svg.y := at.y.toString, "1")),
       Option.when(layer == layout.layers.size - 1)(svg.text(svg.x := (at.x + layout.radius(layer) + 6).toString, svg.y := at.y.toString, child.text <-- classes.map(_.lift(index).getOrElse("")))),
-      choosing.map(target => Seq[Modifier[SvgElement]](
-        svg.cls := "network-neuron--choice", svg.svgAttr("tabindex", StringAsIsCodec, None) := "0", svg.role := "button",
-        svg.cls("network-neuron--chosen") <-- target.signal.map(_.contains(choice)),
-        svg.svgAttr("aria-pressed", StringAsIsCodec, None) <-- target.signal.map(_.contains(choice).toString),
-        svg.svgAttr("aria-label", StringAsIsCodec, None) <-- names.map(_(layout.layers, layer, index)),
-        onClick.stopPropagation --> (_ => target.set(Some(choice))),
-        onKeyDown.filter(event => event.key == "Enter" || event.key == " ").preventDefault --> (_ => target.set(Some(choice))))))
+      choosing.map(choosable(_, choice, names.map(_(layout.layers, layer, index)))))
   }
 
   /** The weight beside the pointer, `at`. */
@@ -132,13 +116,51 @@ final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], v
 }
 
 object NetworkDrawing {
-  /** Changing weights in the drawing: what is chosen, and the field of a connection's weight, named for screen readers. */
-  final case class Editing(choice: Var[Option[NetworkChoice]], field: (Connection, Signal[String]) => HtmlElement)
+  /** Changing the network in the drawing: what is chosen, the field of a connection's weight, named for screen readers,
+    * the one of the threshold that a bias connection holds, and connecting or cutting a connection of weight 1 or 0.
+    */
+  final case class Editing(choice: Var[Option[NetworkChoice]], field: (Connection, Signal[String]) => HtmlElement,
+      threshold: (Connection, Signal[String]) => HtmlElement, toggle: Connection => Unit)
 
   /** How close to a connection, in screen pixels, the pointer has to be. */
   private val pointerReach = 6.0
   /** The smallest neuron that has room for the bias's 1. */
   private val biasTextRadius = 8.0
+
+  /** The box of a drawing of this size, with its fields above it; with `editing` as large as these need, and Escape
+    * closes them.
+    */
+  def frame(size: Signal[(Double, Double)], editing: Option[Editing], content: Modifier[HtmlElement]*): HtmlElement =
+    div(cls := "network-drawing", cls("network-drawing--editing") := editing.nonEmpty,
+      styleProp("--layout-width") <-- size.map(_._1.toString), styleProp("--layout-height") <-- size.map(_._2.toString),
+      editing.map(edit => onKeyDown.filter(event => event.key == "Escape" && edit.choice.now().nonEmpty)
+        .preventDefault.stopPropagation --> (_ => edit.choice.set(None))),
+      content)
+
+  /** Places a field at `pos` of a drawing of this size. */
+  def place(pos: Point[Double], width: Double, height: Double): Modifier[HtmlElement] =
+    styleAttr := s"--x: ${100 * pos.x / width}%; --y: ${100 * pos.y / height}%"
+
+  /** The line of a connection, the stronger from 0 to 1 the thicker and more opaque. */
+  def line(start: Point[Double], end: Point[Double], weight: Double, strength: Double, extra: String = ""): SvgElement =
+    svg.line(svg.cls := s"network-edge--${sign(weight)} $extra",
+      svg.x1 := start.x.toString, svg.y1 := start.y.toString, svg.x2 := end.x.toString, svg.y2 := end.y.toString,
+      svg.opacity := (0.1 + 0.9 * strength).toString, svg.strokeWidth := (1 + 1.5 * strength).toString)
+
+  /** Makes a neuron called `name` a button that makes `choice`. */
+  def choosable(target: Var[Option[NetworkChoice]], choice: NetworkChoice, name: Signal[String]): Modifier[SvgElement] = Seq[Modifier[SvgElement]](
+    svg.cls := "network-neuron--choice", svg.svgAttr("tabindex", StringAsIsCodec, None) := "0", svg.role := "button",
+    svg.cls("network-neuron--chosen") <-- target.signal.map(_.contains(choice)),
+    svg.svgAttr("aria-pressed", StringAsIsCodec, None) <-- target.signal.map(_.contains(choice).toString),
+    svg.svgAttr("aria-label", StringAsIsCodec, None) <-- name,
+    onClick.stopPropagation --> (_ => target.set(Some(choice))),
+    onKeyDown.filter(event => event.key == "Enter" || event.key == " ").preventDefault --> (_ => target.set(Some(choice))))
+
+  /** The drawing of `interaction`'s network: of thresholds ([[ThresholdNetworkDrawing]]), else as NetVisard draws it. */
+  def of(fullInfo: FullInfo, interaction: NetworkTrainingInteraction, network: Signal[NeuralNetwork], values: Signal[Option[Seq[Seq[Double]]]] = Val(None),
+      classes: Signal[Seq[String]] = Val(Nil), editing: Option[Editing] = None): HtmlElement =
+    if interaction.thresholds then ThresholdNetworkDrawing(fullInfo, interaction.dataset, network, values, classes, editing).element
+    else NetworkDrawing(fullInfo, network, values, classes, editing).element
 
   private def sign(value: Double): String = if value < 0 then "negative" else "positive"
 

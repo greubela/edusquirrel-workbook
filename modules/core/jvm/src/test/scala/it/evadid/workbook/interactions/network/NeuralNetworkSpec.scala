@@ -6,8 +6,9 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.image.PngImage
 import it.evadid.core.util.io.zip.ZipArchive
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
 import it.evadid.workbook.abstractions.grading.Verdict
+import it.evadid.workbook.content.wip.CreateImageRecognitionWorkbook
 import munit.FunSuite
 
 import java.awt.image.BufferedImage
@@ -105,7 +106,7 @@ class NeuralNetworkSpec extends FunSuite {
   }
 
   test("A training step follows the gradient of the quadratic error") {
-    for (activation <- Activation.values) {
+    for (activation <- Activation.values.filter(_.trainable)) {
       val network = NeuralNetwork.random(Seq(3, 4, 2), activation, seed = 11)
       val (input, target) = (Seq(0.2, 0.9, 0.5), Seq(1.0, activation.low))
       def error(n: NeuralNetwork) = n.output(input).zip(target).map((y, t) => (y - t) * (y - t) / 2).sum
@@ -167,6 +168,62 @@ class NeuralNetworkSpec extends FunSuite {
     assert(NetworkImages.of(Seq("1_Train_a.png" -> PngImage(1, 1, Vector(RGBColor.black)), "2_Test_b.png" -> PngImage(2, 1, Vector(RGBColor.black, RGBColor.black)))).isLeft)
     assertEquals(NetworkImages.of(Seq("x/1_Train_a.png" -> PngImage(1, 1, Vector(RGBColor.black)), "2_Test_b.png" -> PngImage(1, 1, Vector(RGBColor.white))))
       .map(_.labels), Right(Seq("a", "b")))
+  }
+
+  test("The digits' data set holds the image recognition workbook's digits, read as its pixels") {
+    val digits = images(NetworkDataset.Digits3x5)
+    assertEquals((digits.width, digits.height, digits.test.map(_.label)), (NetworkDataset.Digits3x5.width, NetworkDataset.Digits3x5.height, digits.labels.indices.toSeq))
+    val expected = CreateImageRecognitionWorkbook.digitImages.map(_.pixels.map(on => if on then 1.0 else 0.0))
+    for ((image, pixels) <- digits.test.zip(expected); (value, pixel) <- image.input.zip(pixels)) assertEqualsDouble(value, pixel, 1e-9)
+  }
+
+  /** The digits' network as the task gives it, with the left, right and bottom detectors and the outputs of 8, 7, 4 and 1. */
+  private def solved(task: NetworkTrainingInteraction): NeuralNetwork = {
+    def set(network: NeuralNetwork, layer: Int, to: Int, weights: Seq[Double], threshold: Double) =
+      (weights.zipWithIndex.map((weight, from) => NeuralNetwork.Connection(layer - 1, from, to) -> weight) :+ (network.bias(layer, to) -> -threshold))
+        .foldLeft(network) { case (changed, (connection, weight)) => changed.withWeight(connection, weight) }
+    def pixels(on: (Int, Int) => Boolean) = for (row <- 0 until 5; column <- 0 until 3) yield if on(row, column) then 1.0 else 0.0
+    val detectors = Seq(pixels((_, column) => column == 0) -> 5.0, pixels((_, column) => column == 2) -> 5.0, pixels((row, _) => row == 4) -> 3.0)
+      .zipWithIndex.foldLeft(task.defaultValue.network) { case (network, ((weights, threshold), i)) => set(network, 1, 2 + i, weights, threshold) }
+    // Top, middle, left, right, bottom.
+    Seq(8 -> (Seq(1.0, 1, 1, 1, 1), 5.0), 7 -> (Seq(1.0, -1, -1, 1, -1), 2.0), 4 -> (Seq(-1.0, 1, -1, 1, -1), 2.0), 1 -> (Seq(-1.0, -1, -1, -1, -1), 0.0))
+      .foldLeft(detectors) { case (network, (digit, (weights, threshold))) => set(network, 2, digit, weights, threshold) }
+  }
+
+  private lazy val digitTask: NetworkTrainingInteraction =
+    CreateImageRecognitionWorkbook().createWorkbook.allInteractionsInThisInstance.collect { case task: NetworkTrainingInteraction => task } match {
+      case Seq(task) => task
+      case tasks => fail(s"${tasks.size} networks")
+    }
+
+  test("A network of thresholds recognizes a digit where one output alone is active") {
+    val digits = images(NetworkDataset.Digits3x5)
+    assertEquals(NetworkRuns.test(digitTask.defaultValue.network, digits).map(_.correct), Some(0))
+    assertEquals(NetworkRuns.test(solved(digitTask), digits).map(_.chosen), Some(Seq.tabulate(10)(digit => Option.when(Seq(1, 4, 7, 8).contains(digit))(digit))))
+    assertEquals(NeuralNetwork.highest(Seq(1, 0, 1)), None)
+  }
+
+  test("A task of thresholds takes only such networks for its images, and cannot be trained; others take none") {
+    val network = solved(digitTask)
+    val text = NetVisardFormat.write(NetworkAnswer(network, 0))
+    assertEquals(NetVisardFormat.read(text, Some(15)).map(_.network), Right(network))
+    assert(digitTask.accepts(network))
+    assert(!digitTask.accepts(network.withWeight(NeuralNetwork.Connection(0, 0, 0), 0.5)))
+    assert(!digitTask.accepts(network.copy(activation = Activation.Tanh)))
+    assert(!NetworkTrainingInteraction(ElementId("free")).accepts(network))
+    intercept[IllegalArgumentException](digitTask.copy(modes = NetworkTrainerMode.values.toSeq))
+  }
+
+  test("the layout of thresholds keeps cards, pixels and fields inside and apart") {
+    val layout = ThresholdNetworkLayout(Seq(15, 5, 4, 10), 3, 5)
+    assertEquals((layout.image.size, layout.cardPixels(0).size), (15, 15))
+    assert((0 until 5).map(layout.card).sliding(2).forall(pair => pair(0).endY < pair(1).startY))
+    for (layer <- layout.neuronLayers; neuron <- 0 until layout.layers(layer)) {
+      val fields = layout.connections(layer).filter(_.to == neuron).map(connection => layout.field(connection) -> layout.start(connection))
+      assert(fields.map(_._1.y).sliding(2).forall(pair => pair(1) - pair(0) >= 29))
+      assert(fields.forall((field, start) => field.x - start.x >= ThresholdNetworkLayout.fieldWidth / 2))
+      assert(layout.threshold(layer, neuron).x + ThresholdNetworkLayout.fieldWidth <= layout.width)
+    }
   }
 
   test("The layout finds the connection under the pointer, but none on a neuron") {
