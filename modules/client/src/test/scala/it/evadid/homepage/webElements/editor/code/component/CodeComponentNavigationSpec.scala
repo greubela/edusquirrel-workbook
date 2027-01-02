@@ -1,12 +1,13 @@
 package it.evadid.homepage.webElements.editor.code.component
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import com.raquo.laminar.api.L.Var
-import it.evadid.homepage.webElements.editor.code.component.javaeditor.{JavaComponentLanguage, JavaEditorLabels}
-import it.evadid.homepage.webElements.editor.code.component.pythoneditor.{PythonComponentLanguage, PythonEditorLabels}
+import it.evadid.homepage.webElements.editor.code.component.JavaComponentLanguage
+import it.evadid.homepage.webElements.editor.code.component.ModuleComponentLanguage
 import it.evadid.homepage.webElements.editor.code.component.CodeComponentNavigation.Position
 import it.evadid.workbook.session.user.FractionalEditorMode as Mode
 import it.evadid.vm.naming.BeEntityName
@@ -18,8 +19,8 @@ import it.evadid.homepage.webElements.InteractionEditorTexts
 
 /** The navigation transitions of the component editor, without any DOM, with Java's and Python's entry points. */
 class CodeComponentNavigationSpec extends FunSuite {
-  private val java = JavaComponentLanguage(JavaEditorLabels(_ => Val(""), InteractionEditorTexts.messages))
-  private val python = PythonComponentLanguage(PythonEditorLabels(_ => Val(""), InteractionEditorTexts.messages))
+  private val java = JavaComponentLanguage(CodeComponentLabels(_ => Val(""), InteractionEditorTexts.messages, InteractionEditorLabel.JavaEditor))
+  private val python = ModuleComponentLanguage.python(CodeComponentLabels(_ => Val(""), InteractionEditorTexts.messages, InteractionEditorLabel.PythonEditor))
   private val program = ProgrammingStateTextBased.fromRaw(
     "class Main {\n  static void main(String[] args) {\n    draw();\n  }\n\n  static void draw() {}\n}\n\nclass Helper {\n  int size = 3;\n}", Java)
   private val diagram = ProgrammingStateConverter.umlDiagram(program)

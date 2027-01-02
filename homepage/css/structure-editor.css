@@ -198,8 +198,8 @@
 
 /* Python uses the shared class boxes and editor controls in a vertical workspace; the class boxes style their own
    buttons alike at rest and on hover. */
-.python-component-editor { display: flex; flex-direction: column; min-height: 0; height: 100%; gap: var(--space-sm); }
-.python-component-editor > .structure-editor__workspace { flex: 1; min-height: 0; }
-.python-component-editor .structure-editor__method { flex: 1; min-height: 0; }
-.python-component-editor button:not(.uml-structure-selector button) { padding: var(--space-sm) var(--space-md); color: var(--editor-code-ink); background: var(--editor-code-surface); border: var(--space-borders) solid var(--editor-border); cursor: pointer; }
-.python-component-editor button:not(.uml-structure-selector button):hover { background: var(--editor-hover); }
+.module-component-editor { display: flex; flex-direction: column; min-height: 0; height: 100%; gap: var(--space-sm); }
+.module-component-editor > .structure-editor__workspace { flex: 1; min-height: 0; }
+.module-component-editor .structure-editor__method { flex: 1; min-height: 0; }
+.module-component-editor button:not(.uml-structure-selector button) { padding: var(--space-sm) var(--space-md); color: var(--editor-code-ink); background: var(--editor-code-surface); border: var(--space-borders) solid var(--editor-border); cursor: pointer; }
+.module-component-editor button:not(.uml-structure-selector button):hover { background: var(--editor-hover); }

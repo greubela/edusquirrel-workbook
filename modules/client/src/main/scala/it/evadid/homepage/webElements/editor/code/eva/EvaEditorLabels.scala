@@ -4,9 +4,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
-import it.evadid.homepage.webElements.editor.code.component.javaeditor.JavaEditorLabels
 import it.evadid.homepage.webElements.editor.code.component.CodeComponentLabels
-import it.evadid.homepage.webElements.editor.code.component.pythoneditor.PythonEditorLabels
 import it.evadid.homepage.webElements.editor.code.eva.debug.ProgramDebuggerLabels
 import it.evadid.homepage.webElements.editor.code.eva.live.LiveLabels
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionLabels
@@ -37,8 +35,9 @@ final case class EvaEditorLabels(
     live: LiveLabels,
     projectImport: ProjectImportLabels,
     blocks: BlockEditorLabels,
-    python: PythonEditorLabels,
-    java: JavaEditorLabels,
+    python: CodeComponentLabels,
+    java: CodeComponentLabels,
+    scala: CodeComponentLabels,
     arduino: CodeComponentLabels,
 
     /** Core's texts in words ([[MessageText.in]]). */
@@ -68,10 +67,10 @@ object EvaEditorLabels {
       live = LiveLabels(text),
       projectImport = ProjectImportLabels.fromContent(text),
       blocks = BlockEditorLabels.fromContent(text),
-      python = PythonEditorLabels(text, messages),
-      java = JavaEditorLabels(text, messages),
-      arduino = CodeComponentLabels(text, messages, CodeComponentLabels.LanguageLabels(
-        InteractionEditorLabel.ArduinoEditor("Navigation"), InteractionEditorLabel.ArduinoEditor("Modes"))),
+      python = CodeComponentLabels(text, messages, InteractionEditorLabel.PythonEditor),
+      java = CodeComponentLabels(text, messages, InteractionEditorLabel.JavaEditor),
+      scala = CodeComponentLabels(text, messages, InteractionEditorLabel.ScalaEditor),
+      arduino = CodeComponentLabels(text, messages, InteractionEditorLabel.ArduinoEditor),
       messages = messages
     )
   }

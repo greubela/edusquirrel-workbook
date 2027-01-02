@@ -1,9 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.homepage.webElements.editor.code.component.javaeditor.JavaComponentLanguage
-import it.evadid.homepage.webElements.editor.code.component.arduinoeditor.ArduinoComponentLanguage
-import it.evadid.homepage.webElements.editor.code.component.pythoneditor.PythonComponentLanguage
+import it.evadid.homepage.webElements.editor.code.component.{ArduinoComponentLanguage, JavaComponentLanguage, ModuleComponentLanguage}
 import it.evadid.homepage.webElements.editor.code.block.BlockProgramEditor
 import it.evadid.homepage.webElements.editor.abstractions.WebEditorConfig
 import it.evadid.homepage.webElements.editor.code.snap.SnapCodeEditor
@@ -50,5 +48,5 @@ object EvaEditorConfig {
 
   /** The code component of each text language with one: its structure dialogs and headings need the DOM. */
   private val codeComponents: Seq[EvaEditorTab] =
-    Seq(PythonComponentLanguage.forEvaTab, JavaComponentLanguage.forEvaTab, ArduinoComponentLanguage.forEvaTab)
+    Seq(ModuleComponentLanguage.pythonTab, JavaComponentLanguage.forEvaTab, ModuleComponentLanguage.scalaTab, ArduinoComponentLanguage.forEvaTab)
 }

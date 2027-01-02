@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.component
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage}
 import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.SourceSpan
@@ -75,18 +75,19 @@ object OwnerSources {
     def declaration(owner: BeEntityName, code: String): Seq[SourceSpan] = Nil
   }
 
-  /** Python's classes and module code. */
-  val python: OwnerSources = new OwnerSources(Python) {
-    override def asTyped(code: String): String = ProgrammingStateTextBased.readModule(code, Python).text
+  /** The classes and module code of a `language` whose texts hold both (Python, Scala). */
+  def ofModule(language: ProgrammingLanguage): OwnerSources = new OwnerSources(language) {
+    override def asTyped(code: String): String = ProgrammingStateTextBased.readModule(code, this.language).text
 
     def sources(state: CodeComponentEditorState): Seq[(BeEntityName, String)] = state.owners.filter(_._2.nonEmpty)
 
     def source(state: CodeComponentEditorState, owner: BeEntityName): Option[String] =
       if owner == PythonMethodEditing.module then Some(state.mainScript) else state.definedClasses.get(owner)
 
-    /** A class; the module is the whole program's own source and never holds more. */
+    /** A class, with its companion object; the module is the whole program's own source and never holds more. */
     def declaration(owner: BeEntityName, code: String): Seq[SourceSpan] =
       if owner == PythonMethodEditing.module then Nil
-      else ProgrammingStateConverter.source(code, Python).declarations.topLevelClasses.headOption.map(_.span).toSeq
+      else ProgrammingStateConverter.source(code, this.language).declarations.topLevelClasses.headOption.toSeq
+        .flatMap(found => found.span +: found.companion.map(_.span).toSeq)
   }
 }

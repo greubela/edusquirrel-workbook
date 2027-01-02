@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.component.pythoneditor
 
 
+import it.evadid.homepage.webElements.editor.code.component.ModuleComponentLanguage
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.workbook.abstractions.feedback.FeedbackState
@@ -54,7 +55,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   private def editor(state: Var[ProgrammingStateTextBased],
       config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))),
       analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) =
-    CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"), config = config, analyzer = analyzer,
+    CodeComponentEditor(ModuleComponentLanguage.python(labels.python), logger, state, Val("Loading"), config = config, analyzer = analyzer,
       commitDelay = commitDelay)
 
   /** The automatic commit's pause in these tests, still well above `eventually`'s polling interval. */
@@ -68,7 +69,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       written.update(_ :+ next.moduleTexts.head);
       next
     })
-    val component: CodeComponentEditor = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
+    val component: CodeComponentEditor = CodeComponentEditor(ModuleComponentLanguage.python(labels.python), logger, state, Val("Loading"),
       config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))),
       temporaryAnswer = Some(temporary))
   }
@@ -210,7 +211,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   test("the function the module code starts has a green flag on its row and on its first line, which run it") {
     val state = Var(ProgrammingStateTextBased.fromRaw("def helper():\n    return 2\n\ndef main():\n    forward(helper())\n\nmain()\n", Python))
     val runs = Var(Vector.empty[StructurePath])
-    val component = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
+    val component = CodeComponentEditor(ModuleComponentLanguage.python(labels.python), logger, state, Val("Loading"),
       analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer(), runMain = Some(main => runs.update(_ :+ main)))
     val main = ProgrammingStateConverter.mainEntries(state.now()).orThrow.head.path
     val owner = ManualOwner()
@@ -231,7 +232,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val text = "import turtle\n\nclass Box:\n    size = 1\n\ndef main():\n    forward(Box.size)\n\nmain()\n"
     val state = Var(ProgrammingStateTextBased.fromRaw(text, Python))
     val runs = Var(Vector.empty[StructurePath])
-    val component = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
+    val component = CodeComponentEditor(ModuleComponentLanguage.python(labels.python), logger, state, Val("Loading"),
       analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer(), runMain = Some(main => runs.update(_ :+ main)))
     val main = ProgrammingStateConverter.mainEntries(state.now()).orThrow.head.path
     val owner = ManualOwner()
@@ -268,7 +269,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val trace = ProgramTraceSource(Seq(ProgramTraceSource.Run(it.evadid.vm.execution.ProgramEngine.Pyodide,
       Val(FeedbackState.NotRequested), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Python))), EvaTestContext.environment(labels).copy(trace = Some(trace)),
-      Some(List(PythonComponentLanguage.forEvaTab)), analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer())
+      Some(List(ModuleComponentLanguage.pythonTab)), analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer())
     val side = selectableTabs(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
@@ -356,13 +357,13 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       click(buttonNamed(box, "Add function"))
       typeInto(field("Name"), "size")
       typeInto(field("Parameters"), "n: float")
-      typeInto(field("Type (optional)"), "float")
+      typeInto(field("Return type"), "float")
       click(one(dialog, "input[type=checkbox]"))
       click(buttonNamed(dialog, "Add function"))
       assert(shown.definedClasses(key).contains("@staticmethod\n    def size(n: float) -> float:"))
       click(buttonNamed(box, "Add attribute"))
       typeInto(field("Name"), "count")
-      typeInto(field("Type (optional)"), "int")
+      typeInto(field("Type"), "int")
       typeInto(field("Initial value"), "5")
       click(buttonNamed(dialog, "Add attribute"))
       assert(shown.definedClasses(key).contains("count: int = 5"), shown.definedClasses(key))

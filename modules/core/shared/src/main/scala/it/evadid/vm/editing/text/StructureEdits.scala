@@ -21,11 +21,14 @@ object StructureEdits {
   final case class Attribute(name: String, typeText: String = "", initializer: String = "",
       visibility: BeVisibility = BeVisibility.Private, isStatic: Boolean = false)
 
+  /** A function as a dialog asks for it, written in the module's language. */
+  final case class Function(name: String, parameters: String = "", returnType: String = "", isStatic: Boolean = false)
+
   /** What a dialog asks for. Parameters and types are written in the module's language; owners are classes or the module
     * code ([[ProgramOwners.path]]).
     */
   enum Request {
-    case AddFunction(owner: StructurePath, name: String, parameters: String, returnType: String, isStatic: Boolean)
+    case AddFunction(owner: StructurePath, function: Function)
     /** A constructor taking `parameters`, assigning those its language assigns ([[StructureWriter.assigns]]) when
       * `assignAttributes`.
       */
@@ -40,14 +43,14 @@ object StructureEdits {
     case InvalidName, MissingType, Exists, Unreadable, NotFound
     /** The module's language has no structure writer ([[StructureWriter.of]]). */
     case NoStructureWriter
-    /** The definition shares its declaration with others (`int a, b;`). */
+    /** The definition shares its declaration with others (`int a, b;`) or is part of a function. */
     case Ambiguous
   }
 
   /** `module` with `request` applied and the path of the added or changed definition (of its owner after a removal). */
   def applied(module: SingleModule, request: Request): Either[Refusal, (SingleModule, StructurePath)] =
     StructureWriter.of(module.associatedLanguage).toRight(Refusal.NoStructureWriter).flatMap(writer => request match {
-      case Request.AddFunction(owner, name, parameters, returnType, isStatic) =>
+      case Request.AddFunction(owner, Function(name, parameters, returnType, isStatic)) =>
         if !SourceNames.validName(name.trim, writer.language) then Left(Refusal.InvalidName)
         else if writer.typesRequired && returnType.trim.isEmpty then Left(Refusal.MissingType)
         else ownerAt(module, owner, writer).flatMap(found =>
@@ -89,11 +92,14 @@ object StructureEdits {
           .flatMap(found => found.located(definition).flatMap(found.removed).map(text => found.written(text -> found.path)))
     })
 
-  /** The attribute at `path`, read for changing it, unless it shares its declaration with others. */
+  /** The attribute at `path`, read for changing it, unless it shares its declaration with others or is one a function
+    * sets (Python's `self.size = size`), which is changed there.
+    */
   def attribute(module: SingleModule, path: StructurePath): Either[Refusal, AttributeDeclaration] =
     StructureWriter.of(module.associatedLanguage).toRight(Refusal.NoStructureWriter).flatMap(writer => module.owners.collectFirst { case (key, text) if path.startsWith(ProgramOwners.path(key)) => Owner(module, key, text, writer) }
       .toRight(Refusal.NotFound)
-      .flatMap(found => found.located(path).flatMap(found.attributeAt)))
+      .flatMap(found => found.located(path).flatMap(found.attributeAt)
+        .filterOrElse(attribute => !found.view.declarations.allFunctions.exists(function => function.hasBody && function.span.contains(attribute.span)), Refusal.Ambiguous)))
 
   /** The source of a new class named `name` of `module`'s language and its owner path; placing it is the editor's (a Java
     * class becomes a module of its own, a Python class an owner of the module).
@@ -200,6 +206,25 @@ trait StructureWriter {
 
   /** Whether a function's return type and an attribute's type must be given. */
   def typesRequired: Boolean
+
+  /** The visibilities a class's attribute is written with, in a dialog's order; none where the language writes none. */
+  def visibilities: Vector[BeVisibility]
+
+  /** The modifier written for `visibility`; empty where the language writes none for it. */
+  def keyword(visibility: BeVisibility): String
+
+  /** Whether a class can declare attributes of its own besides its objects'. */
+  def staticAttributes: Boolean
+
+  /** Whether a constructor's parameters become attributes, or are assigned to those the class has already. */
+  def constructorAddsAttributes: Boolean
+
+  /** What a dialog adding a function or an attribute starts with, and parameters as an example. */
+  def newFunction: StructureEdits.Function
+
+  def newAttribute: StructureEdits.Attribute
+
+  def parametersExample: String
 
   /** Whether an owner's `code` reads completely. */
   def readable(code: String): Boolean

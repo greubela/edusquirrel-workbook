@@ -41,7 +41,7 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
 
   private def javaEditor(answer: Var[CodeComponentEditorState]) = OwnerCodeEditor(logger, answer, Val("loading"))(using OwnerSources.java)
 
-  private def pythonEditor(answer: Var[CodeComponentEditorState]) = OwnerCodeEditor(logger, answer, Val("loading"))(using OwnerSources.python)
+  private def pythonEditor(answer: Var[CodeComponentEditorState]) = OwnerCodeEditor(logger, answer, Val("loading"))(using OwnerSources.ofModule(Python))
 
   /** The text `editor` shows. */
   private def shown(editor: OwnerCodeEditor): String = {
@@ -243,7 +243,7 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
     val samples = Seq("\n", "\n\n\n\n").map(gap => Sample(helperClass + gap + mainClass, Java, main, method, 1, "10", "20", "2")) :+
       Sample(python, Python, PythonMethodEditing.module, "def main():\n    forward(Box.size)", 3, "Box.size", "Box.size + 1", " + 1")
     samples.foreach { sample =>
-      given sources: OwnerSources = if sample.language == Java then OwnerSources.java else OwnerSources.python
+      given sources: OwnerSources = if sample.language == Java then OwnerSources.java else OwnerSources.ofModule(Python)
 
       val state = shownOf(sample.text, sample.language)
       val stored = sources.source(state, sample.owner).getOrElse(fail(s"no owner ${sample.owner}"))

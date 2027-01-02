@@ -4,23 +4,25 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
-/** UI strings of [[CodeComponentEditor]]: the shared [[Key]]s, core's texts in words (`messages`) and the labels naming
-  * the language (`languageLabels`).
+/** UI strings of [[CodeComponentEditor]]: the shared [[Key]]s, core's texts in words (`messages`), the [[StructureDialog]]'s
+  * and the labels naming the language, `language`'s `Navigation` and `Modes`.
   */
 final class CodeComponentLabels(text: LanguageMapContentId => Signal[String], val messages: Signal[MessageText => String],
-    languageLabels: CodeComponentLabels.LanguageLabels) {
+    language: InteractionEditorLabel) {
 
   import CodeComponentLabels.Key
 
   val uml: UmlStructureSelector.OriginLabels = UmlStructureSelector.OriginLabels(text)
 
+  val structure: StructureDialogLabels = StructureDialogLabels(text)
+
   def apply(key: Key): Signal[String] = text(key.entry)
 
   /** The diagram's accessible name, e.g. "Java classes and members". */
-  def navigation: Signal[String] = text(languageLabels.navigation)
+  def navigation: Signal[String] = text(language("Navigation"))
 
   /** The mode tabs' accessible name. */
-  def modes: Signal[String] = text(languageLabels.modes)
+  def modes: Signal[String] = text(language("Modes"))
 
   /** The heading of UML Mode's class diagram. */
   def diagramHeading: Signal[String] = text(InteractionEditorLabel.ClassDiagram("Title"))
@@ -33,9 +35,6 @@ final class CodeComponentLabels(text: LanguageMapContentId => Signal[String], va
 }
 
 object CodeComponentLabels {
-  /** Labels whose text names the language. */
-  final case class LanguageLabels(navigation: LanguageMapContentId, modes: LanguageMapContentId)
-
   /** The labels all languages share; each holds its label id. */
   enum Key(val entry: LanguageMapContentId) {
     case ClassDiagramHint extends Key(InteractionEditorLabel.ClassDiagram("Hint"))

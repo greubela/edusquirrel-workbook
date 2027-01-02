@@ -1,5 +1,8 @@
 package it.evadid.homepage.webElements.editor.code.component.javaeditor
 
+import it.evadid.homepage.webElements.editor.code.component.CodeComponentLabels
+import it.evadid.homepage.webElements.editor.code.component.JavaComponentLanguage
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import com.raquo.laminar.api.L.*
@@ -27,7 +30,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "HTMLDialogElement"
 
   private val logger = Logger.withNameAndPrefixes(Some("multi-module-test"), PrintToStdLogger.printNothing)
-  private lazy val labels = JavaEditorLabels(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.messages)
+  private lazy val labels = CodeComponentLabels(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.messages, InteractionEditorLabel.JavaEditor)
 
   private val mainText = "public class Main {\n  public static void main(String[] args) {\n    forward(new Helper().size);\n  }\n}\n"
   private val helperText = "class Helper {\n  int size = 3;\n}\n"
@@ -127,7 +130,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
       assertEquals(valueOf(field(root)), toolText.trim)
     }).flatMap(_ => opened(member(_, "size")) { root =>
       val dialog = one(root, "dialog")
-      assertEquals(valueOf(withText(dialog, "label", "Attribute name").map(one(_, "input")).head), "size")
+      assertEquals(valueOf(withText(dialog, "label", "Name").map(one(_, "input")).head), "size")
       assertEquals(heading(root), "class Tool")
     })
   }
@@ -138,7 +141,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
       diagram(root)
       click(buttonNamed(root, "Add class"))
       val dialog = one(root, "dialog")
-      typeInto(withText(dialog, "label", "Class name").map(one(_, "input")).head, "SecondMain")
+      typeInto(withText(dialog, "label", "Name").map(one(_, "input")).head, "SecondMain")
       click(buttonNamed(dialog, "Add class"))
       assertEquals(all(root, "dialog").size, 0)
       assertEquals(central.paths, Vector("Main.java", "Helper.java", "SecondMain.java"))
@@ -147,9 +150,9 @@ class MultiModuleEditorSpec extends UiDomSuite {
       assertEquals(heading(root), "class SecondMain")
       diagram(root)
       click(buttonNamed(root, "Add class"))
-      typeInto(withText(one(root, "dialog"), "label", "Class name").map(one(_, "input")).head, "Helper")
+      typeInto(withText(one(root, "dialog"), "label", "Name").map(one(_, "input")).head, "Helper")
       click(buttonNamed(one(root, "dialog"), "Add class"))
-      assertEquals(one(one(root, "dialog"), "[role=alert]").textContent, "A class with this name already exists.",
+      assertEquals(one(one(root, "dialog"), "[role=alert]").textContent, "This already exists. Choose another name.",
         "a class of another module is taken as well")
       Future.unit
     }
@@ -247,13 +250,13 @@ class MultiModuleEditorSpec extends UiDomSuite {
   }
 
   test("every Python module's code is a box of its own, opened in Class Mode and edited in its module") {
-    import it.evadid.homepage.webElements.editor.code.component.pythoneditor.{PythonComponentLanguage, PythonEditorLabels}
+    import it.evadid.homepage.webElements.editor.code.component.ModuleComponentLanguage
     def python(path: String, text: String) =
       TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source), text)
 
     val toolsText = "def helper():\n    return 2\n\nprint(helper())\n"
     val state = Var(ProgrammingStateTextBased(Vector(python("main.py", "print(1)\n"), python("lib/tools.py", toolsText)), Set.empty))
-    val component = CodeComponentEditor(PythonComponentLanguage(PythonEditorLabels(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.messages)),
+    val component = CodeComponentEditor(ModuleComponentLanguage.python(CodeComponentLabels(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.messages, InteractionEditorLabel.PythonEditor)),
       logger, state, Val("Loading"), commitDelay = 200)
 
     def text(path: String) = state.now().modules.find(_.id.name == path).get.text

@@ -1,5 +1,8 @@
 package it.evadid.homepage.webElements.editor.code.component.javaeditor
 
+import it.evadid.homepage.webElements.editor.code.component.CodeComponentLabels
+import it.evadid.homepage.webElements.editor.code.component.JavaComponentLanguage
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.abstractions.ElementId
 
@@ -61,7 +64,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private val helperClass = "class Helper {\n  int size = 3;\n  void other() {}\n}"
   private val main = BeEntityName.fromCodeString("Main")
 
-  private lazy val labels = JavaEditorLabels(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.messages)
+  private lazy val labels = CodeComponentLabels(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.messages, InteractionEditorLabel.JavaEditor)
 
   /** `source` as an answer depending on `dependencies`; the samples draw with the turtle. */
   private def read(source: String, dependencies: Set[BeDependency] = Set(KnownDependencies.turtle)) =
@@ -183,26 +186,26 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
       diagram(root)
       click(buttonNamed(root, "Add class"))
-      typeInto(dialogField("Class name"), "1Bad")
+      typeInto(dialogField("Name"), "1Bad")
       submit("Add class")
-      assertEquals(error, "Enter a valid Java class name.")
-      typeInto(dialogField("Class name"), "Helper")
+      assertEquals(error, "Enter a valid name.")
+      typeInto(dialogField("Name"), "Helper")
       submit("Add class")
-      assertEquals(error, "A class with this name already exists.")
-      typeInto(dialogField("Class name"), "Tool")
+      assertEquals(error, "This already exists. Choose another name.")
+      typeInto(dialogField("Name"), "Tool")
       submit("Add class")
       assertEquals(all(root, "dialog").size, 0)
       assertEquals(classCode(component, "Tool"), "class Tool {\n}")
       assertEquals(heading(root), "class Tool")
       click(buttonNamed(classes(root).find(_.textContent.contains("Tool")).get, "Add function"))
-      typeInto(dialogField("Function name"), "")
+      typeInto(dialogField("Name"), "")
       submit("Add function")
-      assertEquals(error, "Enter a valid Java function name.")
-      typeInto(dialogField("Function name"), "greet")
+      assertEquals(error, "Enter a valid name.")
+      typeInto(dialogField("Name"), "greet")
       typeInto(dialogField("Return type"), "String")
       typeInto(dialogField("Parameters"), "String")
       submit("Add function")
-      assertEquals(error, "The function signature or current Java source is invalid.")
+      assertEquals(error, "The program cannot be read like this. Check your input.")
       typeInto(dialogField("Parameters"), "String name")
       click(withText(dialog, "label", "Static method").map(one(_, "input")).head)
       submit("Add function")
@@ -227,15 +230,15 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
       def input(caption: String) = withText(dialog, "label", caption).map(one(_, "input")).head
 
-      click(buttonNamed(box, "New attribute"))
-      typeInto(input("Attribute name"), "count")
+      click(buttonNamed(box, "Add attribute"))
+      typeInto(input("Name"), "count")
       typeInto(input("Initial value"), "5")
-      click(buttonNamed(dialog, "New attribute"))
+      click(buttonNamed(dialog, "Add attribute"))
       assert(classCode(component, "Helper").contains("private int count = 5;"))
       assertEquals(classCode(component, "Main"), mainClass)
-      click(buttonNamed(box, "New constructor"))
+      click(buttonNamed(box, "Add constructor"))
       typeInto(input("Parameters"), "int count")
-      click(buttonNamed(dialog, "New constructor"))
+      click(buttonNamed(dialog, "Add constructor"))
       assert(classCode(component, "Helper").contains("this.count = count;"))
       assertEquals(heading(root), "class Helper", "the new constructor is the focus of its class's code")
       click(buttonNamed(box, "Delete"))
@@ -279,7 +282,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assertEquals(all(box("Score").get, ".uml-entry").map(_.textContent), List("Score", "+board: ScoreBoard"))
         assertEquals(all(box("ScoreBoard").get, "button.uml-entry").size, 0)
         // Only the program's own class has an "Add function" footer.
-        assertEquals(withText(root, ".uml-class__actions button", InteractionEditorTexts.english("javaeditor-addfunction")).size, 1)
+        assertEquals(withText(root, ".uml-class__actions button", InteractionEditorTexts.english("structuredialog-addfunction")).size, 1)
       }.flatMap { _ =>
         val owner = ManualOwner()
         val warnings = component.analysis.warnings.observe(using owner)
@@ -413,7 +416,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(deleteButtons.size, 1, "the chosen method offers Delete")
       assert(entries.contains("-hidden()"), entries)
       assert(entries.exists(_.contains("secretCount")), entries)
-      assertEquals(addButtons.toSet, Set("New attribute", "New constructor", "Add function", "Add class"))
+      assertEquals(addButtons.toSet, Set("Add attribute", "Add constructor", "Add function", "Add class"))
       click(buttonNamed(root, "Code"))
       assertEquals(config.now().mode, FractionalEditorMode.Class)
       assertEquals(status(root), "Code view")
@@ -661,7 +664,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     AirstreamError.registerUnhandledErrorCallback(collectErrors)
     val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] args) { forward(10); } }", Java))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))), EvaTestContext.environment(evaLabels),
-      Some(List(JavaComponentLanguage.forEvaTab, component.pythoneditor.PythonComponentLanguage.forEvaTab)))
+      Some(List(JavaComponentLanguage.forEvaTab, component.ModuleComponentLanguage.pythonTab)))
     val close = mount(eva.getDomElement())
     eva.setActiveTab(Python).flatMap { _ =>
       assert(state.now().isInstanceOf[ProgrammingStateTextBased])

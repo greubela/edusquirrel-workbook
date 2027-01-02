@@ -344,7 +344,7 @@ class PythonEditorSpec extends EditorDomSuite {
   }
 
   test("the Eva Python tab in Class Mode shows Python module code as text and stores edits as structured Python") {
-    val tab = component.pythoneditor.PythonComponentLanguage.forEvaTab
+    val tab = component.ModuleComponentLanguage.pythonTab
     assertEquals(tab.language, Python)
     val answer = Var[ProgrammingState](ProgrammingState.fromRaw("print('raw')", Python))
     val close = mount(tab.content(EvaEditorTab.Binding(answer,

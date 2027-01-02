@@ -1,6 +1,7 @@
 package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.conversion.layer.{AttributeDeclaration, OtherMemberDeclaration, ParameterDeclaration, SourceMemberKind, SourceText}
@@ -12,6 +13,21 @@ object PythonStructureWriter extends StructureWriter {
   override def language: ProgrammingLanguage = Python
 
   override def typesRequired: Boolean = false
+
+  override def visibilities: Vector[BeVisibility] = Vector.empty
+
+  override def keyword(visibility: BeVisibility): String = ""
+
+  /** An attribute the class declares is its objects' default value already. */
+  override def staticAttributes: Boolean = false
+
+  override def constructorAddsAttributes: Boolean = true
+
+  override def newFunction: StructureEdits.Function = StructureEdits.Function("")
+
+  override def newAttribute: StructureEdits.Attribute = StructureEdits.Attribute("")
+
+  override def parametersExample: String = "count: int, label: str"
 
   /** Stored under the class it declares ([[PythonMethodEditing.ownerAfter]]). */
   override def ownerAfter(owner: BeEntityName, code: String, others: Seq[BeEntityName]): BeEntityName =

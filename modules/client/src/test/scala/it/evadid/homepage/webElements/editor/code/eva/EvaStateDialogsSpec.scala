@@ -6,8 +6,8 @@ import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EditorMode}
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python, ProgrammingLanguage}
-import it.evadid.homepage.webElements.editor.code.component.javaeditor.JavaComponentLanguage
-import it.evadid.homepage.webElements.editor.code.component.pythoneditor.PythonComponentLanguage
+import it.evadid.homepage.webElements.editor.code.component.JavaComponentLanguage
+import it.evadid.homepage.webElements.editor.code.component.ModuleComponentLanguage
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.StructurePath
@@ -30,7 +30,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
   private val labels = EvaEditorLabels.fromContent(id => Val(id.fullId), InteractionEditorTexts.messages)
   private val turtle = Set(KnownDependencies.turtle)
   private val javaMain = "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}\n"
-  private val tabs = List(JavaComponentLanguage.forEvaTab, PythonComponentLanguage.forEvaTab)
+  private val tabs = List(JavaComponentLanguage.forEvaTab, ModuleComponentLanguage.pythonTab)
 
   private def eva(state: Var[ProgrammingState], languages: List[ProgrammingLanguage]): EvaEditor =
     EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(labels),

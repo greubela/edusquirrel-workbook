@@ -1,4 +1,4 @@
-package it.evadid.homepage.webElements.editor.code.component.javaeditor
+package it.evadid.homepage.webElements.editor.code.component
 
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
@@ -6,17 +6,12 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.uml.UmlEntityKey
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorTab
-import it.evadid.homepage.webElements.editor.code.component.{CodeComponentEvaTab, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation}
-import it.evadid.homepage.webElements.editor.code.component.{OwnerCodeEditor, OwnerSources}
 import it.evadid.workbook.session.user.FractionalEditorMode as Mode
-import it.evadid.core.util.logging.Logger
-import it.evadid.vm.editing.text.{ProgramEntryPoint, PythonMethodEditing}
+import it.evadid.vm.editing.text.{JavaStructureWriter, ProgramEntryPoint, PythonMethodEditing}
 
-/** Java in a [[CodeComponentEditor]]: its classes edited in a [[OwnerCodeEditor]], and the [[JavaStructureDialog]]. */
-final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeComponentLanguage {
+/** Java in a [[CodeComponentEditor]]: its classes edited in a [[OwnerCodeEditor]], and the [[StructureDialog]]. */
+final class JavaComponentLanguage(override val labels: CodeComponentLabels) extends CodeComponentLanguage {
   override def sources: OwnerSources = OwnerSources.java
-
-  override def labels: CodeComponentLabels = dialogLabels.component
 
   override def css: String = "java-component-editor"
 
@@ -44,7 +39,7 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
 
   override def structure(state: Var[CodeComponentEditorState], reveal: Observer[UmlEntityKey],
       removingShown: Signal[Boolean], addModule: (String, String) => Boolean): CodeComponentLanguage.Structure =
-    JavaStructureDialog(CodeComponentLanguage.shownProgram(state), dialogLabels, reveal, removingShown, addModule)
+    StructureDialog(JavaStructureWriter, CodeComponentLanguage.shownProgram(state), labels.structure, reveal, removingShown, addModule)
 }
 
 object JavaComponentLanguage {

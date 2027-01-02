@@ -55,7 +55,7 @@ after(async () => {
 test('a class added in UML Mode is shown alone in the native editor and takes edits', async () => {
   await openUml();
   await uml.getByRole('button', {name: 'Add class', exact: true}).click();
-  await dialog.getByLabel('Class name').fill('Helper');
+  await dialog.getByLabel('Name', {exact: true}).fill('Helper');
   await dialog.getByRole('button', {name: 'Add class', exact: true}).click();
   await dialog.waitFor({state: 'detached'});
   await opens('class Helper');
@@ -92,7 +92,7 @@ test("one click on another module's attribute opens its dialog", async () => {
   await openUml();
   await member('Helper', 'size').click();
   await dialog.waitFor({timeout: 10000});
-  assert.equal(await dialog.getByLabel('Attribute name').inputValue(), 'size');
+  assert.equal(await dialog.getByLabel('Name', {exact: true}).inputValue(), 'size');
   await dialog.getByRole('button', {name: 'Cancel', exact: true}).click();
   await dialog.waitFor({state: 'detached'});
   assert.deepEqual(errors, []);

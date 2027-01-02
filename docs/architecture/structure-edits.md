@@ -14,9 +14,9 @@ edit, a `ProgrammingStateTextBased.SingleModule`, and identifies every target by
 object StructureEdits {
   /** What a dialog asks for; texts (types, parameters, initializers) are written in the module's language. */
   enum Request {
-    case AddFunction(owner: StructurePath, name: String, parameters: String, returnType: String, isStatic: Boolean)
+    case AddFunction(owner: StructurePath, function: Function)
     case AddConstructor(owner: StructurePath, parameters: String, assignAttributes: Boolean)
-    case SetAttribute(owner: StructurePath, previous: Option[StructurePath], attribute: AttributeSpec)
+    case SetAttribute(owner: StructurePath, previous: Option[StructurePath], attribute: Attribute)
     case Remove(definition: StructurePath)
   }
 
@@ -39,20 +39,21 @@ object StructureEdits {
 - **Owners** are named by `ProgramOwners.path` (a class, or the module code), the paths drafts are keyed by.
 - **Duplicates** are a path the owner holds twice after the edit: for Java, functions differ by name
   and parameter types (overloads stay allowed, a second constructor with the same types is refused); for Python by
-  name (a Python attribute may share a function's name, as in Python). One rule for both languages, derived from how
+  name (a Python attribute may share a function's name, as in Python). One rule for all languages, derived from how
   `StructurePath` names functions.
 - **Acceptance**: the edited owner must read completely and hold the new path exactly once (a constructor's assignments
   may add attribute paths beside it).
 - **Removal** cuts the definition's span with its line's indentation and line break (and one of two blank lines around
   it); where the owner then does not read, the writer's placeholder stands in (Python: `pass` in an emptied class).
 
-## Writers per language: `JavaStructureWriter`, `PythonStructureWriter`
+## Writers per language: `JavaStructureWriter`, `PythonStructureWriter`, `ScalaStructureWriter`
 
 The only language-specific part, behind one trait in `vm.editing.text`:
 
 `StructureWriter` names what differs: whether types are required, whether an owner's text reads, the
 text of a class, function, constructor (with the attributes it assigns) and attribute, where a member is inserted, and
-the placeholder of an emptied body. Whether a name is valid is the one rule of `SourceNames.validName` for the
+the placeholder of an emptied body. It also says which fields the dialog shows (visibilities and their keywords,
+static attributes, a constructor's attributes) and what they start with. Whether a name is valid is the one rule of `SourceNames.validName` for the
 writer's language, shared with the block editor and the readers ([valid names](programming-conversions.md#writing-patterns)).
 
 Dialogs compose no declaration text of their own. `JavaMethodEditing` holds only what the method editor needs
@@ -61,13 +62,14 @@ never reads or writes `BeExpression`, so the text stays the single source of tru
 
 ## Dialogs
 
-`JavaStructureDialog` and `PythonStructureDialog` keep their fields and labels. A submit builds a `Request`, calls
+One `StructureDialog` serves every language: it asks the language's `StructureWriter` which fields it needs, and its
+labels are the same everywhere. A submit builds a `Request`, calls
 `StructureEdits.applied`, writes the module to `state` and shows the returned path's entry
 (`CodeComponentLanguage.shownAfterEdit`: a function, else its class, so a changed attribute can be chosen again); a
 `Refusal` maps to the dialog's message keys. The block editor's variable names are refused the same way
 (`BeProgramStructure.validName`: `InvalidName`, `Exists`), mapped by `BlockVariableDialog`. A new class is written and
 checked by the core (`newClass`); placing it stays with the editor, which owns the modules: a Java class becomes a
-module of its own (`addModule`, refusing another module's name, `CodeComponentCommits`), a Python class an owner in the
+module of its own (`addModule`, refusing another module's name, `CodeComponentCommits`), a Python or Scala class an owner in the
 same module.
 The actions receive the selected entry's path (`UmlClassDiagram.pathOf`) instead of its code.
 
@@ -81,11 +83,4 @@ The actions receive the selected entry's path (`UmlClassDiagram.pathOf`) instead
 ## Tests
 
 `StructureEditsSpec` (core, JVM) per language: each request on a small module, refusals, overloads, Python's `pass`
-in an emptied class and functions before `main`, and removal leaving no extra blank line.
-
-## Open
-
-- The core offers every request for both languages; the Python dialog does not yet offer removing functions and
-  attributes or editing attributes.
-- Python shows one message ("invalid declaration") for every refusal, Java several; unify them with the
-  [messages design](messages.md).
+in an emptied class and functions before `main`, Scala's companion objects, and removal leaving no extra blank line.

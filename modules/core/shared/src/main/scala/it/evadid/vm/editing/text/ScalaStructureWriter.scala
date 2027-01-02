@@ -16,6 +16,18 @@ object ScalaStructureWriter extends StructureWriter {
 
   override def typesRequired: Boolean = true
 
+  override def visibilities: Vector[BeVisibility] = Vector(BeVisibility.Public, BeVisibility.Protected, BeVisibility.Private)
+
+  override def staticAttributes: Boolean = true
+
+  override def constructorAddsAttributes: Boolean = true
+
+  override def newFunction: StructureEdits.Function = StructureEdits.Function("newFunction", returnType = "Unit")
+
+  override def newAttribute: StructureEdits.Attribute = StructureEdits.Attribute("value", "Int")
+
+  override def parametersExample: String = "count: Int, label: String"
+
   override def readable(code: String): Boolean = ProgrammingStateConverter.source(code, Scala).unreadable.isEmpty
 
   override def classSource(name: String): String = s"class $name {\n}\n"
@@ -23,14 +35,17 @@ object ScalaStructureWriter extends StructureWriter {
   override def function(name: String, parameters: String, returnType: String, isStatic: Boolean, inModuleCode: Boolean): String =
     s"def $name($parameters): $returnType = {\n    \n}"
 
-  private def keyword(visibility: BeVisibility): String = visibility match {
-    case BeVisibility.Private => "private "
-    case BeVisibility.Protected => "protected "
+  override def keyword(visibility: BeVisibility): String = visibility match {
+    case BeVisibility.Private => "private"
+    case BeVisibility.Protected => "protected"
     case BeVisibility.Public | BeVisibility.Package => ""
   }
 
+  /** `declaration` with the modifier of `visibility` before it. */
+  private def visible(visibility: BeVisibility, declaration: String): String = s"${keyword(visibility)} $declaration".trim
+
   private def declared(value: StructureEdits.Attribute, mark: String, initializer: Option[String]): String =
-    keyword(value.visibility) + s"$mark ${value.name}: ${value.typeText}" + initializer.fold("")(" = " + _)
+    visible(value.visibility, s"$mark ${value.name}: ${value.typeText}") + initializer.fold("")(" = " + _)
 
   /** A `var` with a value: Scala declares none without. */
   override def attribute(value: StructureEdits.Attribute, inModuleCode: Boolean): String =
@@ -73,7 +88,7 @@ object ScalaStructureWriter extends StructureWriter {
         else {
           val before = owner.attributes.filterNot(_.modifiers.isStatic)
           val taken = separate(parameters).map(text => assigned.find(name => text.takeWhile(_ != ':').trim == name).fold(text) { name =>
-            before.find(_.name == name).fold(s"var $text")(attribute => keyword(attribute.modifiers.visibility) + s"${mark(attribute)} $text")
+            before.find(_.name == name).fold(s"var $text")(attribute => visible(attribute.modifiers.visibility, s"${mark(attribute)} $text"))
           })
           val moved = before.filter(attribute => assigned.contains(attribute.name)).map { attribute =>
             val end = ownerText.indexOf('\n', attribute.span.end)

@@ -67,7 +67,7 @@ fallback and permits retry. Flowcharts come from the worker (`FlowchartRequest`,
 
 ## Structure editors
 
-`CodeComponentEditor` edits Java and Python alike in two modes, «Code» (Class mode: one class or module code) and
+`CodeComponentEditor` edits Java, Python and Scala alike in two modes, «Code» (Class mode: one class or module code) and
 «Diagramm» (UML mode), creating only the selected view; there is no whole-program text view. Parts with one concern
 each:
 
@@ -80,10 +80,10 @@ each:
 | `CodeComponentDiagram` | UML mode: `UmlStructureSelector` with library/unknown boxes, notes, flags, structure buttons, in a [`GraphPane`](graph-drawings.md) |
 | `CodeComponentControls` | Mode tabs, commit button, settings |
 | `ForeignModuleDialog` | Question about each module of another language (`EvaStateDialogs.moduleDialog`) |
-| `CodeComponentEvaTab` | Eva's Java and Python tabs |
+| `CodeComponentEvaTab` | Eva's Java, Python and Scala tabs |
 | `CodeComponentAnalysis` | Worker analysis of all modules: warnings, «unknown» classes, main methods |
 | `ProgramOverlays`, `UncommittedMarks` | Diagnostics, draft marks, gutter notes, flags, definition links |
-| `CodeComponentLanguage` | Per-language entry point, headings, owners (`OwnerSources`), dialogs (`JavaStructureDialog`, `PythonStructureDialog`) |
+| `CodeComponentLanguage` | Per-language entry point, headings, owners (`OwnerSources`), the one `StructureDialog`; `JavaComponentLanguage`, `ModuleComponentLanguage` (Python and Scala, whose files hold classes and free functions), `ArduinoComponentLanguage` |
 | `OwnerCodeEditor`, `OwnerText`, `OwnerSources` | The code view of one class or module (`OwnerText`), placed where the owner is written, focused on a function; the owners' functions ↔ diagram keys from `CodeComponentEditorState.functionsOf` |
 | `codemirror` (`CodeMirrorEditor`, `CodeMirrorFocusing`, `CodeEditorClicks`) | The one native editor component, editing an answer or showing code read-only (`Content`); flag clicks (`mainRuns`), Ctrl/Cmd+clicks on names (`definitionClicks`) |
 

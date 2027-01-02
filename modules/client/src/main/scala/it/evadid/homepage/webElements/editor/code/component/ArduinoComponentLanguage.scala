@@ -1,25 +1,22 @@
-package it.evadid.homepage.webElements.editor.code.component.arduinoeditor
+package it.evadid.homepage.webElements.editor.code.component
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ArduinoC
-import it.evadid.homepage.webElements.editor.code.component.{CodeComponentEvaTab, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation, OwnerSources}
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorTab
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.uml.{UmlClass, UmlEntityKey}
 import it.evadid.workbook.session.user.FractionalEditorMode as Mode
 
-/** Arduino C in a [[it.evadid.homepage.webElements.editor.code.component.CodeComponentEditor]]: the sketch as module
+/** Arduino C in a [[CodeComponentEditor]]: the sketch as module
   * code, its structs and functions in the class diagram, without structure dialogs (decision S-E1): functions and
   * structs are added as text.
   */
-final class ArduinoComponentLanguage(componentLabels: CodeComponentLabels) extends CodeComponentLanguage {
+final class ArduinoComponentLanguage(override val labels: CodeComponentLabels) extends CodeComponentLanguage {
 
   import ArduinoComponentLanguage.sketch
 
   override def sources: OwnerSources = OwnerSources.arduino
-
-  override def labels: CodeComponentLabels = componentLabels
 
   override def css: String = "arduino-component-editor"
 

@@ -10,6 +10,18 @@ object JavaStructureWriter extends StructureWriter {
 
   override def typesRequired: Boolean = true
 
+  override def visibilities: Vector[BeVisibility] = Vector(BeVisibility.Public, BeVisibility.Protected, BeVisibility.Private, BeVisibility.Package)
+
+  override def staticAttributes: Boolean = true
+
+  override def constructorAddsAttributes: Boolean = false
+
+  override def newFunction: StructureEdits.Function = StructureEdits.Function("newFunction", returnType = "void", isStatic = true)
+
+  override def newAttribute: StructureEdits.Attribute = StructureEdits.Attribute("value", "int")
+
+  override def parametersExample: String = "int count, String label"
+
   override def readable(code: String): Boolean = JavaMethodEditing.parses(code)
 
   override def classSource(name: String): String = s"class $name {\n}\n"
@@ -25,7 +37,7 @@ object JavaStructureWriter extends StructureWriter {
     attributes.exists(_.name == parameter.name)
 
   /** The modifier written for `visibility`; none for package visibility. */
-  def keyword(visibility: BeVisibility): String = visibility match {
+  override def keyword(visibility: BeVisibility): String = visibility match {
     case BeVisibility.Public => "public"
     case BeVisibility.Private => "private"
     case BeVisibility.Protected => "protected"

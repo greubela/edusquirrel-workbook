@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEditorMode}
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.homepage.webElements.editor.code.component.pythoneditor.PythonComponentLanguage
+import it.evadid.homepage.webElements.editor.code.component.ModuleComponentLanguage
 import it.evadid.homepage.webElements.editor.code.eva.{EditorView, EditorViews, EvaEditorContext, EvaEditorLabels, EvaEditorTab, EvaTestContext, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgrammingExecutionLabels, RequestedAnnotation}
 import it.evadid.homepage.control.analysis.LocalWorker
@@ -124,7 +124,7 @@ class ProgramDebuggerSpec extends EditorDomSuite {
     val config = Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Class))
     val context = EvaTestContext(labels).copy(views = EvaEditorContext.Views(view.signal, view.set, Some(recorded.annotation)),
       analyzer = LocalWorker.analyzer())
-    val views = PythonComponentLanguage.forEvaTab.content(EvaEditorTab.Binding(Var(program), config, context)) match {
+    val views = ModuleComponentLanguage.pythonTab.content(EvaEditorTab.Binding(Var(program), config, context)) match {
       case found: EditorViews => found
       case other => fail(s"Python's tab shows no debugger: $other")
     }
