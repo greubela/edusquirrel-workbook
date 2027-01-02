@@ -80,7 +80,6 @@
   "RobotWorld-Different": "Le monde ne ressemble pas encore à l'objectif : compare les briques et les marques.",
   "RobotWorld-Stopped": "Le robot s'est arrêté avec une erreur :",
   "RobotWorld-Limit": "Le programme a été arrêté après trop d'étapes – peut-être une boucle infinie ?",
-  "RobotWorld-Matches": "Le monde correspond à l'objectif.",
   "ProgramData-Title": "Données après main()",
   "ProgramData-List": "Liste de nombres",
   "ProgramData-Sudoku": "Sudoku",

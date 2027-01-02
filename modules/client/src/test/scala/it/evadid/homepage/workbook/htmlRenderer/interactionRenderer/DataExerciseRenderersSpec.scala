@@ -13,7 +13,7 @@ import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python}
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.elements.{ContentView, ProgramSource, WorkbookContent}
+import it.evadid.workbook.elements.{ContentView, ProgramSource, StepSource, WorkbookContent}
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel}
@@ -165,14 +165,14 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val sortCard = ElementCard.derived(DerivedContentView.Sources(fullInfo, Some(sortExercise -> Val(sortExercise.initProgram))),
       sortExercise.sidePreviews.head).getDomElement()
     val turtleCard = ElementCard.derived(DerivedContentView.Sources(fullInfo, analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer()),
-      DerivedContent(WorkbookContent(InteractionEditorLabel.TurtleSteps("Title")), ContentView.Steps(ProgramSource.Fixed(
-        ProgrammingState.fromRaw("from turtle import *\n\nforward(10)\nright(90)\n", Python, ProgrammingExercise.defaultDependencies))))).getDomElement()
+      DerivedContent(WorkbookContent(InteractionEditorLabel.TurtleSteps("Title")), ContentView.Steps(StepSource.Drawing(ProgramSource.Fixed(
+        ProgrammingState.fromRaw("from turtle import *\n\nforward(10)\nright(90)\n", Python, ProgrammingExercise.defaultDependencies)))))).getDomElement()
     val close = mount(div(sortCard, turtleCard))
     (for {
       _ <- pollUntil(all(sortCard.ref, ".step-navigator__position") == Seq("0 / 1"), sortCard.ref.textContent)
       _ <- pollUntil(all(turtleCard.ref, ".step-navigator__position") == Seq("0 / 2"), turtleCard.ref.textContent)
     } yield {
-      assert(sortCard.ref.querySelector(".sort-step-panel") != null && turtleCard.ref.querySelector(".turtle-step-panel") != null)
+      assert(sortCard.ref.querySelector(".sort-bar") != null && turtleCard.ref.querySelector(".turtle-step") != null)
     }).andThen(_ => close())
   }
 

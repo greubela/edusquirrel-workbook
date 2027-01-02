@@ -8,7 +8,6 @@ Technical design: [robot workbook](../../architecture/workbooks/robot.md).
   and target of the first world; the line replays the answer's run in that world step by step. Each further world is a
   test with its own replay.
 - **The world.** Isometric: grey floor tiles, red bricks stacked as cubes, yellow marks on top of a field's stack, grey
-  cubes, the robot as a blue block with a light arrow on top pointing where it looks. A replay whose last world matches
-  the target gets the green frame of a correct result.
+  cubes, the robot as a blue block with a light arrow on top pointing where it looks.
 - **Texts.** The workbook's own short task texts (language map `robotWorkbook`), naming the commands in the reader's
   language; the overview credits Robot Karol Online and its licence.

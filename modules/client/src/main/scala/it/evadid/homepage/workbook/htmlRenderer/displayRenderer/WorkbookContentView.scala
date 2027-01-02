@@ -32,6 +32,16 @@ object WorkbookContentView {
     case other => languageMapContent(fullInfo, other, inline)
   }
 
+  /** `content` as one step of a [[it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.StepsView]], whose
+    * frame already offers to show it large: a board has a border of its own, other derived content gets the steps'.
+    */
+  def step(fullInfo: FullInfo, content: WorkbookContent): Element = content match {
+    case derived: WorkbookContent.DerivedContent =>
+      val view = DerivedContentView(DerivedContentView.Sources(fullInfo), derived.view, name(fullInfo, derived.label))
+      if boxOf(derived.view) == "drawing" then view else div(cls := "step-panel__frame", view)
+    case other => languageMapContent(fullInfo, other, inline = false)
+  }
+
   /** The text of a derived content's name. */
   def name(fullInfo: FullInfo, label: WorkbookContent): Signal[String] = fullInfo.signals.textSignal(label).distinct
 

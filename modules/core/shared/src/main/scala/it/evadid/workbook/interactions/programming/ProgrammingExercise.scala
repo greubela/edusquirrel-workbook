@@ -8,7 +8,7 @@ import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.elements.{ContentView, ProgramSource, TestViews, WorkbookContent, WorldSource}
+import it.evadid.workbook.elements.{ContentView, ProgramSource, StepSource, TestViews, WorkbookContent, WorldSource}
 import it.evadid.workbook.interactions.programming.programmingExerciseRobot.{RecreateWorldGrader, WorldTarget}
 import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.vm.modules.RobotFunctionality
@@ -93,9 +93,9 @@ final case class ProgrammingExercise(
   /** The world grader `testId` ([[worldGraders]]). */
   def worldGrader(testId: String): Option[RecreateWorldGrader] = worldGraders.find(_.testId == testId)
 
-  /** How the answer changes the start world of `grader`, ending against its target. */
+  /** How the answer changes the start world of `grader`. */
   private def worldSteps(grader: RecreateWorldGrader): DerivedContent = preview(InteractionEditorLabel.RobotWorld("Steps"),
-    ContentView.WorldSteps(OwnAnswer, WorldSource.StartOf(elementId, grader.testId)))
+    ContentView.Steps(StepSource.World(OwnAnswer, WorldSource.StartOf(elementId, grader.testId))))
 
   private def preview(label: LanguageMapContentId, view: ContentView) = DerivedContent(WorkbookContent(label), view)
 
@@ -111,7 +111,7 @@ final case class ProgrammingExercise(
   lazy val previewsFromGraders: ExercisePreviews.Listed =
     ExercisePreviews.Listed(
       Seq(shapeGraders.headOption.map(comparison).orElse(startWorld.map(_ =>
-          preview(InteractionEditorLabel.RobotWorld("Steps"), ContentView.WorldSteps(OwnAnswer, WorldSource.RunStart(elementId)))))
+          preview(InteractionEditorLabel.RobotWorld("Steps"), ContentView.Steps(StepSource.World(OwnAnswer, WorldSource.RunStart(elementId))))))
         .getOrElse(preview(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), ContentView.Drawing(DrawnBy(OwnAnswer))))),
       shapeGraders.headOption.map(grader => preview(InteractionEditorLabel.ProgrammingEditor("Template"),
         ContentView.Drawing(TargetOf(elementId, grader.testId)))).toSeq ++
@@ -126,7 +126,7 @@ final case class ProgrammingExercise(
     */
   override def testViews(grader: WorkbookInteractionGrader[?, ?]): TestViews = grader match {
     case shape: RecreateShapeGrader if shapeGraders.contains(shape) => TestViews(Seq(comparison(shape)),
-      preview(InteractionEditorLabel.TurtleSteps("Title"), ContentView.Steps(OwnAnswer, Some(TargetOf(elementId, shape.testId)))) +:
+      preview(InteractionEditorLabel.TurtleSteps("Title"), ContentView.Steps(StepSource.Drawing(OwnAnswer, Some(TargetOf(elementId, shape.testId))))) +:
         Option.when(shape.entry.isInstanceOf[ProgramEntry.Startup])(
           ExercisePreviews.console).toSeq, Some(shape.entry))
     case data: ProgramDataTestGrader => TestViews(Nil, Nil, Some(data.entry))
@@ -229,7 +229,7 @@ object ProgrammingExercise {
     require(sortFunction.nonEmpty && sortFunction == sortFunction.trim, "A sorting exercise needs the name of its sort function.")
     require(testLists.nonEmpty, "A sorting exercise needs at least one test list.")
     val view = ExerciseDataView.NumberList(sortFunction, Seq(ProgramValue.NumberList(exampleList)))
-    val steps = DerivedContent(WorkbookContent(InteractionEditorLabel.SortSteps("Title")), ContentView.DataSteps(OwnAnswer, view))
+    val steps = DerivedContent(WorkbookContent(InteractionEditorLabel.SortSteps("Title")), ContentView.Steps(StepSource.NumberList(OwnAnswer, view)))
     ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ dependencies.toSet),
       ProgrammingEditorConfig(allowedLanguages = allowedLanguages, allowedDependencies = dependencies),
       ProgrammingGraders(SortListTests.graders(elementId, sortFunction, testLists, method) ++ structureTests),

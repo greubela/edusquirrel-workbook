@@ -2,7 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent
-import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource, WorldSource}
+import it.evadid.workbook.elements.{ContentView, DrawingMark, DrawingSource, ProgramSource, StepSequence, StepSource, WorldSource}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.robot.RobotWorldPicture
 import it.evadid.workbook.interactions.programming.programmingExerciseRobot.RecreateWorldGrader
 import it.evadid.vm.execution.robot.RobotWorld
@@ -16,16 +16,18 @@ import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.clustering.NeighbourFigure
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{RobotStepPanel, SortStepPanel, TurtleStepPanel}
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{CompareShapePreview, StaticTurtleDrawing, TurtleDrawingScenes, TurtleJsxGraphRenderer}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{NumberBars, StepsView}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{CompareShapePreview, StaticTurtleDrawing, TurtleDrawingScenes, TurtleJsxGraphRenderer, TurtleLegend}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel}
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeComparison
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ShapeComparison, TurtleScene}
 import it.evadid.vm.execution.turtle.TurtleGraphic
+import it.evadid.vm.execution.data.ListCommand
+import it.evadid.vm.modules.BeModules
 import it.evadid.vm.execution.{ModuleInputs, ProgramEntry, ProgramRunRequest}
 
 import scala.concurrent.Future
@@ -93,9 +95,20 @@ object DerivedContentView {
 
     /** The world of `source`: a start at once, a grader's target once its sample solution ran where it has one. */
     def world(source: WorldSource): Option[Future[RobotWorld]] = source match {
+      case WorldSource.Fixed(world) => Some(Future.successful(world))
       case WorldSource.StartOf(elementId, testId) => worldGrader(elementId, testId).map(grader => Future.successful(grader.start))
       case WorldSource.TargetOf(elementId, testId) => worldGrader(elementId, testId).map(_.targetWorld(fullInfo.workbookContextInformation))
       case WorldSource.RunStart(elementId) => exercise(elementId).flatMap(_.startWorld).map(Future.successful)
+    }
+
+    /** A start world with the run that starts in it: a grader's, the exercise's own or, in a written world, one with that
+      * world as its only input. Steps start from no target ([[ContentView.problems]]).
+      */
+    private[DerivedContentView] def start(source: WorldSource): Option[(RobotWorld, ProgramRunRequest)] = source match {
+      case WorldSource.Fixed(world) => Some(world -> ProgramRunRequest(inputs = RecreateWorldGrader.inputs(world)))
+      case WorldSource.StartOf(elementId, testId) => worldGrader(elementId, testId).map(grader => grader.start -> grader.run)
+      case WorldSource.RunStart(elementId) => exercise(elementId).flatMap(own => own.startWorld.map(_ -> ProgramRunRequest(inputs = own.inputs)))
+      case WorldSource.TargetOf(_, _) => None
     }
 
     private[DerivedContentView] def graphic(source: DrawingSource): Option[ResolvedDrawing.Graphic] = drawing(source).collect {
@@ -109,8 +122,8 @@ object DerivedContentView {
     lazy val status = LatestResultStatus.Labels.fromContent(id => fullInfo.signals.textSignal(id), fullInfo.signals.messages)
     val shown: Option[Element] = view match {
       case ContentView.Program(source) => sources.program(source).map(resolved => program(fullInfo, resolved.state))
-      case ContentView.Drawing(source, markedLine) => sources.drawing(source).map {
-        case ResolvedDrawing.Graphic(graphic, _, _) => known(graphic)(board(_, markedLine, name, fullInfo.signals.textSignal(TurtleJsxGraphRenderer.ResetViewLabel)))
+      case ContentView.Drawing(source, mark) => sources.drawing(source).map {
+        case ResolvedDrawing.Graphic(graphic, _, _) => known(graphic)(board(fullInfo, _, mark, name))
         case ResolvedDrawing.Image(image) => HtmlImageElement(fullInfo, image).getDomElement()
         case ResolvedDrawing.Drawn(program) => StaticTurtleDrawing(program.state, fullInfo.signals.messages, sources.analyzer, program.run).getDomElement()
       }
@@ -119,34 +132,13 @@ object DerivedContentView {
         target <- sources.graphic(target)
       } yield known(target.graphic)(CompareShapePreview(fullInfo, program.state, _, target.comparison, analyzer = sources.analyzer,
         entry = target.entry).getDomElement())
-      case ContentView.Steps(program, frame) => sources.program(program).map { resolved =>
-        def panel(target: Option[TurtleGraphic], run: ProgramRunRequest) = new TurtleStepPanel(resolved.state, id => fullInfo.signals.textSignal(id), status,
-          analyzer = sources.analyzer, target = target, run = run).getDomElement()
-        frame.flatMap(sources.graphic).fold(panel(None, resolved.run))(target => known(target.graphic)(graphic => panel(Some(graphic), ProgramRunRequest(target.entry))))
-      }
+      case ContentView.Steps(source) => sources.program(source.program).flatMap(steps(sources, source, _, status))
       case ContentView.Console(program) => sources.program(program).flatMap(resolved =>
         resolved.exercise.map(exercise => console(fullInfo, exercise, resolved.state, sources.analyzer)))
       case ContentView.Data(program, dataView) => sources.program(program).map(resolved =>
         new ProgramDataPreview(resolved.state, dataView, sources.runs(resolved), id => fullInfo.signals.textSignal(id), status).getDomElement())
-      case ContentView.DataSteps(program, dataView) => for {
-        resolved <- sources.program(program)
-        list <- dataView.startingList
-      } yield new SortStepPanel(resolved.state, dataView.run, list, sources.runs(resolved), id => fullInfo.signals.textSignal(id), status).getDomElement()
+      case ContentView.NumberBars(list, operation) => Some(NumberBars(list, operation, name))
       case ContentView.World(source) => sources.world(source).map(known(_)(RobotWorldPicture(_, name)))
-      case ContentView.WorldSteps(program, start) => sources.program(program).flatMap { resolved =>
-        def panel(start: RobotWorld, run: ProgramRunRequest, test: Option[(RecreateWorldGrader, RobotWorld)]) =
-          new RobotStepPanel(resolved.state, start, run, test, sources.runs(resolved), id => fullInfo.signals.textSignal(id), status).getDomElement()
-        start match {
-          case WorldSource.StartOf(elementId, testId) => sources.worldGrader(elementId, testId).map(grader =>
-            known(grader.targetWorld(fullInfo.workbookContextInformation))(target => panel(grader.start, grader.run, Some(grader -> target))))
-          case WorldSource.RunStart(elementId) => for {
-            exercise <- sources.exercise(elementId)
-            start <- exercise.startWorld
-          } yield panel(start, ProgramRunRequest(inputs = exercise.inputs), None)
-          // Steps start from a start world ([[ContentView.problems]]).
-          case WorldSource.TargetOf(_, _) => None
-        }
-      }
       case ContentView.Neighbours(example, k) => Some(NeighbourFigure(example, k, name, id => fullInfo.signals.textSignal(id)))
     }
     shown.getOrElse(div(cls := "derived-content--unresolved"))
@@ -164,10 +156,60 @@ object DerivedContentView {
       fullInfo.homepage.programmingLanguage.signal.map(language => Seq(language)), fullInfo.signals.currentLanguage,
       fullInfo.signals.flowchartShown)
 
-  /** A turtle graphic's board; one with `markedLine` highlights that line. A graphic that cannot be drawn leaves it empty. */
-  private def board(graphic: TurtleGraphic, markedLine: Option[Int], name: Signal[String], resetText: Signal[String]): Element =
-    div(cls := "derived-content__board", markedLine.fold(TurtleDrawingScenes.targetScene(graphic))(
-      TurtleDrawingScenes.highlightedLineScene(graphic, _)).toOption.map(TurtleJsxGraphRenderer.render(_, name, resetText)))
+  /** A turtle graphic's board with what `mark` makes stand out, a step of it with its legend. A graphic that cannot be
+    * drawn leaves it empty.
+    */
+  private def board(fullInfo: FullInfo, graphic: TurtleGraphic, mark: Option[DrawingMark], name: Signal[String]): Element = {
+    def drawn(scene: TurtleScene): Element = TurtleJsxGraphRenderer.render(scene, name, fullInfo.signals.textSignal(TurtleJsxGraphRenderer.ResetViewLabel))
+
+    (mark, graphic) match {
+      case (Some(DrawingMark.Step(step, template)), TurtleGraphic.TurtleGraphicProgram(commands)) =>
+        val scene = TurtleScene.step(commands, step, template)
+        div(cls := "turtle-step", drawn(scene), TurtleLegend(Val(TurtleLegend.steps(scene)), id => fullInfo.signals.textSignal(id), single = true))
+      // Only commands have steps ([[ContentView.problems]]).
+      case (Some(DrawingMark.Step(_, _)), _) => div(cls := "derived-content__board")
+      case (Some(DrawingMark.Line(index)), _) => div(cls := "derived-content__board", TurtleDrawingScenes.highlightedLineScene(graphic, index).toOption.map(drawn))
+      case (None, _) => div(cls := "derived-content__board", TurtleDrawingScenes.targetScene(graphic).toOption.map(drawn))
+    }
+  }
+
+  /** What `program`, resolved from `source`, does step by step. */
+  private def steps(sources: Sources, source: StepSource, program: ResolvedProgram, status: LatestResultStatus.Labels): Option[Element] = {
+    val fullInfo = sources.fullInfo
+    source match {
+      case StepSource.Drawing(_, frame) =>
+        def drawing(template: Option[TurtleGraphic], run: ProgramRunRequest): Element = {
+          // The analysis, which shows what else the page draws of the program, runs it.
+          val latest = sources.analyzer.latestOf(program.state, run, ProgramAnalyzer.restingDelay.toMillis.toInt)(_.drawingRun)
+          StepsView(fullInfo, latest, latest.map(result => StepSequence.Drawing(result.value.fold(Vector.empty)(_.turtleCommands.toVector), template)),
+            status, source.opensAtEnd).getDomElement()
+        }
+
+        Some(frame.flatMap(sources.graphic).fold(drawing(None, program.run))(target =>
+          known(target.graphic)(graphic => drawing(Some(graphic), ProgramRunRequest(target.entry)))))
+      case StepSource.NumberList(_, view) => view.startingList.map { list =>
+        val latest = sources.runs(program).latest(program.state, view.run)
+        val includesReads = Var(false)
+        val sequence = latest.combineWith(includesReads.signal).map((result, reads) => StepSequence.NumberList(list.toVector,
+          result.value.fold(Nil)(run => ListCommand.withSwaps(list, run.observations.listCommands)), reads))
+        StepsView(fullInfo, latest, sequence, status, source.opensAtEnd, Some(listOptions(fullInfo, includesReads, sequence, status))).getDomElement()
+      }
+      case StepSource.World(_, start) => sources.start(start).map { (world, run) =>
+        val latest = sources.runs(program).latest(program.state, run)
+        StepsView(fullInfo, latest, latest.map(result => StepSequence.World(world, result.value.fold(Vector.empty)(_.commands(BeModules.Robot)))),
+          status, source.opensAtEnd).getDomElement()
+      }
+    }
+  }
+
+  /** Whether the steps of a list include its reads, and how often the run swapped, set and read. */
+  private def listOptions(fullInfo: FullInfo, includesReads: Var[Boolean], steps: Signal[StepSequence.NumberList],
+      status: LatestResultStatus.Labels): Element =
+    div(cls := "step-panel__footer",
+      label(cls := "step-panel__toggle",
+        input(typ := "checkbox", checked <-- includesReads.signal, onChange.mapToChecked --> includesReads.writer),
+        span(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.SortSteps("ShowReads")))),
+      span(cls := "step-panel__stats", child.text <-- steps.combineWith(status.messages).map((shown, message) => message(shown.counts))))
 
   /** The console of `exercise`'s run, which Eva's program output tab shares: what Run executes is `answer` itself. */
   private def console(fullInfo: FullInfo, exercise: ProgrammingExercise, answer: Signal[ProgrammingState], analyzer: ProgramAnalyzer): Element = {

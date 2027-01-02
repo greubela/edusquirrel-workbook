@@ -99,6 +99,28 @@ object TurtleScene:
     TurtleScene(renderedLines(comparison.difference), renderedAngles(comparison.angles), texts = inkLabels(comparison.actual),
       template = template(comparison.expected))
 
+  /** The drawing of `commands` after the first `step` of them: the lines of command `step` stand out, later ones are faint,
+    * so that the view keeps its bounds, and the marker shows the turtle's position and heading; `template` lies beneath.
+    */
+  def step(commands: Seq[TurtleCommand[Double]], step: Int, template: Option[TurtleGraphic] = None): TurtleScene = {
+    def graphic(count: Int) = TurtleGraphic.TurtleGraphicProgram(commands.take(count))
+
+    val done = graphic(step)
+    val drawn = done.renderMovements
+    val before = if step == 0 then Nil else graphic(step - 1).renderMovements
+    val newFrom = if drawn.startsWith(before) then before.size else drawn.size
+    val all = TurtleGraphic.TurtleGraphicProgram(commands).renderMovements
+    val upcoming = if all.startsWith(drawn) then all.drop(drawn.size) else Nil
+    val lines = drawn.zipWithIndex.map { (movement, index) =>
+      RenderedLine(movement.start, movement.end, if index >= newFrom then LineResult.Current else LineResult.Neutral, movement.jump)
+    } ++ upcoming.map(movement => RenderedLine(movement.start, movement.end, LineResult.Upcoming, movement.jump))
+    val angles = done.renderAngles.map(angle =>
+      RenderedAngle(angle.vertex, angle.fromHeading, angle.degrees, angle.lineBefore, angle.lineAfter))
+    val (position, heading) = TurtleGraphic.pose(commands.take(step))
+    TurtleScene(lines, angles, Some(position), texts = done.renderLabels, heading = Some(heading),
+      template = template.fold(Nil)(TurtleScene.template))
+  }
+
   /** The layers of a drawing, from the bottom. Each object names its layer here, so one place decides how every view
     * stacks: the axes, above them the template, the angle sectors, the lines (see [[layer]]), the points
     * labelled near the pointer, the turtle's texts, its heading arrow and its position, and on top the degrees of the

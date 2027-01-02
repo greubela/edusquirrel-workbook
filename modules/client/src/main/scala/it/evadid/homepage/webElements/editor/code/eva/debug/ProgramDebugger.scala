@@ -11,12 +11,13 @@ import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.eva.EvaToolbarControls
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgrammingExecutionLabels, ProgrammingExecutionPanel, RequestedAnnotation}
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{StepNavigator, TurtleStepPanel}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.StepNavigator
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer
 import it.evadid.vm.execution.python.StepScopes
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramFile, ProgramLine, ProgramLog, ProgramRunRecord}
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene
 
 import java.time.Instant
 
@@ -213,6 +214,6 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
             table(cls := "program-debugger__scopes", aria.label <-- labels.variables, tbody(children <-- scopes.map(_.map(row))))),
           section(labels.output, ProgrammingExecutionPanel.console(output, labels.output, execution.latest.messages)),
           child.maybe <-- drawing.map(_.isDefined).distinct.map(Option.when(_)(section(labels.drawing,
-            TurtleJsxGraphRenderer.render(drawing.map(_.fold(TurtleStepPanel.scene(Nil, 0))((all, step) => TurtleStepPanel.scene(all, step))),
+            TurtleJsxGraphRenderer.render(drawing.map(_.fold(TurtleScene.step(Nil, 0))((all, step) => TurtleScene.step(all, step))),
               "Turtle", labels.text(TurtleJsxGraphRenderer.ResetViewLabel))))))))
 }

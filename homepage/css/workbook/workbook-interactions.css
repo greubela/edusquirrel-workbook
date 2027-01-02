@@ -1002,11 +1002,15 @@ textarea.workbook-interaction {
 .step-navigator__range { flex: 1 1 auto; min-width: 4rem; accent-color: var(--color-accent-strong); }
 .step-navigator__position { flex: none; color: var(--color-text-muted-light); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
 
-/* The frame of a step panel's picture; green once the run's last step is a correct result. */
+/* A turtle step: its board over its legend. */
+.turtle-step { display: grid; gap: var(--space-sm); min-width: 0; }
+
+/* The frame of a step's picture, except for a board, which has its own. */
 .step-panel__frame { margin: 0; padding: var(--space-sm); border: 1px solid var(--color-border-soft); border-radius: var(--radius-md); background: var(--color-surface-base); }
-.step-panel__frame--correct { border-color: var(--feedback-correct); background: var(--feedback-correct-surface); }
 
 .sort-steps {
+    margin: 0;
+    padding: 0;
     display: flex;
     align-items: flex-end;
     gap: var(--space-xs);
@@ -1020,7 +1024,6 @@ textarea.workbook-interaction {
 .sort-bar__index { text-align: center; color: var(--color-text-muted-light); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
 .sort-bar--changed .sort-bar__fill { background: var(--color-accent-strong); }
 .sort-bar--read .sort-bar__fill { background: var(--feedback-partial); }
-.step-panel__frame--correct .sort-bar__fill { background: var(--feedback-correct); }
 @media (prefers-reduced-motion: reduce) { .sort-bar__fill { transition: none; } }
 
 /* Derived content shown on its own (WorkbookContentView), under its name. */

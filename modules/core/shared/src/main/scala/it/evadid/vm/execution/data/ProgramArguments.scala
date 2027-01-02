@@ -1,6 +1,7 @@
 package it.evadid.vm.execution.data
 
 import scala.annotation.tailrec
+import scala.collection.immutable
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
@@ -17,6 +18,26 @@ enum ListCommand derives ReadWriter {
   case Swap(first: Int, second: Int)
   @key("Length")
   case Length(length: Int)
+
+  /** The positions it reads. */
+  def reads: immutable.Set[Int] = this match {
+    case Get(index, _) => immutable.Set(index)
+    case _ => immutable.Set.empty
+  }
+
+  /** The positions it changes. */
+  def changes: immutable.Set[Int] = this match {
+    case Set(index, _) => immutable.Set(index)
+    case Swap(first, second) => immutable.Set(first, second)
+    case _ => immutable.Set.empty
+  }
+
+  /** `list` after it. */
+  def appliedTo(list: Vector[Int]): Vector[Int] = this match {
+    case Set(index, value) => list.updated(index, value)
+    case Swap(first, second) => list.updated(first, list(second)).updated(second, list(first))
+    case _ => list
+  }
 }
 
 object ListCommand {

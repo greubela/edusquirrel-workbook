@@ -106,7 +106,7 @@ reused for an unchanged answer) and never runs anything itself: the recorded run
 reference. A `StepPlayer` moves through it; step k shows the code that ran (`ProgramAnalysis.python`, the line that
 runs next marked in CodeMirror; a program of several files shows a tab per file, the tab of the file whose line runs
 next marked and chosen at each step, while a tab or a picked call shows another file until the next step), the calls with their variables as a tree table ([design](../lookandfeel/debugger-variables.md)), the console so far
-(`ProgrammingExecutionPanel.console`) and the drawing so far (`TurtleStepPanel.scene`). Eva offers it where the page
+(`ProgrammingExecutionPanel.console`) and the drawing so far (`TurtleScene.step`). Eva offers it where the page
 supplies `EvaEditorEnvironment.steps` (exercises that run in Pyodide); a tab opts in with
 `CodeComponentEvaTab(…, runnable = true)`, so Java and Snap can follow with their own views.
 

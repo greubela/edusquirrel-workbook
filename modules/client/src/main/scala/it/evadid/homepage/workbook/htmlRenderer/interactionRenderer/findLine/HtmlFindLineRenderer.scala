@@ -2,7 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.findLine
 
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.vm.conversion.{LanguageProfile, ProgramView}
-import it.evadid.workbook.elements.{ContentView, DrawingSource, WorkbookContent}
+import it.evadid.workbook.elements.{ContentView, DrawingMark, DrawingSource, WorkbookContent}
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, SnapLanguage}
@@ -66,7 +66,7 @@ object HtmlFindLineRenderer extends AnswerView.Factory[FindLineInteractionFormat
   // The drawing is a view, shown once the program's run is known; choosing the statement in the program is the interaction.
   private def drawingCard(fullInfo: FullInfo, e: FindLineProgrammingExercise): ElementCard = {
     val heading = InteractionEditorLabel.FindLineEditor("Drawing")
-    val view = e.drawing(fullInfo.workbookContextInformation).map(graphic => ContentView.Drawing(DrawingSource.Fixed(graphic), Some(e.lineIndex)))
+    val view = e.drawing(fullInfo.workbookContextInformation).map(graphic => ContentView.Drawing(DrawingSource.Fixed(graphic), Some(DrawingMark.Line(e.lineIndex))))
     ElementCard.preview(fullInfo, WorkbookContent(heading), div(child.maybe <-- EventStream.fromFuture(view)
       .map(shown => Some(DerivedContentView(DerivedContentView.Sources(fullInfo), shown, fullInfo.signals.textSignal(heading)))).toSignal(None)))
   }

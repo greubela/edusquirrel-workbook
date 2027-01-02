@@ -26,17 +26,16 @@ solves it when it turns every start world into its target. Looks and texts: [rob
   (`WorldTarget.Fixed`) or what a sample solution leaves (`WorldTarget.SampleSolution`). Worlds compare as Robot Karol
   compares them (`RobotWorld.sameAs`): bricks, marks and cubes, not the robot. A task with several worlds has one
   grader per world (`ProgrammingExercise.recreateRobotWorld`).
-- **Previews.** `ContentView.World(source)` shows a start or target world (`WorldSource`), `ContentView.WorldSteps(program,
-  start)` how a program changes a start world, command by command, in one panel (`RobotStepPanel`). A task's line shows
+- **Previews.** `ContentView.World(source)` shows a start or target world (`WorldSource`), `ContentView.Steps` with a
+  `StepSource.World(program, start)` how a program changes a start world, command by command. A task's line shows
   the steps from the world of its own runs, opened at the world the answer leaves, test or not
-  (`ProgrammingExercise.startWorld`); each world's test shows them from the start, with the grader's verdict on the last
-  world (`RecreateWorldGrader.evaluate`). A shape task's line keeps the comparison with its target and has the steps at
+  (`ProgrammingExercise.startWorld`); each world's test shows them from the start, beside the test's own result. A shape task's line keeps the comparison with its target and has the steps at
   its test only: it asks for a picture, a robot task for the way there. A programming exercise derives its views from
   its graders (`previewsFromGraders`, `testViews`).
 - **Drawing.** Core computes the isometric scene (`RobotWorldScene`: polygons in drawing order, each a part and face);
-  the client draws it as SVG (`RobotWorldPicture`, `RobotStepPanel`) and colours it through CSS
-  (`workbook-interactions.css`, `.robot-world__*`, with the `--color-robot-*` tokens of `colors.css`). Step panels share
-  their frame (`.step-panel__frame`, green when correct).
+  the client draws it as SVG (`RobotWorldPicture`) and colours it through CSS
+  (`workbook-interactions.css`, `.robot-world__*`, with the `--color-robot-*` tokens of `colors.css`). Steps frame
+  it with `.step-panel__frame`.
 - **Download.** Outside the workbook the robot works like the turtle: the first command opens a window with the world,
   every command changes it, and a refused command ends the program with the workbook's message. The library's file
   `Robot` (in Python `robot`) repeats the rules of `RobotWorld` in a private class, beside one for the window, because a

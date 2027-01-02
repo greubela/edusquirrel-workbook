@@ -5,7 +5,7 @@ import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.vm.execution.{FunctionReference, ProgramValue}
 
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel}
-import it.evadid.workbook.elements.{ContentView, ProgramSource}
+import it.evadid.workbook.elements.{ContentView, ProgramSource, StepSource}
 import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python, SnapLanguage}
@@ -156,7 +156,7 @@ class ProgramDataTestGraderSpec extends FunSuite {
     assertEquals(exercise.dataView.map(_.call), Some[ProgramEntry.Call](ProgramEntry.Call(FunctionReference("sortiere"),
       Seq(ProgramValue.NumberList(SortListTests.defaultExample)))))
     assertEquals(exercise.dataView.flatMap(_.startingList), Some(SortListTests.defaultExample))
-    assertEquals(exercise.overviewPreviews.map(_.view), Seq(ContentView.DataSteps(ProgramSource.OwnAnswer, exercise.dataView.get)))
+    assertEquals(exercise.overviewPreviews.map(_.view), Seq(ContentView.Steps(StepSource.NumberList(ProgramSource.OwnAnswer, exercise.dataView.get))))
   }
 
   test("sort exercise tests pass for a correct solution in every allowed method and reject invalid configurations") {

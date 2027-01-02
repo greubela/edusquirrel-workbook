@@ -5,7 +5,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Sha
 
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
-import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource, WorkbookContent, WorldSource}
+import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource, StepSource, WorkbookContent, WorldSource}
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.display.ContentDisplay
@@ -37,7 +37,7 @@ class ContentReferencesSpec extends FunSuite {
 
   test("derived content refers to the answers and targets of programming exercises of its own workbook") {
     val loaded = workbook(display("comparison", ContentView.Comparison(ProgramSource.AnswerOf(ElementId("free")), DrawingSource.TargetOf(ElementId("shape"), "shape-grader"))),
-      display("steps", ContentView.Steps(ProgramSource.AnswerOf(ElementId("shape")), Some(DrawingSource.Fixed(square)))))
+      display("steps", ContentView.Steps(StepSource.Drawing(ProgramSource.AnswerOf(ElementId("shape")), Some(DrawingSource.Fixed(square))))))
     assertEquals(loaded.contentReferences.exercise(ElementId("free")), Some(free))
     assertEquals(loaded.contentReferences.target(ElementId("shape"), "shape-grader"), shape.shapeGraders.headOption)
     assertEquals(loaded.contentReferences.target(ElementId("free"), "free-grader"), None)
@@ -50,7 +50,7 @@ class ContentReferencesSpec extends FunSuite {
       display("own", ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))),
       display("compare-image", ContentView.Comparison(ProgramSource.AnswerOf(ElementId("free")), DrawingSource.Localized(LanguageMapContentId("test/image")))),
       display("console", ContentView.Console(ProgramSource.Fixed(ProgrammingStateSnapStructured.mini))),
-      display("world-steps", ContentView.WorldSteps(ProgramSource.AnswerOf(ElementId("free")), WorldSource.TargetOf(ElementId("free"), "free-world"))),
+      display("world-steps", ContentView.Steps(StepSource.World(ProgramSource.AnswerOf(ElementId("free")), WorldSource.TargetOf(ElementId("free"), "free-world")))),
       display("no-world", ContentView.World(WorldSource.RunStart(ElementId("free"))))))
     Seq("missing: no programming exercise elsewhere", "no-target: no programming exercise free with the target shape free-grader",
       "own: only a programming exercise's previews show its own answer", "compare-image: only a turtle graphic can be compared with",
@@ -65,12 +65,12 @@ class ContentReferencesSpec extends FunSuite {
     assertEquals(free.sidePreviews, Nil)
     val shapeViews = shape.shapeGraders.map(shape.testViews)
     assertEquals(shapeViews.flatMap(_.visualisations.map(_.view)), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, target)))
-    assertEquals(shapeViews.flatMap(_.outputs.map(_.view)), Seq(ContentView.Steps(ProgramSource.OwnAnswer, Some(target)),
+    assertEquals(shapeViews.flatMap(_.outputs.map(_.view)), Seq(ContentView.Steps(StepSource.Drawing(ProgramSource.OwnAnswer, Some(target))),
       ContentView.Console(ProgramSource.OwnAnswer)))
     assertEquals(free.overviewPreviews.map(_.view), Seq(ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))))
     val world = RobotWorld(1, 1, 1, RobotPosition(0, 0, Heading.East), Vector(Vector(0)), Vector(Vector(false)), Vector(Vector(false)))
     val robot = free.copy(elementId = ElementId("robot"), inputs = RecreateWorldGrader.inputs(world))
-    val steps = ContentView.WorldSteps(ProgramSource.OwnAnswer, WorldSource.RunStart(ElementId("robot")))
+    val steps = ContentView.Steps(StepSource.World(ProgramSource.OwnAnswer, WorldSource.RunStart(ElementId("robot"))))
     assertEquals(robot.overviewPreviews.map(_.view), Seq(steps))
     assertEquals(workbook(robot).contentReferences.problems, Nil)
     val shownAnswer = ProgramSource.Fixed(ProgrammingStateSnapStructured.mini)

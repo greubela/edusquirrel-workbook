@@ -56,7 +56,7 @@
 /* The template: a broad band beneath the drawing. */
 .turtle-gradig-panel .turtle-line--template { stroke: var(--turtle-template); stroke-width: calc(var(--space-xs) * 3.5); }
 .turtle-gradig-panel .turtle-line--neutral { stroke: var(--turtle-own); }
-.turtle-step-panel .turtle-gradig-panel .turtle-line--neutral { stroke: var(--turtle-drawn); }
+.turtle-step .turtle-gradig-panel .turtle-line--neutral { stroke: var(--turtle-drawn); }
 .turtle-gradig-panel .turtle-line--correct { stroke: var(--turtle-correct); }
 .turtle-gradig-panel .turtle-line--unexpected { stroke: var(--turtle-unexpected); }
 /* A stroke repeating a target line already drawn: its own colour, apart from strokes matching no target line. */

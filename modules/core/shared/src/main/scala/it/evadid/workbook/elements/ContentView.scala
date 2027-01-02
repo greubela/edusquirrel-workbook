@@ -4,6 +4,8 @@ import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.interactions.clustering.NearestNeighbours
 import it.evadid.workbook.interactions.programming.ExerciseDataView
+import it.evadid.vm.execution.data.ListCommand
+import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -60,14 +62,54 @@ enum DrawingSource derives ReadWriter {
   }
 }
 
-/** Where the robot world of a [[ContentView]] comes from: the start or target world of the recreate-world grader `testId`
+/** What stands out in a turtle graphic a [[ContentView.Drawing]] shows. */
+enum DrawingMark derives ReadWriter {
+  /** One of its lines, such as the line a find-line task asks for. */
+  @key("Line") case Line(index: Int)
+  /** What the last of the first `step` commands of a program's graphic drew, with the turtle where it then stands, later
+    * lines faint and `template` beneath.
+    */
+  @key("Step") case Step(step: Int, template: Option[TurtleGraphic] = None)
+}
+
+/** Where the robot world of a [[ContentView]] comes from: a world written into the workbook, the start or target world of the recreate-world grader `testId`
   * of the programming exercise `elementId` of the same workbook, or the world that exercise's own runs start in
   * ([[it.evadid.workbook.interactions.programming.ProgrammingExercise.startWorld]]).
   */
 enum WorldSource derives ReadWriter {
+  @key("Fixed") case Fixed(world: RobotWorld)
   @key("StartOf") case StartOf(elementId: ElementId, testId: String)
   @key("TargetOf") case TargetOf(elementId: ElementId, testId: String)
   @key("RunStart") case RunStart(elementId: ElementId)
+}
+
+/** Where the steps of [[ContentView.Steps]] come from: what a run of `program` does, one command per step. The run's
+  * steps are a [[StepSequence]].
+  */
+enum StepSource derives ReadWriter {
+  /** How it draws, over `frame` as the template. */
+  @key("Drawing") case Drawing(program: ProgramSource, frame: Option[DrawingSource] = None)
+  /** How it changes the number list of `view`'s call. */
+  @key("NumberList") case NumberList(program: ProgramSource, view: ExerciseDataView)
+  /** How it changes the robot world `start`. */
+  @key("World") case World(program: ProgramSource, start: WorldSource)
+
+  def program: ProgramSource
+
+  /** Whether the steps open at the last one, as a program's drawing is shown: those of an exercise's own run of a robot
+    * program. The others open at the start.
+    */
+  def opensAtEnd: Boolean = this match {
+    case World(_, WorldSource.RunStart(_)) => true
+    case _ => false
+  }
+
+  /** This source, with `answer` in place of the own answer ([[ProgramSource.answeredBy]]). */
+  def answeredBy(answer: ProgramSource): StepSource = this match {
+    case Drawing(program, frame) => Drawing(program.answeredBy(answer), frame.map(_.answeredBy(answer)))
+    case NumberList(program, view) => NumberList(program.answeredBy(answer), view)
+    case World(program, start) => World(program.answeredBy(answer), start)
+  }
 }
 
 /** How [[WorkbookContent.DerivedContent]] shows its sources. A view only reads: it never changes an answer, so it can
@@ -77,24 +119,20 @@ enum WorldSource derives ReadWriter {
 enum ContentView derives ReadWriter {
   /** The program in the selected programming language. */
   @key("Program") case Program(source: ProgramSource)
-  /** The drawing; `markedLine` highlights one line of a turtle graphic, such as the line a find-line task asks for. */
-  @key("Drawing") case Drawing(source: DrawingSource, markedLine: Option[Int] = None)
+  /** The drawing; `mark` says what stands out in a turtle graphic. */
+  @key("Drawing") case Drawing(source: DrawingSource, mark: Option[DrawingMark] = None)
   /** What `actual` draws against `target`, judged as the target's grader judges (else stroke by stroke). */
   @key("Comparison") case Comparison(actual: ProgramSource, target: DrawingSource)
-  /** How `program` draws, one command per step, over `frame` as its template. */
-  @key("Steps") case Steps(program: ProgramSource, frame: Option[DrawingSource] = None)
+  /** What a program does, step by step; each step is content of its own ([[StepSequence]]). */
+  @key("Steps") case Steps(source: StepSource)
   /** The console of `program`'s run, with Run and Stop; its program is an exercise's answer, whose runs it shows. */
   @key("Console") case Console(program: ProgramSource)
   /** The list or sudoku `program` leaves behind after `view`'s call. */
   @key("Data") case Data(program: ProgramSource, view: ExerciseDataView)
-  /** How `program` changes the number list of `view`'s call, one list operation per step. */
-  @key("DataSteps") case DataSteps(program: ProgramSource, view: ExerciseDataView)
+  /** A number list as bars, with the positions `operation`, which led to it, read or changed. */
+  @key("NumberBars") case NumberBars(list: Seq[Int], operation: Option[ListCommand] = None)
   /** A robot world. */
   @key("World") case World(source: WorldSource)
-  /** How `program` changes the world `start`, one robot command per step: a grader's start world from the start to
-    * the grader's verdict on the world left, the exercise's own opened at the world left.
-    */
-  @key("WorldSteps") case WorldSteps(program: ProgramSource, start: WorldSource)
   /** How k-nearest neighbours assigns the new point of `example` for this `k`. */
   @key("Neighbours") case Neighbours(example: NearestNeighbours, k: Int)
 
@@ -103,33 +141,31 @@ enum ContentView derives ReadWriter {
     case Program(source) => Seq(source)
     case Drawing(source, _) => ContentView.programsOf(source)
     case Comparison(actual, target) => actual +: ContentView.programsOf(target)
-    case Steps(program, frame) => program +: frame.toSeq.flatMap(ContentView.programsOf)
+    case Steps(StepSource.Drawing(program, frame)) => program +: frame.toSeq.flatMap(ContentView.programsOf)
+    case Steps(source) => Seq(source.program)
     case Console(program) => Seq(program)
     case Data(program, _) => Seq(program)
-    case DataSteps(program, _) => Seq(program)
-    case World(_) | Neighbours(_, _) => Nil
-    case WorldSteps(program, _) => Seq(program)
+    case World(_) | NumberBars(_, _) | Neighbours(_, _) => Nil
   }
 
   /** The programs whose drawing the view shows. */
   def drawnPrograms: Seq[ProgramSource] = this match {
     case Drawing(source, _) => ContentView.programsOf(source)
     case Comparison(actual, target) => actual +: ContentView.programsOf(target)
-    case Steps(program, _) => Seq(program)
-    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) | Neighbours(_, _) => Nil
+    case Steps(StepSource.Drawing(program, _)) => Seq(program)
+    case Program(_) | Steps(_) | Console(_) | Data(_, _) | NumberBars(_, _) | World(_) | Neighbours(_, _) => Nil
   }
 
   /** This view of `answer` where it shows the own answer, e.g. of an answer of the history ([[ProgramSource.answeredBy]]). */
   def answeredBy(answer: ProgramSource): ContentView = this match {
     case Program(source) => Program(source.answeredBy(answer))
-    case Drawing(source, markedLine) => Drawing(source.answeredBy(answer), markedLine)
+    case Drawing(source, mark) => Drawing(source.answeredBy(answer), mark)
     case Comparison(actual, target) => Comparison(actual.answeredBy(answer), target.answeredBy(answer))
-    case Steps(program, frame) => Steps(program.answeredBy(answer), frame.map(_.answeredBy(answer)))
+    case Steps(source) => Steps(source.answeredBy(answer))
     case Console(program) => Console(program.answeredBy(answer))
     case Data(program, view) => Data(program.answeredBy(answer), view)
-    case DataSteps(program, view) => DataSteps(program.answeredBy(answer), view)
+    case NumberBars(list, operation) => NumberBars(list, operation)
     case World(source) => World(source)
-    case WorldSteps(program, start) => WorldSteps(program.answeredBy(answer), start)
     case Neighbours(example, k) => Neighbours(example, k)
   }
 
@@ -137,28 +173,31 @@ enum ContentView derives ReadWriter {
   def drawings: Seq[DrawingSource] = this match {
     case Drawing(source, _) => Seq(source)
     case Comparison(_, target) => Seq(target)
-    case Steps(_, frame) => frame.toSeq
-    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) | Neighbours(_, _) => Nil
+    case Steps(StepSource.Drawing(_, frame)) => frame.toSeq
+    case Program(_) | Steps(_) | Console(_) | Data(_, _) | NumberBars(_, _) | World(_) | Neighbours(_, _) => Nil
   }
 
   /** The robot worlds the view shows. */
   def worlds: Seq[WorldSource] = this match {
     case World(source) => Seq(source)
-    case WorldSteps(_, start) => Seq(start)
+    case Steps(StepSource.World(_, start)) => Seq(start)
     case _ => Nil
   }
 
-  /** Why the view cannot show its sources as they are given, whatever they refer to: comparisons, marked lines and step
-    * frames need a turtle graphic known without running a program, a console runs an exercise's answer, and robot steps
+  /** Why the view cannot show its sources as they are given, whatever they refer to: comparisons, marks and step
+    * frames need a turtle graphic known without running a program, a step of one its commands, a console runs an exercise's answer, and robot steps
     * start from a start world.
     */
   def problems: Seq[String] = this match {
-    case Drawing(source, Some(_)) if !source.isGraphic => Seq("only a turtle graphic can mark a line")
+    case Drawing(source, Some(_)) if !source.isGraphic => Seq("only a turtle graphic can have a mark")
+    case Drawing(DrawingSource.Fixed(graphic), Some(DrawingMark.Step(_, _))) if !graphic.isInstanceOf[TurtleGraphic.TurtleGraphicProgram] =>
+      Seq("only a turtle graphic given as commands has steps")
+    case Drawing(DrawingSource.TargetOf(_, _), Some(DrawingMark.Step(_, _))) => Seq("only a turtle graphic given as commands has steps")
     case Comparison(_, target) if !target.isGraphic => Seq("only a turtle graphic can be compared with")
-    case Steps(_, Some(frame)) if !frame.isGraphic => Seq("only a turtle graphic can frame steps")
+    case Steps(StepSource.Drawing(_, Some(frame))) if !frame.isGraphic => Seq("only a turtle graphic can frame steps")
     case Console(ProgramSource.Fixed(_) | ProgramSource.Localized(_)) => Seq("a console runs an exercise's answer")
-    case DataSteps(_, ExerciseDataView.Sudoku(_, _)) => Seq("only a number list is shown step by step")
-    case WorldSteps(_, WorldSource.TargetOf(_, _)) => Seq("robot steps start from a start world")
+    case Steps(StepSource.NumberList(_, ExerciseDataView.Sudoku(_, _))) => Seq("only a number list is shown step by step")
+    case Steps(StepSource.World(_, WorldSource.TargetOf(_, _))) => Seq("robot steps start from a start world")
     case _ => Nil
   }
 }

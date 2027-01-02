@@ -39,6 +39,7 @@ final case class ContentReferences(elements: Seq[WorkbookElement]) {
       case DrawingSource.TargetOf(id, testId) if target(id, testId).isEmpty => Seq(s"no programming exercise $id with the target shape $testId")
       case _ => Nil
     } ++ derived.view.worlds.flatMap {
+      case WorldSource.Fixed(_) => None
       case WorldSource.StartOf(id, testId) => missingWorld(id, testId)
       case WorldSource.TargetOf(id, testId) => missingWorld(id, testId)
       case WorldSource.RunStart(id) => Option.when(exercise(id).flatMap(_.startWorld).isEmpty)(s"no programming exercise $id whose runs start in a robot world")

@@ -10,7 +10,7 @@ import it.evadid.homepage.webElements.editor.code.component.UmlStructureSelector
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionPanel
 import it.evadid.homepage.webElements.editor.code.eva.{EditorAppearance, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.TurtleStepPanel
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer
 import it.evadid.vm.execution.python.StepVariable
 import it.evadid.vm.execution.turtle.TurtleCommand
@@ -157,7 +157,7 @@ final class LiveBench(answer: Signal[ProgrammingStateTextBased], session: LiveSe
           child.maybe <-- progress.map(_.broken.filter(_.line.isEmpty)).distinct.map(_.map(stopped(labels.unavailable, _))),
           ProgrammingExecutionPanel.console(output, labels.output, messages)),
         child.maybe <-- drawing.map(_.nonEmpty).distinct.map(Option.when(_)(section("live-mode__drawing", labels.drawing,
-          TurtleJsxGraphRenderer.render(drawing.map(all => TurtleStepPanel.scene(all, all.size)), "Turtle",
+          TurtleJsxGraphRenderer.render(drawing.map(all => TurtleScene.step(all, all.size)), "Turtle",
             labels.text(TurtleJsxGraphRenderer.ResetViewLabel)))))),
       menu.element, dialog.element)
 }
