@@ -120,12 +120,14 @@ object ProgramRunAnnotator {
       _.annotation(ProgramRunFormat, AnnotationRequest.Run(run), force = true)
     }
 
-  /** `run` of `state` on the interpreter; the startup run with default limits is the analysis's, recorded for `run`. */
+  /** `run` of `state` on the interpreter; the startup run with default limits, reading any inputs, is the analysis's,
+    * recorded for `run`.
+    */
   private def static(state: ProgrammingState, run: ProgramRunRequest, programs: ProgramForms)(using ExecutionContext): FeedbackRun[ProgramRunRecord] =
     // The interpreter measures no time and is never stopped by request, so these do not change its run.
     if run.copy(engine = ProgramEngine.Static, recordCalls = false, observe = false, stop = ProgramStop.Manual,
-      limits = run.limits.copy(maxSeconds = ExecutionLimits().maxSeconds)) == ProgramRunRequest().resolved(state) then
-      FeedbackRun(programs.analysis(state).map(_.run match {
+      limits = run.limits.copy(maxSeconds = ExecutionLimits().maxSeconds)) == ProgramRunRequest(inputs = run.inputs).resolved(state) then
+      FeedbackRun(programs.analysis(state, ProgramRunRequest(inputs = run.inputs)).map(_.run match {
         case console: ProgramRunRecord.Console => console.copy(request = run)
         case other => other
       }), () => ())

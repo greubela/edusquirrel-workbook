@@ -7,7 +7,7 @@ class Robot {
 
     /** One field ahead to the north, east, south and west. */
     private static final int[][] STEPS = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
-    private static World world = World.of(START);
+    private static World world;
 
     public static void move() { call("move"); }
     public static void turnLeft() { call("turnLeft"); }
@@ -40,6 +40,10 @@ class Robot {
     public static boolean istWesten() { return isWest(); }
 
     private static World call(String command) {
+        if (world == null) {
+            world = World.of(START);
+            Window.show(world, true);
+        }
         World before = world;
         world = before.after(command);
         Window.show(world, world != before);
@@ -171,7 +175,7 @@ class Robot {
 
     /** A window with a picture of the robot's world. It repeats the workbook's picture (RobotWorldScene), as a downloaded program runs without it. */
     private static class Window {
-        /** How long the window shows the world after a command that changes it, in milliseconds. */
+        /** How long the window shows the start world and each change, in milliseconds. */
         private static final int PAUSE = 300;
         private static javax.swing.JFrame window;
         private static volatile World shown;
