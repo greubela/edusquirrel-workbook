@@ -59,14 +59,7 @@ private[conversion] object PythonOwnModules {
 
     /** The names in the parts of it that are kept as text ([[PythonKeptText]]), which it does not define. */
     val mentioned: Set[String] = PythonBindings.withHidden(code, own ++ libraries).flatMap((node, hidden) =>
-      PythonKeptText.in(text, node).flatMap(PythonTokens.words).map(_.name).filterNot(hidden)).toSet
-
-    /** The names in its type hints, which are classes'. */
-    val hinted: Set[String] = code.flatMap(_.subtree).collect {
-      case parameter: PythonParameter[?] => parameter.typeHint
-      case assignment: PythonAssignment[?] => assignment.typeHint
-      case function: PythonFunctionDef[?] => function.returnType
-    }.flatten.flatMap(hint => """\w+""".r.findAllIn(hint.spelling)).toSet -- own -- libraries
+      PythonKeptText.names(text, node).filterNot(hidden)).toSet
 
     /** Whether it uses a name that the imports of its source gave it ([[PythonLibraryModule.all]] with a `*`) and its own
       * no longer do, or imports everything of a module where that is not possible, in a function.
@@ -100,14 +93,14 @@ private[conversion] object PythonOwnModules {
     val files = written.map(module => File(module.id.importedAs, module.text))
     val from: Map[String, Vector[File]] = files.flatMap(file => file.own.toVector.map(_ -> file)).groupMap(_._1)(_._2)
 
-    // A name a module imports and sets itself was the import's first; what a `*` gives counts where it is used before.
+    // A name a module imports and sets itself was the import's first; what a `*` gives counts where it may be used before.
     val sources = source.map(module => PythonProgramParser.parseModule(module.id, module.text).statements)
-    val reset = sources.exists { statements =>
+    val reset = source.zip(sources).exists { (module, statements) =>
       val (imports, code) = statements.partition(statement => statement.isInstanceOf[PythonImport[?]] || statement.isInstanceOf[PythonImportFrom[?]])
       val set = PythonBindings.inScope(code) ++ PythonBindings.globalAnywhere(code)
       imports.exists {
         case statement: PythonImportFrom[Parsed] if statement.importAll =>
-          PythonLibraryModule.of(statement.module).exists(module => PythonBindings.usedFirst(code).intersect(set).exists(module.all))
+          PythonLibraryModule.of(statement.module).exists(library => PythonBindings.usedFirst(module.text, code).intersect(set).exists(library.all))
         case statement => PythonBindings.imported(statement).exists(set)
       }
     }
@@ -118,7 +111,7 @@ private[conversion] object PythonOwnModules {
     def connections(file: File): Option[(Map[String, Set[String]], Seq[(Int, String)], Set[String])] = {
       val named = file.qualified.collect { case (owner, member) if from.get(member).exists(_.exists(_.stem.contains(owner.name))) => owner }.toSet
       val used = file.free.filter((name, _) => from.contains(name.name))
-      val names = used.map(_._1.name).toSet ++ (file.hinted ++ file.mentioned).filter(from.contains)
+      val names = used.map(_._1.name).toSet ++ file.mentioned.filter(from.contains)
       val single = names.forall(name => from(name).size == 1 && from(name).head.stem.nonEmpty)
       lazy val (classes, members) = names.partition(name => from(name).head.classes(name))
       // A function or variable needs its module before it, which a part kept as text does not get.
