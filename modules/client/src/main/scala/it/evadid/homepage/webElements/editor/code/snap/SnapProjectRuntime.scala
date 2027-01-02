@@ -11,7 +11,7 @@ import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 import scala.util.control.NonFatal
 
-/** Native project loading and serialization shared by live sessions and previews. */
+/** Native project loading and serialization of live sessions. */
 private[snap] object SnapProjectRuntime:
   /** Project XML without regenerated images. */
   def canonicalXml(xml: String): String = SnapGeneratedImages.remove(xml)
@@ -47,18 +47,6 @@ private[snap] object SnapProjectRuntime:
       definitionsOf(dynamicIde.selectDynamic("currentSprite"), "customBlocks")
   }
 
-  /** Runs `body` and puts Snap's global scene settings back afterwards. Snap keeps the open scene's settings on shared
-    * prototypes (`Scene.captureGlobalSettings`), among them the code headers holding an answer's meta information, so
-    * a project opened elsewhere on the page (a preview) would otherwise end up in an open editor's next export.
-    */
-  def keepingGlobalSceneSettings[A](body: => A): A =
-    val scene = js.Dynamic.global.selectDynamic("Scene").selectDynamic("prototype")
-    val costume = js.Dynamic.global.selectDynamic("Costume").selectDynamic("prototype")
-    val saved = js.Dynamic.literal(stage = js.Dynamic.literal(dimensions = costume.selectDynamic("maxDimensions")))
-    scene.selectDynamic("captureGlobalSettings").applyDynamic("call")(saved)
-    try body
-    finally scene.selectDynamic("applyGlobalSettings").applyDynamic("call")(saved)
-
   def spriteMorphPrototype: js.Dynamic =
     js.Dynamic.global
       .selectDynamic("SpriteMorph")
@@ -75,10 +63,6 @@ private[snap] object SnapProjectRuntime:
     * `populateCustomBlocks` runs before `initBlocks` on the next rawOpen, so
     * definition bodies load as Undefined! unless we restore the dictionary first.
     */
-  /** Our additions to Snap's primitive table, installed before a new IDE builds it (its `IDE_Morph.init` rebuilds the
-    * table, so a fresh IDE needs no [[restorePrimitiveBlockDictionary]] before it opens a project).
-    */
-
   /** A new IDE opened in `world`, with the options every embedded editor shares (no user settings, autofill, cloud,
     * exit warning or zooming with shift; the page title stays) plus `options`, which may add or override some. */
   def openEditorIn(world: WorldMorph, options: js.Object = js.Dynamic.literal()): IDEMorph =
@@ -98,7 +82,10 @@ private[snap] object SnapProjectRuntime:
     ide.openIn(world)
     ide
 
-  def installPrimitiveTableAdditions(): Unit =
+  /** Our additions to Snap's primitive table, installed before a new IDE builds it (its `IDE_Morph.init` rebuilds the
+    * table, so a fresh IDE needs no [[restorePrimitiveBlockDictionary]] before it opens a project).
+    */
+  private def installPrimitiveTableAdditions(): Unit =
     SnapHyperZipDefinition.install()
     SnapExtraPrimitives.install()
     SnapHeadingConvention.install()

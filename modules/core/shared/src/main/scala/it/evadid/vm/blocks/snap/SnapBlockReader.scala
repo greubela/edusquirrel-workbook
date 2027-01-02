@@ -27,7 +27,7 @@ private[snap] final class SnapBlockReader(document: Document, language: HumanLan
     val own = document.root.descendants.collect { case category: Category =>
       for (name <- category.name; color <- category.element.attribute("color").flatMap(it.evadid.core.datastructures.color.RGBColor.parse)) yield name -> shade(color)
     }.flatten
-    val added = SnapBlockCatalog.ExtraCategories.map((category, color) => category.xml -> shade(color))
+    val added = SnapAddedBlocks.categories.map((category, color) => category.xml -> shade(color))
     (SnapBlockData.colors ++ added ++ own).map((name, color) => name -> SnapCategory(name, color))
   }
 
@@ -227,7 +227,7 @@ private[snap] object SnapBlockReader {
   private val Stops = Set("doForever", "doReport", "removeClone", "doSwitchToScene")
   /** The symbols that name the type of a slot in a definition. */
   private val KindSymbols = Set("$turtleOutline", "$gearBig", "$pipette")
-  private val Injected: Map[String, SnapBlockCatalog.ExtraBlockSpec] = SnapBlockCatalog.InjectedBlocks.toMap
+  private val Injected: Map[String, SnapBlockCatalog.ExtraBlockSpec] = SnapAddedBlocks.all.toMap
 
   private def shade(color: it.evadid.core.datastructures.color.RGBColor): SnapShade = SnapShade(color.red, color.green, color.blue)
 

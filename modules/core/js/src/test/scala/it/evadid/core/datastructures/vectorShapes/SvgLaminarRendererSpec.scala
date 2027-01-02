@@ -24,25 +24,21 @@ class SvgLaminarRendererSpec extends FunSuite {
   private val window = js.Dynamic.newInstance(jsdom.JSDOM)("<html><body><div id='root'></div></body></html>").window
   private val names = List("window", "document", "Element", "Node")
   private val previous = names.map(name => name -> globals.selectDynamic(name))
-  private var missingHeight = false
-  private val context = js.Dynamic.literal(
-    font = "",
-    measureText = ((text: String) =>
-      if missingHeight then js.Dynamic.literal(width = text.length * 10.0)
-      else js.Dynamic.literal(width = text.length * 10.0, actualBoundingBoxAscent = 10.0, actualBoundingBoxDescent = 0.0)
-      ): js.Function1[String, js.Dynamic]
-  )
+  private var withoutGlyphs = false
 
   override def beforeAll(): Unit = {
     globals.updateDynamic("window")(window)
     globals.updateDynamic("document")(window.document)
     globals.updateDynamic("Element")(window.Element)
     globals.updateDynamic("Node")(window.Node)
-    window.HTMLCanvasElement.prototype.updateDynamic("getContext")(((_: String) => context): js.Function1[String, js.Dynamic])
+    FlowchartTestPlatform.measureWith(text =>
+      if withoutGlyphs then js.Dynamic.literal(width = text.length * 10.0, actualBoundingBoxAscent = 0.0, actualBoundingBoxDescent = 0.0)
+      else js.Dynamic.literal(width = text.length * 10.0, actualBoundingBoxAscent = 10.0, actualBoundingBoxDescent = 0.0))
   }
 
   override def afterAll(): Unit = {
     previous.foreach { (name, value) => globals.updateDynamic(name)(value) }
+    FlowchartTestPlatform.cleanup()
     window.close()
   }
 
@@ -148,8 +144,8 @@ class SvgLaminarRendererSpec extends FunSuite {
     } finally mounted.unmount()
   }
 
-  test("empty text and missing canvas height metrics stay finite") {
-    missingHeight = true
+  test("texts without glyphs are as high as their font") {
+    withoutGlyphs = true
     try {
       val empty = AppShapeTextElement("", config(stroke = 0)).renderWithMinimumDimension(rendering)
       val text = AppShapeTextElement("abc", config(stroke = 0)).renderWithMinimumDimension(rendering)
@@ -159,7 +155,7 @@ class SvgLaminarRendererSpec extends FunSuite {
         val element = SvgLaminarRenderer.renderSvgImage(BasicLogger(), shape).ref
         assert(!element.outerHTML.contains("NaN") && !element.outerHTML.contains("Infinity"))
       }
-    } finally missingHeight = false
+    } finally withoutGlyphs = false
   }
 
   test("outline-only shapes render without fill while filled shapes use their fill color") {
@@ -173,12 +169,12 @@ class SvgLaminarRendererSpec extends FunSuite {
   }
 
   test("zero-size fonts render text at zero size instead of an invalid scale") {
-    missingHeight = true
+    withoutGlyphs = true
     try {
       val shape = AppShapeTextElement("abc", config(stroke = 0, fontToUse = AppFont("Arial", 0)))
         .renderWithMinimumDimension(rendering)
       val text = SvgLaminarRenderer.renderSvgImage(BasicLogger(), shape).ref.querySelector("text")
       assertEquals(text.getAttribute("font-size"), "0px")
-    } finally missingHeight = false
+    } finally withoutGlyphs = false
   }
 }

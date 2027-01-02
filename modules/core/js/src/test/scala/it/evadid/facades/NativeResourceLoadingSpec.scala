@@ -1,5 +1,6 @@
 package it.evadid.facades
 
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.facades.BrowserScripts.*
 import it.evadid.core.util.browser.{FetchFromRemote, JsDomSuite}
 import it.evadid.core.util.browser.NativeResource
@@ -108,22 +109,19 @@ class NativeResourceLoadingSpec extends JsDomSuite {
       .map(_ => assertEquals(imports.length, 2))
   }
 
-  test("a runtime whose module misses its deadline fails its preload but is loaded and installed once the module arrives") {
+  test("a runtime whose module misses its deadline fails its preload but is installed once the module arrives") {
     val arrival = scala.concurrent.Promise[js.Any]()
     val fetch = remote(_ => arrival.future)
     val installed = js.Array[js.Any]()
     val runtime = NativeRuntime(Seq(NativeResource.Module("http://localhost/late.js", deadlineMillis = 1)),
       () => installed.nonEmpty, results => installed.push(results.head), () => fetch)
     val namespace = js.Dynamic.literal(name = "late")
-    val waiting = runtime.loaded()
     runtime.preload().failed.flatMap { error =>
       assert(error.getMessage.contains("timed out"))
       assert(!runtime.available())
-      assert(!waiting.isCompleted, "loaded() has no deadline")
       arrival.success(namespace)
-      waiting
+      pollUntil(runtime.available(), "the late module is installed")
     }.map { _ =>
-      assert(runtime.available(), "the late module is installed")
       assert(installed.head eq namespace)
     }
   }

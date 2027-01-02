@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.code
 
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.datastructures.language.LanguageConfig
+import it.evadid.core.datastructures.vectorShapes.FlowchartTestPlatform
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
@@ -60,9 +61,11 @@ trait EditorDomSuite extends FunSuite {
   override def beforeAll(): Unit = {
     previous.set(names.map(name => name -> js.Dynamic.global.Object.getOwnPropertyDescriptor(globals, name)))
     names.foreach(name => globals.updateDynamic(name)(if name == "window" then window else window.selectDynamic(name)))
+    FlowchartTestPlatform.setup()
   }
 
   override def afterAll(): Unit = {
+    FlowchartTestPlatform.cleanup()
     previous.now().foreach { (name, descriptor) =>
       if js.isUndefined(descriptor) then js.special.delete(globals, name)
       else js.Dynamic.global.Object.defineProperty(globals, name, descriptor)

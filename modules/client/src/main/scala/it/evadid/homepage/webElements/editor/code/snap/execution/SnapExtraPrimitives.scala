@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.snap.execution
 
+import it.evadid.vm.blocks.snap.SnapAddedBlocks
 import it.evadid.core.util.io.JsonText
 import it.evadid.facades.{Snap, SnapJs, SnapPrototypePatch}
 
@@ -10,8 +11,8 @@ import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 
 /** What the bundled Snap lacks: the blocks of [[SnapBlockCatalog.ExtraPrimitives]] (turtle circle, home and backward,
-  * the robot's blocks), TurtleStitch's category and stitch blocks ([[SnapBlockCatalog.ExtraCategories]],
-  * [[SnapBlockCatalog.StitchBlocks]]), and `point in direction` facing right by default ([[SnapHeadingConvention]]).
+  * the robot's blocks), TurtleStitch's category and stitch blocks ([[SnapAddedBlocks.categories]],
+  * [[SnapAddedBlocks.stitches]]), and `point in direction` facing right by default ([[SnapHeadingConvention]]).
   *
   * Snap rebuilds its primitive table with `SpriteMorph.prototype.initBlocks()` whenever a loaded project
   * has a `<primitives>` element, as every saved project does. The primitives therefore follow every
@@ -46,7 +47,7 @@ object SnapExtraPrimitives {
   private def addCategories(prototype: js.Dynamic): Unit = {
     val categories = prototype.selectDynamic("categories").asInstanceOf[js.UndefOr[js.Array[String]]]
     val colors = prototype.selectDynamic("blockColor")
-    SnapBlockCatalog.ExtraCategories.foreach { (category, color) =>
+    SnapAddedBlocks.categories.foreach { (category, color) =>
       categories.filterNot(_.contains(category.xml)).foreach(_.push(category.xml))
       if SnapJs.isAbsent(colors.selectDynamic(category.xml)) then
         colors.updateDynamic(category.xml)(new Snap.SnapColor(color.red, color.green, color.blue))
@@ -62,7 +63,7 @@ object SnapExtraPrimitives {
   private def inject(prototype: js.Dynamic): Unit = {
     val blocks = prototype.selectDynamic("blocks")
     SnapHeadingConvention.faceRight(blocks)
-    SnapBlockCatalog.InjectedBlocks.foreach { (selector, spec) =>
+    SnapAddedBlocks.all.foreach { (selector, spec) =>
       val info = js.Dynamic.literal(`type` = spec.blockType, category = spec.category, spec = spec.spec,
         only = js.Dynamic.global.SpriteMorph)
       if spec.defaults.nonEmpty then

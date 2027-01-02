@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.snap.execution
 
-import it.evadid.vm.state.snap.SnapBlockCatalog
+import it.evadid.vm.blocks.snap.SnapAddedBlocks
 import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 import munit.FunSuite
 import scala.scalajs.js
@@ -30,7 +30,7 @@ class SnapExtraPrimitivesSpec extends FunSuite {
   test("installing adds every extra primitive with its spec, category and defaults") {
     val prototype = installSnap()
     SnapExtraPrimitives.install()
-    assertEquals(selectors(prototype), Set("forward") ++ SnapBlockCatalog.InjectedBlocks.map(_._1))
+    assertEquals(selectors(prototype), Set("forward") ++ SnapAddedBlocks.all.map(_._1))
     val backward = prototype.blocks.backward
     assertEquals((backward.`type`.asInstanceOf[String], backward.category.asInstanceOf[String], backward.spec.asInstanceOf[String]),
       ("command", "motion", "move back %n steps"))
@@ -39,14 +39,14 @@ class SnapExtraPrimitivesSpec extends FunSuite {
     assert(js.isUndefined(prototype.blocks.home.defaults), "a primitive without inputs has no defaults")
     assertEquals(prototype.blocks.tatamiStitch.category.asInstanceOf[String], "embroidery")
     assertEquals(prototype.categories.asInstanceOf[js.Array[String]].toList, List("motion", "other", "embroidery"))
-    assertEquals(prototype.blockColor.embroidery.g.asInstanceOf[Int], SnapBlockCatalog.ExtraCategories(BlockCategory.Embroidery).green)
+    assertEquals(prototype.blockColor.embroidery.g.asInstanceOf[Int], SnapAddedBlocks.categories(BlockCategory.Embroidery).green)
   }
 
   test("a later rebuild of the primitive table, as during a project load, keeps the extra primitives") {
     val prototype = installSnap()
     SnapExtraPrimitives.install()
     assertEquals(prototype.applyDynamic("initBlocks")().asInstanceOf[String], "rebuilt", "the original rebuild still runs and returns")
-    assertEquals(selectors(prototype), Set("forward") ++ SnapBlockCatalog.InjectedBlocks.map(_._1))
+    assertEquals(selectors(prototype), Set("forward") ++ SnapAddedBlocks.all.map(_._1))
   }
 
   test("installing again neither wraps the rebuild twice nor replaces native category colours") {

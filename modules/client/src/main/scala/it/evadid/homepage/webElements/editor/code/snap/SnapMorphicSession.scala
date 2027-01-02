@@ -14,21 +14,10 @@ import SnapProjectRuntime.*
 import scala.util.control.{NonFatal}
 import scala.concurrent.Future
 
-/** A retained Snap/Morphic session for the interactive editor and exact previews. */
+/** A retained Snap/Morphic session for the interactive editor. */
 final class SnapMorphicSession() extends SnapCodeEditorImpl:
   private val resources = Var(SnapSessionResources())
   private val palette = new SnapPaletteInstaller(resources)
-
-  override def previewImage(xml: String, config: SnapCodeEditorConfig): Option[SnapBlockImage] =
-    Option.unless(resources.now().cyclesRunning)(SnapPreviewRenderer.image(xml, config, humanLanguage.now()))
-
-  /** `xml`'s blocks with the places of its numbered blocks ([[SnapPreviewRenderer.numberedImage]]); none while the
-    * session's own world runs.
-    */
-  def numberedImage(xml: String, config: SnapCodeEditorConfig, numberIn: String => Option[Int],
-      withoutNumber: String => String): Option[SnapBlockImage] =
-    Option.unless(resources.now().cyclesRunning)(
-      SnapPreviewRenderer.numberedImage(xml, config, humanLanguage.now(), numberIn, withoutNumber))
 
   override def removeAllLibraries(includeDefaultLibraries: Boolean): Unit = palette.removeAllLibraries(includeDefaultLibraries)
 
@@ -36,8 +25,6 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
 
 
   override def ready(language: AppLanguage.HumanLanguage): Future[Unit] = Snap.preloadLanguage(language)
-
-  override protected def loaded(language: AppLanguage.HumanLanguage): Future[Unit] = Snap.loadedLanguage(language)
 
   private val humanLanguage = Var[AppLanguage.HumanLanguage](AppLanguage.English)
   private val renderedLanguage = Var[AppLanguage.HumanLanguage](AppLanguage.English)
@@ -85,7 +72,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
       palette.retagCustomBlockCategories(ide)
       layoutEditor(world, ide, canvas)
 
-    SnapDefinitionTiles.show(ide, editable = true)
+    SnapDefinitionTiles.show(ide)
     resources.update(_.copy(editorWorld = Some(world), editor = Some(ide)))
     val bound = SnapProjectBinding(project, native)
     bound.opened(answer)
@@ -124,7 +111,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
           case _ =>
             ide.fixLayout()
             ide.fullChanged()
-        SnapDefinitionTiles.show(ide, editable = true)
+        SnapDefinitionTiles.show(ide)
         refreshLanguage()
         true
       case _ => false
@@ -223,7 +210,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
               palette.reinstallConfiguredLibraries(ide)
               palette.retagCustomBlockCategories(ide)
               for world <- resources.now().editorWorld; canvas <- resources.now().mountedCanvas do layoutEditor(world, ide, canvas)
-              SnapDefinitionTiles.show(ide, editable = true)
+              SnapDefinitionTiles.show(ide)
               renderedLanguage.set(language)
               binding.now().foreach(_.reserialized())
             finally languageRefresh.set(None)

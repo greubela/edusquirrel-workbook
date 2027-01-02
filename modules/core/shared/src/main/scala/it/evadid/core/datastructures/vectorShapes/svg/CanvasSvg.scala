@@ -72,21 +72,16 @@ final case class CanvasSvg private(private val path: Option[SvgPathBuilder[Doubl
   def fill(look: Look, evenOdd: Boolean): CanvasSvg =
     painted(look, pathElement(s"""fill="${look.paint.attribute}"${if evenOdd then """ fill-rule="evenodd"""" else ""}"""))
 
-  def stroke(look: Look, line: Line): CanvasSvg = {
-    val dashes = if line.dashes.isEmpty then "" else s""" stroke-dasharray="${line.dashes.map(rounded).mkString(" ")}""""
+  def stroke(look: Look, line: Line): CanvasSvg =
     painted(look, pathElement(s"""fill="none" stroke="${look.paint.attribute}" stroke-width="${rounded(line.width)}" """ +
-      s"""stroke-linecap="${line.cap}" stroke-linejoin="${line.join}"$dashes"""))
-  }
+      s"""stroke-linecap="${line.cap}" stroke-linejoin="${line.join}""""))
 
   def fillRect(x: Double, y: Double, width: Double, height: Double, look: Look): CanvasSvg =
     beginPath.rect(x, y, width, height).fill(look, evenOdd = false).copy(path = path)
 
-  def strokeRect(x: Double, y: Double, width: Double, height: Double, look: Look, line: Line): CanvasSvg =
-    beginPath.rect(x, y, width, height).stroke(look, line).copy(path = path)
-
   /** `text` in the CSS `font` with its baseline at `y`. */
-  def fillText(text: String, x: Double, y: Double, font: String, anchor: TextAnchor, look: Look): CanvasSvg =
-    painted(look, Some(s"""<text x="${rounded(x)}" y="${rounded(y)}" style="font:${Markup.escape(font)};white-space:pre" text-anchor="${anchor.name}" """ +
+  def fillText(text: String, x: Double, y: Double, font: String, look: Look): CanvasSvg =
+    painted(look, Some(s"""<text x="${rounded(x)}" y="${rounded(y)}" style="font:${Markup.escape(font)};white-space:pre" """ +
       s"""fill="${look.paint.attribute}"%s>${Markup.escape(text)}</text>"""))
 
   /** Limits what follows to the path, within the limits before it. */
@@ -104,18 +99,12 @@ final case class CanvasSvg private(private val path: Option[SvgPathBuilder[Doubl
     case Nil => this
   }
 
-  /** This drawing with a new gradient, and the gradient's number. */
-  def withGradient(shape: GradientShape): (CanvasSvg, Int) = (copy(gradients = gradients :+ Gradient(shape, Vector.empty)), gradients.size)
-
   /** This drawing with the gradient through the color `stops`, and the gradient's number; equal gradients share one. */
   def withGradient(shape: GradientShape, stops: Vector[(Double, String)]): (CanvasSvg, Int) = {
     val gradient = Gradient(shape, stops)
     val known = gradients.indexOf(gradient)
     if known >= 0 then (this, known) else (copy(gradients = gradients :+ gradient), gradients.size)
   }
-
-  def withColorStop(gradient: Int, offset: Double, color: String): CanvasSvg =
-    if gradients.isDefinedAt(gradient) then copy(gradients = gradients.updated(gradient, gradients(gradient).withStop(offset, color))) else this
 
   /** The drawing as an SVG document showing the area from the origin to `width`, `height`. */
   def document(width: Double, height: Double): String = {
@@ -182,13 +171,7 @@ object CanvasSvg {
   final case class Look(paint: Paint, transform: Transform = Transform(), alpha: Double = 1, shadow: Option[Shadow] = None)
 
   /** How a line is stroked; cap and join by their names, which SVG shares with the canvas. */
-  final case class Line(width: Double, cap: String, join: String, dashes: Seq[Double] = Nil)
-
-  enum TextAnchor(private[CanvasSvg] val name: String) {
-    case Start extends TextAnchor("start")
-    case Middle extends TextAnchor("middle")
-    case End extends TextAnchor("end")
-  }
+  final case class Line(width: Double, cap: String, join: String)
 
   enum GradientShape {
     case Linear(fromX: Double, fromY: Double, toX: Double, toY: Double)
@@ -203,8 +186,6 @@ object CanvasSvg {
   }
 
   private final case class Gradient(shape: GradientShape, stops: Vector[(Double, String)]) {
-    def withStop(offset: Double, color: String): Gradient = copy(stops = stops :+ (offset -> color))
-
     def element(id: String): String = {
       val colors = stops.map((offset, color) => s"""<stop offset="$offset" stop-color="${Markup.escape(color)}"/>""").mkString
       shape match {

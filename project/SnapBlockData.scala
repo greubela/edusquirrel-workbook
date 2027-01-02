@@ -32,7 +32,8 @@ object SnapBlockData {
       name -> fields(body, indent = 8)
     }
     // The blocks that the editor adds to Snap are labeled in core.
-    val added = Literal.r.findAllIn(IO.read(root / "modules" / "core" / "shared" / "src" / "main" / "scala" / "it" / "evadid" / "vm" / "state" / "snap" / "SnapBlockCatalog.scala")).map(text)
+    val added = Seq("blocks", "state").map(root / "modules" / "core" / "shared" / "src" / "main" / "scala" / "it" / "evadid" / "vm" / _ / "snap").zip(
+      Seq("SnapAddedBlocks.scala", "SnapBlockCatalog.scala")).flatMap { case (folder, name) => Literal.r.findAllIn(IO.read(folder / name)).map(text) }
     val shown = (blocks.map(_._4) ++ added ++ slots.flatMap(_._2.flatMap(_._2.map(_.stripPrefix(Constant))))).map(abstracted).toSet ++ DrawnTexts
     val locales = IO.listFiles(snap / "locale").toList.flatMap(file => "lang-([a-z]+)\\.js".r.findFirstMatchIn(file.getName).map(_.group(1) -> file)).sortBy(_._1)
       .map { case (code, file) => code -> translations(IO.read(file)).filter { case (key, label) => shown(key) && label.nonEmpty } }

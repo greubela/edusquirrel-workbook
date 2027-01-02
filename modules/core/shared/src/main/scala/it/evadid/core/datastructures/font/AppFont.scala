@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.geometry.Dimension
 
 /** A platform-independent description of a font used by the application.
   *
-  * @param generic the CSS family (`sans-serif`) to take where the font is not installed
+  * @param fallbacks the CSS families to take in turn where the font is not installed, such as `sans-serif`
   */
 final case class AppFont(
     name: String,

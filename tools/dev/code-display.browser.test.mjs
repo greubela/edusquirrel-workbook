@@ -35,9 +35,7 @@ after(async () => {
   await browser?.close();
 });
 
-test("switching a preview further down to blocks, and focusing Morphic's keyboard, keep the page in place", async () => {
-  // Safari and Firefox autofocus Morphic's keyboard textarea when a clicked button keeps no focus; Morphic parked it
-  // where the first block preview was drawn.
+test("switching a preview further down to blocks keeps the page in place", async () => {
   // Settled: no code view still shows its plain-text fallback, and the views' places and the page's height stay the same
   // across an idle period. Previews far from the viewport draw in idle time, which a busy machine reaches late; a place
   // taken before they are drawn moves once they are, as the browser's scroll anchoring keeps the visible part in place.
@@ -78,8 +76,6 @@ test("switching a preview further down to blocks, and focusing Morphic's keyboar
   await later().locator('.be-program-snap-renderer__image').waitFor();
   await settled();
   assert.equal(await page.evaluate(() => window.scrollY), scrolled, 'switching to blocks keeps the page in place');
-  await page.evaluate(() => { document.activeElement?.blur(); document.getElementById('morphic_keyboard').focus(); });
-  assert.equal(await page.evaluate(() => window.scrollY), scrolled, "focusing Morphic's keyboard keeps the page in place");
   assert.deepEqual(errors, []);
 });
 

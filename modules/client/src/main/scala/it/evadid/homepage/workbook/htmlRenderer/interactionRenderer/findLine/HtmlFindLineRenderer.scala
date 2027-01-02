@@ -11,7 +11,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.codemirror.StatementPicking
 import it.evadid.homepage.webElements.editor.code.eva.CodeView
-import it.evadid.homepage.webElements.editor.code.snap.{BlockPicking, SnapCodeEditorConfig}
+import it.evadid.homepage.webElements.editor.code.snap.BlockPicking
 import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{DerivedContentView, WorkbookContentPreview}
@@ -21,7 +21,6 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.InteractionFormat.FindLineInteractionFormat
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.interactions.programming.findLine.{ChosenStatement, FindLineAnswer, FindLineProgrammingExercise, WrittenStatements}
-import it.evadid.vm.state.snap.SnapBlockMarks
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -101,8 +100,8 @@ object HtmlFindLineRenderer extends AnswerView.Factory[FindLineInteractionFormat
       chosenIn(language), choosing(language)))
 
     /** The program, built anew for each place that shows it: the line and the fullscreen editor do so at the same time. */
-    def code(): Element = CodeView(shown, fullInfo.signals.currentLanguage, fullInfo.signals.flowchartShown, SnapCodeEditorConfig(),
-      picking, Some(BlockPicking(SnapBlockMarks.numberIn, SnapBlockMarks.withoutMark, chosenIn(SnapLanguage), choosing(SnapLanguage))))
+    def code(): Element = CodeView(shown, fullInfo.signals.currentLanguage, fullInfo.signals.flowchartShown,
+      picking, Some(BlockPicking(chosenIn(SnapLanguage), choosing(SnapLanguage))))
 
     /** `program` with the choice in words below it. */
     def content(program: Element): HtmlElement = div(cls := "find-line-program", program,

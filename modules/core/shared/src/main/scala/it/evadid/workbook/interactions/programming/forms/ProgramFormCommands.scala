@@ -1,12 +1,13 @@
 package it.evadid.workbook.interactions.programming.forms
 
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
 import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.distribution.clients.{ExecutionClient, ExecutionClientPool}
 import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.vm.analysis.{FlowchartGutter, ProgramAnalysis}
+import it.evadid.vm.blocks.snap.{SnapBlockDrawing, SnapBlockImage}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.execution.ProgramEntry
 import it.evadid.vm.execution.turtle.TurtleGraphic
@@ -25,6 +26,9 @@ object ProgramFormCommands {
     */
   final case class ShownCodeRequest(state: ProgrammingState, language: ProgrammingLanguage, whole: Boolean = false) derives ReadWriter
 
+  /** A Snap project ([[ShownCode.Blocks]]) whose blocks to draw, labeled in `language`. */
+  final case class BlockImageRequest(projectXml: String, language: HumanLanguage) derives ReadWriter
+
   /** A program whose drawing to show. */
   final case class DrawingRequest(state: ProgrammingState) derives ReadWriter
 
@@ -33,6 +37,9 @@ object ProgramFormCommands {
 
   lazy val shownCode = ExecutionCommandFactory[ShownCodeRequest, ShownCode]("worker.shownCode")
 
+  /** The image of a project's blocks ([[SnapBlockDrawing.image]]). */
+  lazy val blockImage = ExecutionCommandFactory[BlockImageRequest, SnapBlockImage]("worker.blockImage")
+
   /** The scene of what a program draws in its static run, or why there is none. */
   lazy val drawing = ExecutionCommandFactory[DrawingRequest, Either[MessageText, TurtleScene]]("worker.drawing")
 
@@ -40,7 +47,7 @@ object ProgramFormCommands {
   lazy val drawingComparison =
     ExecutionCommandFactory[DrawingComparisonRequest, Either[MessageText, TurtleDrawingScenes.Assessment]]("worker.drawingComparison")
 
-  lazy val all: Seq[ExecutionCommandFactory[?, ?]] = Seq(shownCode, drawing, drawingComparison)
+  lazy val all: Seq[ExecutionCommandFactory[?, ?]] = Seq(shownCode, blockImage, drawing, drawingComparison)
 
   /** Runs every job of [[ProgramForms]] where it is asked: inside the worker, and on the page where there is none. The
     * forms of one program share its analysis, whose interpretation is the slow part.
@@ -60,6 +67,8 @@ object ProgramFormCommands {
         Future(ProgrammingStateConverter.conversionAnalysis(request.state, request.targets, request.normalize))),
       shownCode.toLocalExecutionClient((request, _) => Future(
         if request.whole then ShownCode.project(request.state, request.language) else ShownCode.entry(request.state, request.language))),
+      blockImage.toLocalExecutionClient((request, _) => Future(ProgrammingStateConverter.snapDocument(request.projectXml)
+        .fold(failure => throw failure.unparsable(), SnapBlockDrawing.image(_, request.language)))),
       drawing.toLocalExecutionClient((request, _) => analysis(request.state).map(
         _.drawing.flatMap(commands => TurtleDrawingScenes.drawingScene(commands).left.map(_.text)))),
       drawingComparison.toLocalExecutionClient((request, _) =>

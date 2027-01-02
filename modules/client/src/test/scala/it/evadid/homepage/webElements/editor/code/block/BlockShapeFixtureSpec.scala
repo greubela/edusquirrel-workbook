@@ -25,10 +25,6 @@ import it.evadid.core.util.io.Base64Text
 class BlockShapeFixtureSpec extends EditorDomSuite {
   override def beforeAll(): Unit = {
     super.beforeAll()
-    // Deterministic text metrics: jsdom has no canvas implementation.
-    val context = js.Dynamic.literal(font = "", measureText = ((text: String) => js.Dynamic.literal(
-      width = text.length * 7.0, actualBoundingBoxAscent = 10.0, actualBoundingBoxDescent = 2.0)): js.Function1[String, js.Dynamic])
-    js.Dynamic.global.window.HTMLCanvasElement.prototype.getContext = ((_: js.Any) => context): js.Function1[js.Any, js.Dynamic]
     // The page's colours: the legacy drawings' colours are those of colors.css.
     val colors = dom.document.createElement("style")
     colors.textContent = js.Dynamic.global.selectDynamic("require")("fs").readFileSync("homepage/css/generic/colors.css", "utf8")

@@ -9,7 +9,6 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource, WorkbookContent}
 import it.evadid.core.util.text.MarkdownToHtml
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.code.eva.CodeView
-import it.evadid.homepage.webElements.editor.code.snap.SnapCodeEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 
 /** The one rendering of [[WorkbookContent]] for the current languages, wherever a block of content is shown (content
@@ -55,7 +54,7 @@ object WorkbookContentView {
         case Kind.Code => framed(CodeView(current.map {
           case code: LanguageMapContent.Code => Some(ShownCode.authored(code))
           case _ => None
-        }, fullInfo.signals.currentLanguage, fullInfo.signals.flowchartShown, SnapCodeEditorConfig()))
+        }, fullInfo.signals.currentLanguage, fullInfo.signals.flowchartShown))
         // Until the kind switch replaces this element, other content is read as an image source.
         case Kind.Image => framed(HtmlImageElement(fullInfo, current.map(LanguageMapContent.Image.of)).getDomElement())
         case Kind.Text if inline => span(child <-- current.map(inlineText))

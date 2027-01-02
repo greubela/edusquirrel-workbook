@@ -18,11 +18,10 @@ import SnapProjectRuntime.customBlockDefinitions
   * area itself is the tiles' state: whether a tile is folded is the kind of morph it is, and the storage divider's
   * place is where the storage area was last put.
   *
-  * In the live editor (`editable`) tiles fold and unfold by their toggles, `main` and the first [[OpenWhenShown]]
+  * Tiles fold and unfold by their toggles, `main` and the first [[OpenWhenShown]]
   * tiles open when a project is shown and a function added later opens at once. Snap's block editor dialog no longer
   * opens for a shown function: a new block reveals its tile instead. Neither tiles nor `main` can be
-  * dragged; loose scripts move freely within the storage area. Previews show every tile open, without toggles, and
-  * every script in one column: `main`, the functions, then the loose scripts.
+  * dragged; loose scripts move freely within the storage area.
   */
 private[snap] object SnapDefinitionTiles:
   /** Tiles open when a project is shown in the live editor; later ones are folded. */
@@ -62,16 +61,13 @@ private[snap] object SnapDefinitionTiles:
         }): js.ThisFunction0[js.Dynamic, Unit])
 
   /** Shows the functions of the project `ide` just opened as tiles and arranges the scripting area from its top left.
-    * Answers the open tiles' hats in definition order.
     */
-  def show(ide: IDEMorph, editable: Boolean): Vector[js.Dynamic] =
+  def show(ide: IDEMorph): Unit =
     val scripts = scriptsOf(ide)
     children(scripts).filter(morph => isTile(morph) || isToggle(morph) || isDivider(morph)).foreach(_.destroy())
-    shownDefinitions(ide).zipWithIndex.foreach((definition, index) => addTile(scripts, definition, open = !editable || index < OpenWhenShown, editable))
-    if editable then
-      ide.asInstanceOf[js.Dynamic].updateDynamic(RevealKey)(((definition: js.Dynamic) => reveal(ide, definition)): js.Function1[js.Dynamic, Boolean])
-    arrange(ide, fromTop = true, preview = !editable)
-    tiles(scripts).filterNot(isFolded)
+    shownDefinitions(ide).zipWithIndex.foreach((definition, index) => addTile(scripts, definition, open = index < OpenWhenShown))
+    ide.asInstanceOf[js.Dynamic].updateDynamic(RevealKey)(((definition: js.Dynamic) => reveal(ide, definition)): js.Function1[js.Dynamic, Boolean])
+    arrange(ide, fromTop = true)
 
   /** Writes edited tiles into their definitions, gives added definitions open tiles, removes the tiles of deleted ones
     * and arranges the scripting area again; while something is being dragged, it only writes the edits.
@@ -84,7 +80,7 @@ private[snap] object SnapDefinitionTiles:
         val definitions = shownDefinitions(ide)
         tiles(scripts).filterNot(tile => definitions.exists(_ eq definitionOf(tile))).foreach(removeTile(scripts, _))
         definitions.filterNot(definition => tiles(scripts).exists(tile => definitionOf(tile) eq definition))
-          .foreach(addTile(scripts, _, open = true, editable = true))
+          .foreach(addTile(scripts, _, open = true))
         arrange(ide, fromTop = false)
 
   private def isShowingTiles(ide: IDEMorph): Boolean = !SnapJs.isAbsent(ide.asInstanceOf[js.Dynamic].selectDynamic(RevealKey))
@@ -105,10 +101,10 @@ private[snap] object SnapDefinitionTiles:
   private def shownDefinitions(ide: IDEMorph): Vector[js.Dynamic] =
     customBlockDefinitions(ide).toVector.filterNot(definition => truthy(definition.selectDynamic("isHelper")))
 
-  private def addTile(scripts: js.Dynamic, definition: js.Dynamic, open: Boolean, editable: Boolean): js.Dynamic =
+  private def addTile(scripts: js.Dynamic, definition: js.Dynamic, open: Boolean): js.Dynamic =
     val tile = if open then openTile(definition) else foldedTile(definition)
     scripts.applyDynamic("add")(tile)
-    if editable then scripts.applyDynamic("add")(toggleOf(definition, open))
+    scripts.applyDynamic("add")(toggleOf(definition, open))
     tile
 
   private def removeTile(scripts: js.Dynamic, tile: js.Dynamic): Unit =
@@ -165,7 +161,7 @@ private[snap] object SnapDefinitionTiles:
     val definition = definitionOf(tile)
     if !isFolded(tile) then commit(ide, tile)
     removeTile(scripts, tile)
-    val shown = addTile(scripts, definition, open = isFolded(tile), editable = true)
+    val shown = addTile(scripts, definition, open = isFolded(tile))
     arrange(ide, fromTop = false)
     shown
 
@@ -205,7 +201,7 @@ private[snap] object SnapDefinitionTiles:
 
   /** Puts `main` and the tiles into the table and the loose scripts into the storage area below it. `fromTop`
     * (a newly shown project) also scrolls the scripting area to its top left and starts the storage area afresh. */
-  private def arrange(ide: IDEMorph, fromTop: Boolean, preview: Boolean = false): Unit =
+  private def arrange(ide: IDEMorph, fromTop: Boolean): Unit =
     val scripts = scriptsOf(ide)
     if fromTop then SnapJs.present(scripts.selectDynamic("parent")).foreach(frame => scripts.applyDynamic("setPosition")(frame.applyDynamic("topLeft")()))
     val origin = scripts.applyDynamic("topLeft")()
@@ -217,8 +213,7 @@ private[snap] object SnapDefinitionTiles:
     val definitions = shownDefinitions(ide)
     val cells = mains ++ tiles(scripts).sortBy(tile => definitions.indexWhere(_ eq definitionOf(tile)))
     val inset = (cell: js.Dynamic) => if toggles.exists(_.selectDynamic(ToggleKey) eq definitionOf(cell)) && isTile(cell) then ToggleWidth else 0.0
-    val columns = if preview then SnapDefinitionTable.PreviewColumns else SnapDefinitionTable.Columns
-    val table = SnapDefinitionTable.arranged(cells.map(cell => sizeOf(cell, inset(cell))), columns)
+    val table = SnapDefinitionTable.arranged(cells.map(cell => sizeOf(cell, inset(cell))))
     cells.zip(table.cells).foreach { (cell, place) =>
       moveTo(cell, origin, place.x + inset(cell), place.y)
       // A toggle stands left of its tile's prototype.
@@ -231,11 +226,7 @@ private[snap] object SnapDefinitionTiles:
     mains.foreach(pinned)
     val divider = all.find(isDivider)
     val previousTop = divider.filterNot(_ => fromTop).map(line => relative(line, origin).y + SnapDefinitionTable.StorageGap / 2)
-    // Nothing moves in a preview: its loose scripts follow the table under each other, top to bottom as they lay.
-    val placed = if preview then
-      val ordered = loose.sortBy(script => (relative(script, origin).y, relative(script, origin).x))
-      ordered.zip(SnapDefinitionTable.stacked(ordered.map(sizeOf(_, 0)), table.storageTop))
-    else loose.zip(SnapDefinitionTable.stored(loose.map(relative(_, origin)), previousTop, table.storageTop))
+    val placed = loose.zip(SnapDefinitionTable.stored(loose.map(relative(_, origin)), previousTop, table.storageTop))
     placed.foreach((script, place) => moveTo(script, origin, place.x, place.y))
     if isShowingTiles(ide) then
       val line = divider.getOrElse(newDivider(scripts))

@@ -31,12 +31,6 @@ final class NativeRuntime(resources: Seq[NativeResource], val available: () => B
       loading
     }
 
-  /** Ready once the resources have run, however long that takes: [[preload]] without its deadlines. Fails only when a
-    * resource fails to load.
-    */
-  def loaded(): Future[Unit] =
-    if available() then Future.unit else whenRun().map(results => if !available() then install(results))
-
   /** All resources run in order, without deadline; fails with the first failed run. */
   private def whenRun(): Future[Seq[js.Any]] =
     // Hinted as getAsResources does, so a later hint never fetches a resource a second time.

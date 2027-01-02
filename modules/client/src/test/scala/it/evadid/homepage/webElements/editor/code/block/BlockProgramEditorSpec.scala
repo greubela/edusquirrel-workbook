@@ -25,13 +25,6 @@ import it.evadid.workbook.session.user.FractionalCodeEditorConfig
 import it.evadid.homepage.webElements.InteractionEditorTexts
 
 class BlockProgramEditorSpec extends EditorDomSuite {
-  override def beforeAll(): Unit = {
-    super.beforeAll()
-    val context = js.Dynamic.literal(font = "", measureText = ((text: String) => js.Dynamic.literal(
-      width = text.length * 7.0, actualBoundingBoxAscent = 10.0, actualBoundingBoxDescent = 2.0)): js.Function1[String, js.Dynamic])
-    js.Dynamic.global.window.HTMLCanvasElement.prototype.getContext = ((_: js.Any) => context): js.Function1[js.Any, js.Dynamic]
-  }
-
   private val labels = BlockEditorLabels.fromContent(id => Val(id.entryKey))
   private val main = BeNodePath.root / BodySequence(0)
   private val program = pythonProgram("forward(100)\nfor _ in range(4):\n    right(90)\n")

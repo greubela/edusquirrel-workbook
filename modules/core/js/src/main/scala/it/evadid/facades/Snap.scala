@@ -188,9 +188,6 @@ object Snap {
     */
   def preloadLanguage(language: HumanLanguage): Future[Unit] = languageRuntime(language).preload()
 
-  /** [[preloadLanguage]] without deadline: for what waits passively, such as a preview. */
-  def loadedLanguage(language: HumanLanguage): Future[Unit] = languageRuntime(language).loaded()
-
   private def languageRuntime(language: HumanLanguage): NativeRuntime = {
     val code = language.localeCode
     if code == "en" then runtime

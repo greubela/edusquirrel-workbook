@@ -2,7 +2,7 @@ package it.evadid.vm.blocks.snap
 
 import it.evadid.core.datastructures.font.AppFont
 import it.evadid.core.datastructures.vectorShapes.svg.CanvasSvg
-import it.evadid.core.datastructures.vectorShapes.svg.CanvasSvg.{GradientShape, Line, Look, Paint, Shadow, TextAnchor, Transform}
+import it.evadid.core.datastructures.vectorShapes.svg.CanvasSvg.{GradientShape, Line, Look, Paint, Shadow, Transform}
 
 /** Draws on `svg` with coordinates from `x`, `y`, as Snap draws each part of a block from its own top left corner. */
 private[snap] final case class SnapPen(svg: CanvasSvg, x: Double = 0, y: Double = 0, alpha: Double = 1) {
@@ -31,7 +31,7 @@ private[snap] final case class SnapPen(svg: CanvasSvg, x: Double = 0, y: Double 
 
   /** `text` with its lowest line at `bottom`. */
   def text(text: String, left: Double, bottom: Double, font: AppFont, color: SnapShade, shadow: Option[Shadow] = None): SnapPen =
-    copy(svg = svg.fillText(text, left, bottom - font.descent, font.toCssString, TextAnchor.Start, look(Paint.Color(color.css), shadow)))
+    copy(svg = svg.fillText(text, left, bottom - font.descent, font.toCssString, look(Paint.Color(color.css), shadow)))
 
   private def look(paint: Paint, shadow: Option[Shadow]): Look = Look(paint, Transform(e = x, f = y), alpha, shadow)
 }

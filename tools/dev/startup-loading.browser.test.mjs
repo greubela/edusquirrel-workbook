@@ -87,14 +87,15 @@ describe('startup loading', {concurrency:true}, () => {
       assert(!requests.some(url=>url.includes('/homepage/deployment/')),'configuration uses one known location');
     });
 
-    test('while the Snap! runtime is pending, a block preview and the block editor mount without errors',async()=>{
+    test('while the Snap! runtime is pending, a preview draws its blocks and the block editor mounts without errors',async()=>{
       releaseLanguages();
       await chooseHumanLanguage(page, 'English');
       await page.getByRole('button',{name:'Start Using Locally',exact:true}).click();
       await chooseSection(page, sections => sections.first());
-      // Previews follow the shared programming language; Snap! shows them as blocks once the runtime has loaded.
+      // Previews follow the shared programming language; their blocks need no Snap! runtime.
       await chooseProgrammingLanguage(page, 'Snap!');
       await preview().waitFor();
+      await page.waitForFunction(showsBlocks,await preview().elementHandle());
       await open().click();
       await page.locator('dialog[open]').getByRole('tab',{name:'Snap!',exact:true}).click();
       await page.locator('dialog[open] .be-program-snap-renderer__canvas').waitFor();
@@ -102,10 +103,9 @@ describe('startup loading', {concurrency:true}, () => {
       assert.deepEqual(errors,[],'a pending runtime must not throw from preview or editor mounts');
     });
 
-    test('once the runtime has loaded, the preview draws its blocks and the closed editor stays closed',async()=>{
+    test('once the runtime has loaded, the closed editor stays closed',async()=>{
       releaseLibraries();releaseConfig();
       await page.waitForFunction(()=>typeof window.SnapSerializer?.prototype.__eduOriginal_appName_loadProjectModel === 'function' && !!window.EduSquirrelCodeMirror && !!window.JXG && !!window.Algebrite);
-      await page.waitForFunction(showsBlocks,await preview().elementHandle());
       assert.equal(await page.locator('dialog[open]').count(),0,'late readiness cannot resurrect an unmounted editor');
     });
 

@@ -18,6 +18,7 @@ import it.evadid.workbook.session.share.{WorkbookShare, WorkbookShareCommands}
 import it.evadid.workbook.interactions.gpt.LLMCommands
 import it.evadid.workbook.interactions.sql.SqlEditorCommands
 import it.evadid.workbook.interactions.qr.QrCommands
+import it.evadid.vm.blocks.snap.{SnapBlockImage, SnapBlockRegion}
 import it.evadid.vm.worker.WorkerCommands
 
 import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
@@ -153,6 +154,8 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       ProgrammingStateConverter.conversionAnalysis(pythonProgram, Seq(AppLanguage.Java, AppLanguage.Python))),
     Sample(ProgramFormCommands.shownCode, ProgramFormCommands.ShownCodeRequest(pythonProgram, AppLanguage.Python, whole = true),
       ShownCode.project(pythonProgram, AppLanguage.Python)),
+    Sample(ProgramFormCommands.blockImage, ProgramFormCommands.BlockImageRequest("<project/>", AppLanguage.German),
+      SnapBlockImage("<svg/>", 20, 10, Vector(SnapBlockRegion(1, left = 0, top = 0.5, width = 1, height = 0.5)))),
     Sample(ProgramFormCommands.drawing, ProgramFormCommands.DrawingRequest(pythonProgram), TurtleDrawingScenes.drawingScene(drawn).left.map(_.text)),
     Sample(ProgramFormCommands.drawingComparison, ProgramFormCommands.DrawingComparisonRequest(TurtleGraphic(drawn),
       TurtleGraphic(drawn), ShapeComparison()), TurtleDrawingScenes.assess(TurtleGraphic(drawn), TurtleGraphic(drawn), ShapeComparison()).left.map(_.text)),

@@ -23,6 +23,11 @@ const switchWhileOpen = flag => flag.evaluate(element => element.click());
 const editorShows = (spec, value) => page.waitForFunction(([spec, value]) => snapLanguageEditor?.currentSprite?.scripts.allChildren()
   .some(m => m.selector === 'forward' && m.blockSpec === spec && (value === null || Number(m.inputs()[0].evaluate()) === value)),
   [spec, value]);
+// Whether a preview's image, an SVG in its address, shows `words`.
+const previewSays = words => [...document.querySelectorAll('.be-program-snap-renderer__image')].some(image => {
+  const texts = [...new DOMParser().parseFromString(atob(image.src.split('base64,')[1]), 'image/svg+xml').querySelectorAll('text')].map(text => text.textContent);
+  return words.every(word => texts.includes(word));
+});
 async function editForward(value, commit = true) {
   const point = await page.evaluate(() => {
     const slot = snapLanguageEditor.currentSprite.scripts.allChildren().find(m => m.selector === 'forward').inputs()[0];
@@ -75,17 +80,7 @@ before(async () => {
     handle: (route, url) => {
       if (/\/locale\/lang-.*\.js$/.test(url.pathname) && route.request().resourceType() === 'script') localeRequests.push(url.pathname);
     },
-    patches: {'/turtlestitchsrc/blocks.js': `
-        (() => {
-          window.snapLanguagePreviews = [];
-          // A preview draws its scripts on a context that records SVG, with methods of its own.
-          const draw = Morph.prototype.fullDrawOn;
-          BlockMorph.prototype.fullDrawOn = function(context,...args) {
-            if (this.selector === 'forward' && Object.hasOwn(context, 'beginPath'))
-              snapLanguagePreviews.push({language:SnapTranslator.language, specs:[this.blockSpec]});
-            return draw.call(this,context,...args);
-          };
-        })();`, '/turtlestitchsrc/gui.js': `
+    patches: {'/turtlestitchsrc/gui.js': `
         (() => {
           const open = IDE_Morph.prototype.openIn;
           IDE_Morph.prototype.openIn = function(world,...args) {
@@ -120,9 +115,9 @@ after(async () => {
 
 test('Snap! previews follow the shared programming language and show their blocks in the display language', async () => {
   await chooseProgrammingLanguage(page, 'Snap!');
-  await page.waitForFunction(() => window.snapLanguagePreviews?.some(p => p.language === 'en' && p.specs.includes('move %n steps')));
+  await page.waitForFunction(previewSays, ['move', 'steps']);
   await chooseHumanLanguage(page, 'German');
-  await page.waitForFunction(() => snapLanguagePreviews.some(p => p.language === 'de' && p.specs.includes('gehe %n Schritte')));
+  await page.waitForFunction(previewSays, ['gehe', 'Schritte']);
 });
 
 test('the Snap! editor opens with its blocks in the display language', async () => {
@@ -189,7 +184,7 @@ test("changing the display language relabels the open editor's blocks in place, 
   assert(await page.evaluate(() => snapLanguageWorld === germanWorld), 'language changes retain the Morphic world');
   await switchWhileOpen(germanFlag());
   await editorShows('gehe %n Schritte', null);
-  assert.equal(localeRequests.filter(url => url.endsWith('/lang-de.js')).length, 1, 'dictionary loads are shared across previews and reopenings');
+  assert.equal(localeRequests.filter(url => url.endsWith('/lang-de.js')).length, 1, 'dictionary loads are shared across reopenings');
   assert(await page.evaluate(() => snapLanguageEditor === germanIde && snapLanguageWorld === germanWorld), 'both native handles survive switching back');
   assert(await page.evaluate(() => snapExportLanguages.length > 0 && snapExportLanguages.every(language => language === 'en')), 'all project exports use English, including native language refresh');
   assert.equal(await page.evaluate(() => SnapTranslator.language), 'de', 'exports restore the display language');

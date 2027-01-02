@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.blocks.snap.SnapAddedBlocks
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.modules.RobotFunctionality
 import it.evadid.vm.state.snap.SnapBlockCatalog
@@ -42,7 +43,7 @@ class SnapBlockCatalogSpec extends FunSuite {
 
   test("palette catalogs and custom palette validation exclude embroidery entirely") {
     import it.evadid.vm.state.snap.{PaletteLayout, ProgrammingEditorPalette}
-    val removed = SnapBlockCatalog.StitchBlocks.map(_._1)
+    val removed = SnapAddedBlocks.stitches.map(_._1)
     assert(!SnapBlockCatalog.PaletteTab.values.exists(_.toString == "Embroidery"))
     removed.foreach { selector =>
       assert(!SnapBlockCatalog.primitiveBySnapSelector.contains(selector), selector)

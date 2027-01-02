@@ -10,8 +10,7 @@ const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
 
 // Snap shows a program's functions as tiles in its scripting area (docs/architecture/snap-editor.md#function-tiles). What needs a
-// real browser: pointer edits in a tile reaching Snap's own definitions, with the tiles kept out of the saved project, and
-// previews, which all open their projects in one shared editor, showing only their own functions.
+// real browser: pointer edits in a tile reaching Snap's own definitions, with the tiles kept out of the saved project.
 
 let browser, page;
 const errors = [];
@@ -101,36 +100,5 @@ test('an edit in a function tile reaches its definition, and the tiles are not s
     tilesEditor.stage.globalBlocks.find(definition => definition.spec.startsWith('square')).body.expression).includes('<l>5</l>'));
   const saved = await page.evaluate(() => tilesEditor.getProjectXML());
   assert.equal(saved.match(/<script x=/g).length, 1, 'only the green-flag script is saved');
-  assert.deepEqual(errors, []);
-});
-
-test('previews opened one after another in the shared editor each show only their own functions', async () => {
-  const previewPage = await browser.newPage();
-  previewPage.setDefaultTimeout(60000);
-  previewPage.on('pageerror', error => errors.push(error.message));
-  // The patch records, for each project a preview opens (in a world outside the page), the functions its XML defines
-  // and those the editor then holds.
-  await routeSite(previewPage, root, {patches: {'/turtlestitchsrc/gui.js': `
-        (() => {
-          window.previewOpens = [];
-          const open = IDE_Morph.prototype.rawOpenProjectString;
-          IDE_Morph.prototype.rawOpenProjectString = function(xml,...args) {
-            const result = open.call(this,xml,...args);
-            if (!this.world().worldCanvas.isConnected) window.previewOpens.push({
-              own: [...xml.matchAll(/<block-definition s="([^"]*)"/g)].map(match => match[1]).sort(),
-              shown: [...this.stage.globalBlocks, ...this.currentSprite.customBlocks].map(definition => definition.spec).sort()});
-            return result;
-          };
-        })();`}});
-  await routeCodeMirrorBundle(previewPage);
-  await previewPage.goto(origin + '/homepage/workbook/embroidery/');
-  await chooseHumanLanguage(previewPage, 'English');
-  await previewPage.locator('.section-register .login-area').nth(1).locator('button').click();
-  // Its previews draw squares, crosses and polygons, each with functions of its own.
-  await chooseSection(previewPage, sections => sections.filter({hasText:'Functions'}));
-  await previewPage.waitForFunction(() => new Set(window.previewOpens.map(opened => opened.own.join())).size >= 2);
-  const opens = await previewPage.evaluate(() => window.previewOpens);
-  for (const {own, shown} of opens) assert.deepEqual(shown, own, 'a preview shows its own functions and no earlier preview\'s');
-  await previewPage.close();
   assert.deepEqual(errors, []);
 });

@@ -39,13 +39,15 @@ class CanvasSvgSpec extends FunSuite {
   }
 
   test("text and colors are escaped and percent signs stay") {
-    val drawing = CanvasSvg.empty.fillText("a < b %s & c", 1, 2, "bold 10px \"Comic\"", TextAnchor.Middle, red.copy(alpha = 0.5)).document(9, 9)
+    val drawing = CanvasSvg.empty.fillText("a < b %s & c", 1, 2, "bold 10px \"Comic\"", red.copy(alpha = 0.5)).document(9, 9)
     assert(drawing.contains(">a &lt; b %s &amp; c</text>") && drawing.contains("opacity=\"0.5\"") && drawing.contains("&quot;Comic&quot;"), drawing)
   }
 
-  test("a paint refers to its gradient with the color stops added later") {
-    val (drawing, number) = CanvasSvg.empty.withGradient(GradientShape.Linear(0, 0, 0, 5))
-    val drawn = drawing.fillRect(0, 0, 5, 5, Look(Paint.Gradient(number))).withColorStop(number, 0, "red").withColorStop(number, 1, "blue").document(5, 5)
-    assert(drawn.contains("fill=\"url(#g0)\"") && drawn.contains("""stop-color="red"/><stop offset="1"""), drawn)
+  test("a paint refers to its gradient; equal gradients share one") {
+    val (drawing, number) = CanvasSvg.empty.withGradient(GradientShape.Linear(0, 0, 0, 5), Vector(0.0 -> "red", 1.0 -> "blue"))
+    val drawn = drawing.fillRect(0, 0, 5, 5, Look(Paint.Gradient(number)))
+    assertEquals(drawn.withGradient(GradientShape.Linear(0, 0, 0, 5), Vector(0.0 -> "red", 1.0 -> "blue")), (drawn, number))
+    val svg = drawn.document(5, 5)
+    assert(svg.contains("fill=\"url(#g0)\"") && svg.contains("""stop-color="red"/><stop offset="1"""), svg)
   }
 }

@@ -4,8 +4,6 @@ import com.raquo.airstream.ownership.Owner
 import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.state.*
-import it.evadid.homepage.webElements.basic.PreviewTurns
-import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
 import com.raquo.airstream.ownership.Subscription
 import scala.concurrent.Future
@@ -19,15 +17,6 @@ trait SnapCodeEditorImpl {
     */
   def ready(language: HumanLanguage): Future[Unit] = Future.unit
 
-  /** Like `ready`, for a preview mounted as `element` until `owner` ends: it then waits for its turn among the page's
-    * previews ([[PreviewTurns]]), so the page responds between them and those near the visible area draw first.
-    */
-  final def readyToPreview(language: HumanLanguage, element: dom.Element, owner: Owner): Future[Unit] =
-    loaded(language).flatMap(_ => PreviewTurns.turnFor(element, owner)).map(_ => ())
-
-  /** Like `ready`, but waiting passively: a slow runtime does not end a preview, which fails only when loading fails. */
-  protected def loaded(language: HumanLanguage): Future[Unit] = ready(language)
-
   def changeLanguage(humanLanguage: HumanLanguage): Unit
 
   /** The label beside palette blocks new to the exercise ([[LibraryBlock.isNew]]), in the reader's language. */
@@ -38,9 +27,6 @@ trait SnapCodeEditorImpl {
     */
   def renderEditorInto(project: Var[Option[ProgrammingStateSnapStructured]], canvas: Canvas, config: SnapCodeEditorConfig)(
       using owner: Owner): Unit
-
-  /** Only the scripts of project `xml`, as an image of their size; none while the session's own editor runs. */
-  def previewImage(xml: String, config: SnapCodeEditorConfig): Option[SnapBlockImage]
 
   /** Write pending Snap edits, including an unfinished slot text, into the bound project now. */
   def publishProjectChanges(): Unit

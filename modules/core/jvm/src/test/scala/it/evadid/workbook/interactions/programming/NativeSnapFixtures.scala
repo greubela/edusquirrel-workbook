@@ -1,10 +1,10 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.blocks.snap.SnapAddedBlocks
 import it.evadid.vm.state.ProgramFixtures
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.vm.state.snap.SnapBlockCatalog
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Path, StandardCopyOption}
 import scala.jdk.CollectionConverters.*
@@ -73,9 +73,9 @@ object NativeSnapFixtures {
     }
     // The editor adds these categories and blocks to the bundled Snap; the generator does the same.
     val extras = ujson.Obj(
-      "categories" -> ujson.Arr.from(SnapBlockCatalog.ExtraCategories.map((category, color) =>
+      "categories" -> ujson.Arr.from(SnapAddedBlocks.categories.map((category, color) =>
         ujson.Obj("name" -> category.xml, "color" -> ujson.Arr(color.red, color.green, color.blue)))),
-      "blocks" -> ujson.Arr.from(SnapBlockCatalog.InjectedBlocks.map((selector, spec) => ujson.Obj("selector" -> selector, "type" -> spec.blockType,
+      "blocks" -> ujson.Arr.from(SnapAddedBlocks.all.map((selector, spec) => ujson.Obj("selector" -> selector, "type" -> spec.blockType,
         "category" -> spec.category, "spec" -> spec.spec, "defaults" -> ujson.Arr.from(spec.defaults)))))
     Files.writeString(target.resolve("extra-primitives.json"), ujson.write(extras, 2), StandardCharsets.UTF_8)
   }
