@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python, SnapLanguage}
-import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue, WorldStep}
 import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.vm.modules.{ModuleCommand, RobotCommand, RobotFunctionality}

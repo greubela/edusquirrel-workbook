@@ -2,7 +2,6 @@ package it.evadid.vm.conversion.views
 
 import it.evadid.vm.conversion.layer.*
 
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.uml.*
 import it.evadid.vm.naming.BeEntityName
 

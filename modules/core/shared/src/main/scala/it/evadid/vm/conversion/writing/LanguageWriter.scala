@@ -7,7 +7,6 @@ import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
 import it.evadid.vm.state.ProgrammingStateBeExpression
-import it.evadid.core.datastructures.language.AppLanguage
 
 /** What a written part of a program holds: one of its classes, keyed by the class's name in the program (the key of
   * [[it.evadid.vm.conversion.project.ArchiveLayout.classOverrides]], whichever spelling is written), its global code,

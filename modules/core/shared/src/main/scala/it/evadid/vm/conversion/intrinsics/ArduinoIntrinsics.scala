@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python}
-import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue, WorldOperands, WorldStep}
 import it.evadid.vm.modules.{ArduinoCommand, ArduinoFunctionality, ModuleCommand}
 import it.evadid.vm.modules.ArduinoFunctionality.Kind

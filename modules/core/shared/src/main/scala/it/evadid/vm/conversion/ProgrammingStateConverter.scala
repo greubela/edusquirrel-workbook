@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion
 
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
-import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, ProgrammingLanguage}
 import it.evadid.vm.uml.UmlClassDiagram
 import it.evadid.vm.code.abstractions.BeExpression
@@ -10,7 +9,7 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{
-  LayerPatterns, Pipeline, PipelineLayer, Messages, PipelineResult,
+  LayerPatterns, PipelineLayer, Messages, PipelineResult,
   PipelineStepInfo, SourceSpan, StructurePath, StructureType
 }
 import it.evadid.vm.conversion.printing.EntryFunction

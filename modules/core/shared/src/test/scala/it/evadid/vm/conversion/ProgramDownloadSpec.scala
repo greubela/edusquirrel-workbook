@@ -4,13 +4,12 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Progra
 import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, ProgrammingProjectFormat, ProjectCodec, RawProgram, SourceKind, TextBasedProgramModule}
+import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, ProgrammingProjectFormat, ProjectCodec, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
 
 import scala.concurrent.Future
 
-import java.nio.charset.StandardCharsets.UTF_8
 
 /** What a download holds: the normalized program with the files of the libraries it uses, which an import knows again. */
 class ProgramDownloadSpec extends FunSuite {
@@ -75,7 +74,7 @@ class ProgramDownloadSpec extends FunSuite {
         assertEquals(files("main.py").trim, "import kreis\nfrom kreis import Kreis\n\nk: Kreis\ndef main():\n    global k\n    k = Kreis(kreis.max_radius)\n" +
           "    k.radius = k.radius + 1\n    kreis.zeichne_kreis(k)\n    print(kreis.zaehler)\nmain()")
         // Normalized once, a program stays as it is.
-        downloaded(files.toSeq.collect { case (name, text) if name != "turtle.py" => module(name, text.trim) }*).map(again => assertEquals(again, files))
+        downloaded(files.toSeq.collect { case (name, text) if name != "turtle.py" => module(name, text.trim) } *).map(again => assertEquals(again, files))
       }
     }.flatMap(_ =>
       // A class is known by its own name, so a variable may have the module's.
@@ -91,6 +90,49 @@ class ProgramDownloadSpec extends FunSuite {
     }
   }
 
+  test("a module's function named in an f-string's format field keeps the modules as typed, a class is imported") {
+    val circle = module("kreis.py", "class Kreis:\n    zahl = 3\n\n\ndef flaeche(r):\n    return 3 * r\n")
+    for {
+      function <- downloaded(circle, main("from kreis import flaeche\nprint(  f\"{flaeche(3):.2f}\")\n"))
+      whole <- downloaded(circle, main("import kreis\nprint(  f\"{kreis.flaeche(3):.2f}\")\n"))
+      owner <- downloaded(circle, main("from kreis import Kreis\nprint(  f\"{Kreis.zahl:.2f}\")\n"))
+    } yield {
+      assert(function("main.py").contains("from kreis import flaeche\nprint(  f\"{flaeche(3):.2f}\")"), function)
+      assert(whole("main.py").contains("import kreis\nprint(  f\"{kreis.flaeche(3):.2f}\")"), whole)
+      assert(owner("main.py").contains("from kreis import Kreis\n") && owner("main.py").contains("f\"{Kreis.zahl:.2f}\""), owner)
+    }
+  }
+
+  test("what a program imports from a library stays imported, also where its source is kept as typed") {
+    Future.traverse(Seq(
+      // Python's math has more than the workbook's.
+      "from math import *\nprint(sin(2))\n" -> Seq("import math\n", "print(math.sin(2))"),
+      "from math import sqrt\nprint([sqrt(x) for x in [1, 4]])\n" -> Seq("import math\n", "print([math.sqrt(x) for x in [1, 4]])"),
+      "from turtle import *\ndef ecke(n, laenge=3):\n    fd(laenge)\n    begin_fill()\necke(3)\n" ->
+        Seq("import turtle\n", "def ecke(n, laenge=3):\n    turtle.fd(laenge)\n    turtle.begin_fill()"),
+      // The fields of an f-string with a format, and of strings beside each other, name things too.
+      "import math\nprint(f\"{math.pi:.2f}\")\n" -> Seq("import math\n", "print(f\"{math.pi:.2f}\")"),
+      "import math\nprint(f\"{math.pi:{3 + 2}}\" \"!\")\n" -> Seq("import math\n", "f\"{math.pi:{3 + 2}}\" \"!\""),
+      "from math import sqrt\nprint([f\"{sqrt(x)}\" for x in [4]])\n" -> Seq("import math\n", "f\"{math.sqrt(x)}\""),
+      "from math import pi\nprint(  f\"{pi:.2f}\")\n" -> Seq("from math import pi\nprint(  f\"{pi:.2f}\")"),
+      "import math as m\nprint(  f\"{m.pi:.3f}\")\n" -> Seq("import math as m\nprint(  f\"{m.pi:.3f}\")"),
+      "from math import pi\nprint(  f\"a{pi}\" \"b\")\n" -> Seq("from math import pi\nprint(  f\"a{pi}\" \"b\")"),
+      // A format is no name of Python's math.
+      "from math import *\nx = sqrt(2)\nprint(f\"{x:e}\")\n" -> Seq("import math\n", "math.sqrt(2)", "f\"{x:e}\""),
+      // The imported name is used before the program gives it its own value, or is one only then.
+      "from math import pi\npi  =  round(pi, 2)\n" -> Seq("from math import pi\npi  =  round(pi, 2)"),
+      "from random import *\nrandom  =  random()\n" -> Seq("from random import *\nrandom  =  random()"),
+      "from turtle import *\nfor i in range(4):\n    color = \"red\"\n    pencolor(color)\n" -> Seq("import turtle\n", "turtle.color(color)"),
+      "from math import *\nmatch [1, 2]:\n    case [e, f]:\n        print(e, sin(f))\n" -> Seq("import math\n", "case [e, f]:", "print(e, math.sin(f))"),
+      // A type hint names its class.
+      "from turtle import Turtle\ndef los(t: Turtle):\n    t.forward(  3)\n" -> Seq("from turtle import Turtle\ndef los(t: Turtle):\n    t.forward(  3)"),
+      // The program's own variable hides the module, and a function's import is no longer the module's.
+      "from random import randint\nrandom  =  randint(1, 6)\n" -> Seq("from random import randint\nrandom  =  randint(1, 6)"),
+      "import os\ndef ort():\n    return  os.getcwd()\nprint(ort())\n" -> Seq("import os\ndef ort():\n    return  os.getcwd()"))) { (text, kept) =>
+      downloaded(main(text)).map(files => assert(kept.forall(files("main.py").contains), files))
+    }
+  }
+
   test("source kept as typed names the program's functions as the normalized modules define them") {
     val uses = "from kreis import flaecheVon, zeichneKreis\n\nergebnis = flaecheVon(2)\nalle = [flaecheVon(k) for k in [1, 2]]\nzeichneKreis(ergebnis)\n"
     // A list comprehension, a default value and a local named like a variable of another module have no shared form.
@@ -99,7 +141,7 @@ class ProgramDownloadSpec extends FunSuite {
         files("kreis.py").contains("def zeichneKreis(k, farbe=1):\n    ergebnis = k\n    print(ergebnis)"), files)
       assert(Seq("import kreis\n", "ergebnis = kreis.flaecheVon(2)\n", "alle = [kreis.flaecheVon(k) for k in [1, 2]]\n", "kreis.zeichneKreis(ergebnis)\n")
         .forall(files("main.py").contains), files)
-      downloaded(files.toSeq.collect { case (name, text) if name != "turtle.py" => module(name, text.trim) }*).map(again => assertEquals(again, files))
+      downloaded(files.toSeq.collect { case (name, text) if name != "turtle.py" => module(name, text.trim) } *).map(again => assertEquals(again, files))
     }
   }
 
@@ -119,7 +161,7 @@ class ProgramDownloadSpec extends FunSuite {
       Seq(circle, main("from kreis import zaehler\nprint(zaehler)\nzaehler  =  3\n")),
       // The modules import each other.
       Seq(module("a.py", "import b\ndef eins():\n    return  b.zwei()"), module("b.py", "import a\ndef zwei():\n    return  a.eins()"))))(modules =>
-       downloaded(modules*).map(files => modules.foreach(module =>
+      downloaded(modules *).map(files => modules.foreach(module =>
         assertEquals(files(module.id.name).trim, module.text.trim))))
   }
 

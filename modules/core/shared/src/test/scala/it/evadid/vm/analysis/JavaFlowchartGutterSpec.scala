@@ -3,12 +3,9 @@ package it.evadid.vm.analysis
 import it.evadid.vm.analysis.FlowchartGutter.{EdgeKind, RowKind}
 import it.evadid.vm.conversion.FlowKind
 
-import it.evadid.vm.state.ProgrammingState
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import munit.FunSuite
-import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 class JavaFlowchartGutterSpec extends FunSuite {
   private def chart(source: String) = FlowchartGutter.of(Java, source)
