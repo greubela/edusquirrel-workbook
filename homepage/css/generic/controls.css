@@ -91,9 +91,9 @@
 
 /* A control's availability (AvailabilityMarks), alike on Eva's language tabs and the download buttons:
    - available: the plain control;
-   - warned (selectable with changes): a warning sign on the warning colour, the box below it listing the changes;
+   - warned (selectable with changes): a warning sign, the box below it listing the changes;
    - waiting (not selectable yet): the whole control greyed out, its sign an hourglass turning while it is analysed;
-   - blocked (not selectable): icon and caption greyed out, but the sign stays on the error colour and the pointer
+   - blocked (not selectable): icon and caption greyed out, but the error sign keeps its colour and the pointer
      asks for help, so the student sees the box explains why.
    The sign sits at the control's upper right corner, beside its caption. Fading applies to the control's parts, not
    the control, so that the blocked sign keeps its colour. */

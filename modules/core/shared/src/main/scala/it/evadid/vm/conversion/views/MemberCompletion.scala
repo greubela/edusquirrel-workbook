@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.views
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.code.defining.{BeVisibility, LibraryFile}
+import it.evadid.vm.code.defining.LibraryFile
 import it.evadid.vm.conversion.binding.TypeEvidence
 import it.evadid.vm.conversion.intrinsics.SharedOperations
 import it.evadid.vm.conversion.layer.*

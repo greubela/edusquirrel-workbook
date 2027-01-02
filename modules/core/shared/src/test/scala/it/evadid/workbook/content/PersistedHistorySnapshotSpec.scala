@@ -32,6 +32,10 @@ import java.time.Instant
 import it.evadid.core.util.io.Snapshots
 import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
 import it.evadid.workbook.interactions.evacuation.{EvacuationFloorPlan, EvacuationFlowResult, EvacuationMeasurement, EvacuationNeighbourhood, EvacuationOutcome, EvacuationSettings}
+import it.evadid.core.util.io.JsonText
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.state.ProgrammingState
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import munit.FunSuite
 
 /** Saved histories of every format used by a published workbook, compared with reference files. A difference is a
@@ -176,6 +180,15 @@ class PersistedHistorySnapshotSpec extends FunSuite {
       val read = InteractionHistoryJson.deserialize(sample(interaction)).typedAs(interaction.interactionFormat).orFail
       assertEquals(read, history(interaction), interaction.interactionFormat.persistedName)
     }
+  }
+
+  test("a program saved as a tree, with its lists, objects and abstract classes, keeps its persisted schema") {
+    val program = ProgrammingState.fromRaw("from abc import ABC, abstractmethod\n\nclass Animal(ABC):\n    def __init__(self, name: str):\n        self.name = name\n\n" +
+      "    @abstractmethod\n    def sound(self) -> str:\n        pass\n\nclass Cat(Animal):\n    def __init__(self, name: str):\n        super().__init__(name)\n\n" +
+      "    def sound(self) -> str:\n        return \"Meow\"\n\ncats = [Cat(\"Mia\")]\nages = {\"Mia\": 3}\nprint(cats[0].sound(), ages[\"Mia\"], {1, 2})\n", Python).toBeExpression.expression
+    val written = ujson.read(JsonText.write[BeExpression](program)).render(indent = 2) + "\n"
+    assert(Snapshots.matches(s"$directory/programs/objects.json", written), "persisted schema changed; see the spec's comment")
+    assertEquals(JsonText.read[BeExpression](written), program)
   }
 
   test("saved restorations keep their persisted schema beside unchanged answer events") {

@@ -46,6 +46,7 @@ class JavaObjectTextSpec extends FunSuite {
       assertEquals(lines(ProgrammingStateConverter.conversionAnalysis(python(statement), Nil).differences), Nil, statement)
       assertEquals(converting(python(statement), Java), Seq(None), statement)
     }
-    assertEquals(converting(python("print(pet.name)"), Java), Nil)
+    for statement <- Seq("print(pet.name)", "try:\n    print(int(\"a\"))\nexcept ValueError as e:\n    print(e)\n    print(f\"Error: {e}\")") do
+      assertEquals(converting(python(statement), Java), Nil, statement)
   }
 }

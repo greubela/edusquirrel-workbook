@@ -1,9 +1,9 @@
 package it.evadid.vm.modules
 
-import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic, BeReference}
+import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeFunctionKind.{Method, StaticMethod}
+import it.evadid.vm.code.defining.BeFunctionKind.Method
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeUseValueReference}
@@ -33,8 +33,7 @@ object SetFunctionality {
   val className: BeEntityName = BeEntityName.fromLiteral("Set")
   private val owner = BeReference.OfClass(className)
 
-  /** What makes one, named like it (as Python's `list`): no constructor, as it gives a value and sets up no object. */
-  private val maker = StaticMethod(owner, className)
+  private val maker = BeFunctionKind.maker(owner)
 
   private def variable(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromLiteral(name), dataType)
 

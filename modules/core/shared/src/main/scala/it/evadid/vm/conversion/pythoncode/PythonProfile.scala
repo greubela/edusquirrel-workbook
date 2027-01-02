@@ -9,7 +9,8 @@ import it.evadid.vm.conversion.{LanguageMark, ModuleScope, ProgramView, Language
 import it.evadid.vm.conversion.binding.{PythonToExpression, WrittenForms}
 import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout}
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SourceIdentity, SyncPipeline}
+import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 
 /** Python's answers to the [[LanguageProfile]]: a module holding module code and its classes. */
@@ -41,6 +42,8 @@ object PythonProfile extends ReadLanguageProfile {
   override private[conversion] def writtenForms: WrittenForms = PythonWrittenForms
 
   override private[conversion] val variablesHideFunctions: Boolean = true
+
+  override private[conversion] def boundDifferences(origins: Map[SourceIdentity[BeExpression], CodeLocation]): Vector[Diagnostic] = Vector.empty
 
   override private[conversion] val positionFromEnd: Option[BehaviorDifference] = None
 

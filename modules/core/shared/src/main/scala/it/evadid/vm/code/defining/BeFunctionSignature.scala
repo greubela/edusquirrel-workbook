@@ -101,3 +101,10 @@ enum BeFunctionKind derives ReadWriter {
     case Constructor(_) => this
   }
 }
+
+object BeFunctionKind {
+  /** What makes a value of the built-in class `owner`, named like it (as Python's `list`): no constructor, as it gives a
+    * value and sets up no object.
+    */
+  def maker(owner: BeReference.OfClass): BeFunctionKind = StaticMethod(owner, owner.name)
+}

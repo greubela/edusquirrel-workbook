@@ -7,8 +7,9 @@ import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, SourceKind}
 import it.evadid.vm.conversion.{LanguageMark, ProgramView, LanguageProfile, ProgrammingStateConverter, ReadLanguageProfile, SourceSyntax, WritingSteps}
 import it.evadid.vm.conversion.binding.WrittenForms
 import it.evadid.vm.conversion.writing.LanguageWriter
-import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SyncPipeline}
+import it.evadid.vm.code.defining.{BeDependency, BeVisibility}
+import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SourceIdentity, SyncPipeline}
+import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 
 /** Arduino C's answers to the [[LanguageProfile]]: a sketch of module code, its top-level statements as written. */
@@ -39,6 +40,10 @@ object ArduinoProfile extends ReadLanguageProfile {
 
     override val statementEnd: String = ";"
 
+    override def memberName(name: String, visibility: BeVisibility): String = name
+
+    override def plainMemberName(source: String): String = source
+
     override def construction(className: String, arguments: Seq[String]): String = s"$className(${arguments.mkString(", ")})"
 
     override def forEachHead(variable: String, collection: String): String = s"for (... $variable : $collection)"
@@ -49,6 +54,8 @@ object ArduinoProfile extends ReadLanguageProfile {
   override private[conversion] def writtenForms: WrittenForms = ArduinoWrittenForms
 
   override private[conversion] val variablesHideFunctions: Boolean = true
+
+  override private[conversion] def boundDifferences(origins: Map[SourceIdentity[BeExpression], CodeLocation]): Vector[Diagnostic] = Vector.empty
 
   override private[conversion] val positionFromEnd: Option[BehaviorDifference] = None
 

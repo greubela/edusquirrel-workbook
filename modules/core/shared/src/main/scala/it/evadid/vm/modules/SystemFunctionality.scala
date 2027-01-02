@@ -1,6 +1,7 @@
 package it.evadid.vm.modules
 
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference}
+import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 
@@ -39,6 +40,16 @@ object SystemFunctionality {
 
   /** Whether `function` is console output. */
   def isOutput(function: BeFunctionSignature): Boolean = function.intrinsic.exists(intrinsics)
+
+  /** Whether `call` converts a value to text (`str(value)`). */
+  def isToText(call: BeFunctionCall): Boolean = call.signature.intrinsic.contains(BeIntrinsic.ToText)
+
+  /** Whether `call` joins a text with other values (`"a" + value`). */
+  def isTextJoin(call: BeFunctionCall): Boolean =
+    call.operatorSymbol.contains("+") && call.arguments.exists(_.staticInformationExpression.staticType == BeDataType.String)
+
+  /** Whether `call` shows its arguments as text: printed, converted to text or joined with one. */
+  def showsAsText(call: BeFunctionCall): Boolean = isOutput(call.signature) || isToText(call) || isTextJoin(call)
 
   lazy val library: BeDefineClass = {
     val value = BeDefineVariable(BeEntityName.fromLiteral("value"), BeDataType.AnyType)

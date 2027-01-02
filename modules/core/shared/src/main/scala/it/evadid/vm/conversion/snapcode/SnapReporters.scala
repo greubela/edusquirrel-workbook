@@ -15,7 +15,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.*
 import it.evadid.vm.code.defining.{BeFunctionWithBody, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
-import it.evadid.vm.modules.ListFunctionality
+import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
 import it.evadid.vm.state.snap.SnapBlockCatalog.SnapInputKind
 import it.evadid.vm.state.snap.SnapVocabulary.{BlockCategory, BlockType}
@@ -166,7 +166,7 @@ private[snapcode] object SnapReporters {
       val (selector, amount) = SnapControlFlow.relativeMove(call).get
       block(selector)(renderArgument(amount, SnapInputKind.Numeric))
     else if SnapControlFlow.isNumberWidening(call) then renderArgument(call.arguments.head)
-    else if SnapControlFlow.isToText(call) then renderJoin(call.arguments)
+    else if SystemFunctionality.isToText(call) then renderJoin(call.arguments)
     else if SnapControlFlow.isMathReporter(call) then renderMath(call)
     else if call.isOperator then renderOperator(call)
     else if TextIntrinsics.intrinsics.exists(call.signature.intrinsic.contains) then renderText(call)
@@ -309,8 +309,8 @@ private[snapcode] object SnapReporters {
     */
   private def renderJoin(items: List[BeExpression])(using RenderContext): SnapElement = {
     def joined(item: BeExpression): Seq[BeExpression] = item match {
-      case call: BeFunctionCall if SnapControlFlow.isToText(call) => call.arguments
-      case call: BeFunctionCall if SnapControlFlow.isTextJoin(call) => call.arguments.flatMap(joined)
+      case call: BeFunctionCall if SystemFunctionality.isToText(call) => call.arguments
+      case call: BeFunctionCall if SystemFunctionality.isTextJoin(call) => call.arguments.flatMap(joined)
       case other => Seq(other)
     }
     // Each item is shown as text: a widening among them is the `float` block.
@@ -359,7 +359,7 @@ private[snapcode] object SnapReporters {
     val args = call.arguments
     if op == "%" || op == "fmod" then checkLiteralRemainder(op, args)
     op match {
-      case "+" if SnapControlFlow.isTextJoin(call) => renderJoin(args)
+      case "+" if SystemFunctionality.isTextJoin(call) => renderJoin(args)
       case "-" if args.size == 1 => monadic("neg", renderConditionValue(args.head))
       // Floor division is the floor of the quotient, which SnapBlockLowering reads back as `//`.
       case "//" => monadic("floor", block("reportQuotient")(args.map(renderConditionValue) *))

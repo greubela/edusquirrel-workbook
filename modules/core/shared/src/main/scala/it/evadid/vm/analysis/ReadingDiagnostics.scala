@@ -50,14 +50,11 @@ object ReadingDiagnostics {
   private def bound(origins: Map[SourceIdentity[BeExpression], CodeLocation], known: Seq[Diagnostic]): Seq[Diagnostic] = {
     val marked = known.flatMap(_.location).toSet
 
-    def within(inner: CodeLocation, outer: CodeLocation) =
-      inner.module == outer.module && inner.span.start >= outer.span.start && inner.span.end <= outer.span.end
-
     /** The dotted path `subject` starts with: `x`, `limit` of `x.limit()`. */
     def path(subject: String): Seq[String] = subject.takeWhile(c => SourceNames.namePart(c) || c == '.').split('.').toSeq
 
     def namedCloser(found: Diagnostic, location: CodeLocation) = known.exists(other =>
-      (other.kind == found.kind || path(found.subject).startsWith(path(other.subject))) && other.location.exists(within(_, location)))
+      (other.kind == found.kind || path(found.subject).startsWith(path(other.subject))) && other.location.exists(location.contains))
 
     val statements = origins.toSeq.collect { case (identity, location) if !identity.value.isInstanceOf[BeSourcePlaceholder] => location }.toSet
 

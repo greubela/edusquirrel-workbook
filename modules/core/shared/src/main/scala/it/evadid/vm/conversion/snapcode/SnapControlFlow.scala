@@ -224,7 +224,7 @@ object SnapControlFlow {
             supportedOperator(call) &&
               call.arguments.forall(isSupportedValue(_, userFunctions))
           // Library reporters such as `url` produce a value in Snap as well.
-          case _ if isToText(call) || isNumberWidening(call) || isMathReporter(call) || TextIntrinsics.intrinsics.exists(call.signature.intrinsic.contains) =>
+          case _ if SystemFunctionality.isToText(call) || isNumberWidening(call) || isMathReporter(call) || TextIntrinsics.intrinsics.exists(call.signature.intrinsic.contains) =>
             hasSnapForm(call) && call.arguments.forall(isSupportedValue(_, userFunctions))
           case _ if ListFunctionality.isListOperation(call.signature) =>
             (!call.signature.intrinsic.exists(listCommands) || call.signature.intrinsic.contains(BeIntrinsic.ListRemoveAt)) && hasSnapForm(call) &&
@@ -265,7 +265,7 @@ object SnapControlFlow {
     */
   def relativeMove(call: BeFunctionCall): Option[(String, BeExpression)] =
     Option.when(TurtleOperations.isTurtleMethod(call.signature))(call.arguments).flatMap {
-      case List(sum: BeFunctionCall) if sum.operatorSymbol.contains("+") && !isTextJoin(sum) => sum.arguments match
+      case List(sum: BeFunctionCall) if sum.operatorSymbol.contains("+") && !SystemFunctionality.isTextJoin(sum) => sum.arguments match
         case List(coordinate: BeFunctionCall, amount) if coordinate.arguments.isEmpty && TurtleOperations.isTurtleMethod(coordinate.signature) =>
           val selectors = (SnapExpressionSupport.spelledBlock(call), SnapExpressionSupport.spelledBlock(coordinate))
           SnapBlockCatalog.RelativeMoves.collectFirst { case (change, moves) if selectors == (Some(moves._1), Some(moves._2)) => change -> amount }
@@ -278,7 +278,7 @@ object SnapControlFlow {
     */
   def changeVarAmount(assign: BeAssignVariable): Option[BeExpression] =
     assign.value match
-      case call: BeFunctionCall if call.operatorSymbol.contains("+") && !isTextJoin(call) =>
+      case call: BeFunctionCall if call.operatorSymbol.contains("+") && !SystemFunctionality.isTextJoin(call) =>
         call.arguments match
           case List(BeUseValue(BeUseValueReference(referenced), _), amount)
             if variableName(referenced) == variableName(assign.target) && isSupportedValue(amount) =>
@@ -353,8 +353,6 @@ object SnapControlFlow {
   }
 
   /** A `+` that joins text, which Snap writes as `join`. */
-  def isTextJoin(call: BeFunctionCall): Boolean = call.operatorSymbol.contains("+") && call.arguments.exists(isText)
-
   def isText(value: BeExpression): Boolean = value.staticInformationExpression.staticType == BeDataType.String
 
   /** Snap's `pick random 0 to …` with this upper bound draws from [0, 1) like `random()`: a fractional bound
@@ -377,9 +375,6 @@ object SnapControlFlow {
         case _ => true
       })
 
-  /** `str(value)`; Snap's `join` converts on its own. */
-  def isToText(call: BeFunctionCall): Boolean = call.signature.intrinsic.contains(BeIntrinsic.ToText)
-
   /** Snap numbers already include whole values; widening needs no visible block where a typed slot or variable takes
     * the value, as reading widens it again, only where the value is shown as text ([[shownWidening]]).
     */
@@ -391,7 +386,7 @@ object SnapControlFlow {
     * fraction (`3.0`), so Snap keeps it as a block.
     */
   def shownWidening(shown: BeFunctionCall, value: BeExpression): Boolean =
-    (SystemFunctionality.isOutput(shown.signature) || isToText(shown) || isTextJoin(shown)) && (value match {
+    SystemFunctionality.showsAsText(shown) && (value match {
       case call: BeFunctionCall => isNumberWidening(call)
       case _ => false
     })

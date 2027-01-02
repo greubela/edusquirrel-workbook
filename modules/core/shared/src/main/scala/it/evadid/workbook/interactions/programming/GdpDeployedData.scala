@@ -27,8 +27,8 @@ import scala.util.Try
   * is converted only when the student asks (Eva's dialog, a save): the conversion pipeline
   * ([[it.evadid.vm.conversion.ProgrammingStateConverter.convert]]) reads its plain program text (Java's classes and
   * Python's module as that version joined them, Snap's project XML with its type headers as meta information) with its
-  * libraries, so the program text is kept and the current construction decides its structure; a block program's tree
-  * is read by the current tree codec, whose schema extends the deployed one. Reading it meanwhile (graders, runs) reads
+  * libraries, so the program text is kept and the current construction decides its structure; that
+  * version saved no program as a tree. Reading it meanwhile (graders, runs) reads
   * that conversion. Its runs, saved as feedback events of that version, are not read. Answers of other formats keep the reference that version's feedback uses
   * ([[writtenReference]], [[it.evadid.workbook.history.events.AnswerChangedEvent.gdpDeployedReference]]); a slideshow's
   * answer is the slide it showed ([[slideshowState]]). Its reorder histories name the formats merged

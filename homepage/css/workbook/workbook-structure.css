@@ -463,8 +463,8 @@ dialog {
     border-radius: var(--radius-md);
 }
 
-/* A copy or paste confirmed on its button (ConfirmingButton): the check in the success colour, the warning
-   in the error colour; a paste waiting for its second click in the accent colour. */
+/* A copy or paste confirmed on its button (ConfirmingButton): the check in the success colour; a failure and a
+   paste waiting for its second click show their signs. */
 .confirming-button--done > .ui-icon { color: var(--color-accent-success); }
 
 /* ProgrammingExerciseLine's program card: the preview, centred and framed at its own size, which opens the editor on a

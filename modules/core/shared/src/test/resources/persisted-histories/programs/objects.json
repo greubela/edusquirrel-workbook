@@ -1,0 +1,1131 @@
+{
+  "$type": "BeStartProgram",
+  "startSequence": {
+    "body": [
+      {
+        "$type": "BeDefineClass",
+        "name": {
+          "$type": "BeEntityNamePartsBased",
+          "languageMapWithPartsString": [
+            [
+              "AllLanguages",
+              "Animal"
+            ]
+          ]
+        },
+        "attributes": [
+          {
+            "signature": {
+              "owner": {
+                "$type": "OfClass",
+                "name": {
+                  "$type": "BeEntityNamePartsBased",
+                  "languageMapWithPartsString": [
+                    [
+                      "AllLanguages",
+                      "Animal"
+                    ]
+                  ]
+                }
+              },
+              "name": {
+                "$type": "BeEntityNamePartsBased",
+                "languageMapWithPartsString": [
+                  [
+                    "AllLanguages",
+                    "name"
+                  ]
+                ]
+              },
+              "attributeType": "String"
+            }
+          }
+        ],
+        "constructor": {
+          "$type": "BeDefineFunction",
+          "signature": {
+            "kind": {
+              "$type": "Constructor",
+              "ownerClass": {
+                "$type": "OfClass",
+                "name": {
+                  "$type": "BeEntityNamePartsBased",
+                  "languageMapWithPartsString": [
+                    [
+                      "AllLanguages",
+                      "Animal"
+                    ]
+                  ]
+                }
+              }
+            },
+            "inputs": [
+              {
+                "name": {
+                  "$type": "BeEntityNamePartsBased",
+                  "languageMapWithPartsString": [
+                    [
+                      "AllLanguages",
+                      "name"
+                    ]
+                  ]
+                },
+                "variableType": "String"
+              }
+            ]
+          },
+          "body": {
+            "body": [
+              {
+                "$type": "BeAssignMember",
+                "receiver": {
+                  "$type": "BeCurrentInstance",
+                  "owner": {
+                    "$type": "OfClass",
+                    "name": {
+                      "$type": "BeEntityNamePartsBased",
+                      "languageMapWithPartsString": [
+                        [
+                          "AllLanguages",
+                          "Animal"
+                        ]
+                      ]
+                    }
+                  }
+                },
+                "attribute": {
+                  "owner": {
+                    "$type": "OfClass",
+                    "name": {
+                      "$type": "BeEntityNamePartsBased",
+                      "languageMapWithPartsString": [
+                        [
+                          "AllLanguages",
+                          "Animal"
+                        ]
+                      ]
+                    }
+                  },
+                  "name": {
+                    "$type": "BeEntityNamePartsBased",
+                    "languageMapWithPartsString": [
+                      [
+                        "AllLanguages",
+                        "name"
+                      ]
+                    ]
+                  },
+                  "attributeType": "String"
+                },
+                "value": {
+                  "$type": "BeUseValue",
+                  "value": {
+                    "$type": "BeUseValueReference",
+                    "variable": {
+                      "name": {
+                        "$type": "BeEntityNamePartsBased",
+                        "languageMapWithPartsString": [
+                          [
+                            "AllLanguages",
+                            "name"
+                          ]
+                        ]
+                      },
+                      "variableType": "String"
+                    }
+                  },
+                  "contextIfKnown": {
+                    "name": {
+                      "$type": "BeEntityNamePartsBased",
+                      "languageMapWithPartsString": [
+                        [
+                          "AllLanguages",
+                          "name"
+                        ]
+                      ]
+                    },
+                    "variableType": "String"
+                  }
+                }
+              }
+            ],
+            "sequenceInfo": {
+              "mustEvaluateTo": null
+            }
+          }
+        },
+        "methods": [
+          {
+            "$type": "BeFunctionWithoutBody",
+            "signature": {
+              "kind": {
+                "$type": "Method",
+                "ownerClass": {
+                  "$type": "OfClass",
+                  "name": {
+                    "$type": "BeEntityNamePartsBased",
+                    "languageMapWithPartsString": [
+                      [
+                        "AllLanguages",
+                        "Animal"
+                      ]
+                    ]
+                  }
+                },
+                "methodName": {
+                  "$type": "BeEntityNamePartsBased",
+                  "languageMapWithPartsString": [
+                    [
+                      "AllLanguages",
+                      "sound"
+                    ]
+                  ]
+                }
+              },
+              "inputs": [],
+              "output": {
+                "name": {
+                  "$type": "BeEntityNamePartsBased",
+                  "languageMapWithPartsString": [
+                    [
+                      "AllLanguages",
+                      "result"
+                    ]
+                  ]
+                },
+                "variableType": "String"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "$type": "BeDefineClass",
+        "name": {
+          "$type": "BeEntityNamePartsBased",
+          "languageMapWithPartsString": [
+            [
+              "AllLanguages",
+              "Cat"
+            ]
+          ]
+        },
+        "superclass": {
+          "$type": "OfClass",
+          "name": {
+            "$type": "BeEntityNamePartsBased",
+            "languageMapWithPartsString": [
+              [
+                "AllLanguages",
+                "Animal"
+              ]
+            ]
+          }
+        },
+        "constructor": {
+          "$type": "BeDefineFunction",
+          "signature": {
+            "kind": {
+              "$type": "Constructor",
+              "ownerClass": {
+                "$type": "OfClass",
+                "name": {
+                  "$type": "BeEntityNamePartsBased",
+                  "languageMapWithPartsString": [
+                    [
+                      "AllLanguages",
+                      "Cat"
+                    ]
+                  ]
+                }
+              }
+            },
+            "inputs": [
+              {
+                "name": {
+                  "$type": "BeEntityNamePartsBased",
+                  "languageMapWithPartsString": [
+                    [
+                      "AllLanguages",
+                      "name"
+                    ]
+                  ]
+                },
+                "variableType": "String"
+              }
+            ]
+          },
+          "body": {
+            "body": [
+              {
+                "$type": "BeFunctionCall",
+                "signature": {
+                  "kind": {
+                    "$type": "Constructor",
+                    "ownerClass": {
+                      "$type": "OfClass",
+                      "name": {
+                        "$type": "BeEntityNamePartsBased",
+                        "languageMapWithPartsString": [
+                          [
+                            "AllLanguages",
+                            "Animal"
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  "inputs": [
+                    {
+                      "name": {
+                        "$type": "BeEntityNamePartsBased",
+                        "languageMapWithPartsString": [
+                          [
+                            "AllLanguages",
+                            "name"
+                          ]
+                        ]
+                      },
+                      "variableType": "String"
+                    }
+                  ]
+                },
+                "parameterValueMap": [
+                  [
+                    {
+                      "name": {
+                        "$type": "BeEntityNamePartsBased",
+                        "languageMapWithPartsString": [
+                          [
+                            "AllLanguages",
+                            "name"
+                          ]
+                        ]
+                      },
+                      "variableType": "String"
+                    },
+                    {
+                      "$type": "BeUseValue",
+                      "value": {
+                        "$type": "BeUseValueReference",
+                        "variable": {
+                          "name": {
+                            "$type": "BeEntityNamePartsBased",
+                            "languageMapWithPartsString": [
+                              [
+                                "AllLanguages",
+                                "name"
+                              ]
+                            ]
+                          },
+                          "variableType": "String"
+                        }
+                      },
+                      "contextIfKnown": {
+                        "name": {
+                          "$type": "BeEntityNamePartsBased",
+                          "languageMapWithPartsString": [
+                            [
+                              "AllLanguages",
+                              "name"
+                            ]
+                          ]
+                        },
+                        "variableType": "String"
+                      }
+                    }
+                  ]
+                ],
+                "receiver": {
+                  "$type": "BeSuperInstance",
+                  "superclass": {
+                    "$type": "OfClass",
+                    "name": {
+                      "$type": "BeEntityNamePartsBased",
+                      "languageMapWithPartsString": [
+                        [
+                          "AllLanguages",
+                          "Animal"
+                        ]
+                      ]
+                    }
+                  }
+                }
+              }
+            ],
+            "sequenceInfo": {
+              "mustEvaluateTo": null
+            }
+          }
+        },
+        "methods": [
+          {
+            "$type": "BeDefineFunction",
+            "signature": {
+              "kind": {
+                "$type": "Method",
+                "ownerClass": {
+                  "$type": "OfClass",
+                  "name": {
+                    "$type": "BeEntityNamePartsBased",
+                    "languageMapWithPartsString": [
+                      [
+                        "AllLanguages",
+                        "Cat"
+                      ]
+                    ]
+                  }
+                },
+                "methodName": {
+                  "$type": "BeEntityNamePartsBased",
+                  "languageMapWithPartsString": [
+                    [
+                      "AllLanguages",
+                      "sound"
+                    ]
+                  ]
+                }
+              },
+              "inputs": [],
+              "output": {
+                "name": {
+                  "$type": "BeEntityNamePartsBased",
+                  "languageMapWithPartsString": [
+                    [
+                      "AllLanguages",
+                      "result"
+                    ]
+                  ]
+                },
+                "variableType": "String"
+              }
+            },
+            "body": {
+              "body": [
+                {
+                  "$type": "BeReturn",
+                  "value": {
+                    "$type": "BeUseValue",
+                    "value": {
+                      "$type": "BeDataValueLiteral",
+                      "literalString": "\"Meow\""
+                    },
+                    "contextIfKnown": null
+                  }
+                }
+              ],
+              "sequenceInfo": {
+                "mustEvaluateTo": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "$type": "BeAssignVariable",
+        "target": {
+          "name": {
+            "$type": "BeEntityNamePartsBased",
+            "languageMapWithPartsString": [
+              [
+                "AllLanguages",
+                "cats"
+              ]
+            ]
+          },
+          "variableType": {
+            "listOf": {
+              "$type": "ClassType",
+              "className": {
+                "$type": "BeEntityNamePartsBased",
+                "languageMapWithPartsString": [
+                  [
+                    "AllLanguages",
+                    "Cat"
+                  ]
+                ]
+              }
+            }
+          }
+        },
+        "value": {
+          "$type": "BeFunctionCall",
+          "signature": {
+            "kind": {
+              "$type": "StaticMethod",
+              "ownerClass": {
+                "$type": "OfClass",
+                "name": {
+                  "$type": "BeEntityNameLiteral",
+                  "literalName": "List"
+                }
+              },
+              "methodName": {
+                "$type": "BeEntityNameLiteral",
+                "literalName": "List"
+              }
+            },
+            "inputs": [
+              {
+                "name": {
+                  "$type": "BeEntityNameLiteral",
+                  "literalName": "item0"
+                },
+                "variableType": {
+                  "$type": "ClassType",
+                  "className": {
+                    "$type": "BeEntityNamePartsBased",
+                    "languageMapWithPartsString": [
+                      [
+                        "AllLanguages",
+                        "Cat"
+                      ]
+                    ]
+                  }
+                }
+              }
+            ],
+            "output": {
+              "name": {
+                "$type": "BeEntityNameLiteral",
+                "literalName": "result"
+              },
+              "variableType": {
+                "listOf": {
+                  "$type": "ClassType",
+                  "className": {
+                    "$type": "BeEntityNamePartsBased",
+                    "languageMapWithPartsString": [
+                      [
+                        "AllLanguages",
+                        "Cat"
+                      ]
+                    ]
+                  }
+                }
+              }
+            },
+            "intrinsic": "ListOf"
+          },
+          "parameterValueMap": [
+            [
+              {
+                "name": {
+                  "$type": "BeEntityNameLiteral",
+                  "literalName": "item0"
+                },
+                "variableType": {
+                  "$type": "ClassType",
+                  "className": {
+                    "$type": "BeEntityNamePartsBased",
+                    "languageMapWithPartsString": [
+                      [
+                        "AllLanguages",
+                        "Cat"
+                      ]
+                    ]
+                  }
+                }
+              },
+              {
+                "$type": "BeObjectCreation",
+                "constructorCall": {
+                  "signature": {
+                    "kind": {
+                      "$type": "Constructor",
+                      "ownerClass": {
+                        "$type": "OfClass",
+                        "name": {
+                          "$type": "BeEntityNamePartsBased",
+                          "languageMapWithPartsString": [
+                            [
+                              "AllLanguages",
+                              "Cat"
+                            ]
+                          ]
+                        }
+                      }
+                    },
+                    "inputs": [
+                      {
+                        "name": {
+                          "$type": "BeEntityNamePartsBased",
+                          "languageMapWithPartsString": [
+                            [
+                              "AllLanguages",
+                              "name"
+                            ]
+                          ]
+                        },
+                        "variableType": "String"
+                      }
+                    ]
+                  },
+                  "parameterValueMap": [
+                    [
+                      {
+                        "name": {
+                          "$type": "BeEntityNamePartsBased",
+                          "languageMapWithPartsString": [
+                            [
+                              "AllLanguages",
+                              "name"
+                            ]
+                          ]
+                        },
+                        "variableType": "String"
+                      },
+                      {
+                        "$type": "BeUseValue",
+                        "value": {
+                          "$type": "BeDataValueLiteral",
+                          "literalString": "\"Mia\""
+                        },
+                        "contextIfKnown": null
+                      }
+                    ]
+                  ],
+                  "receiver": {
+                    "$type": "BeNewInstance",
+                    "owner": {
+                      "$type": "OfClass",
+                      "name": {
+                        "$type": "BeEntityNamePartsBased",
+                        "languageMapWithPartsString": [
+                          [
+                            "AllLanguages",
+                            "Cat"
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "$type": "BeAssignVariable",
+        "target": {
+          "name": {
+            "$type": "BeEntityNamePartsBased",
+            "languageMapWithPartsString": [
+              [
+                "AllLanguages",
+                "ages"
+              ]
+            ]
+          },
+          "variableType": {
+            "dictOf": {
+              "key": "String",
+              "value": "Int"
+            }
+          }
+        },
+        "value": {
+          "$type": "BeFunctionCall",
+          "signature": {
+            "kind": {
+              "$type": "StaticMethod",
+              "ownerClass": {
+                "$type": "OfClass",
+                "name": {
+                  "$type": "BeEntityNameLiteral",
+                  "literalName": "Dict"
+                }
+              },
+              "methodName": {
+                "$type": "BeEntityNameLiteral",
+                "literalName": "Dict"
+              }
+            },
+            "inputs": [
+              {
+                "name": {
+                  "$type": "BeEntityNameLiteral",
+                  "literalName": "key0"
+                },
+                "variableType": "String"
+              },
+              {
+                "name": {
+                  "$type": "BeEntityNameLiteral",
+                  "literalName": "value0"
+                },
+                "variableType": "Int"
+              }
+            ],
+            "output": {
+              "name": {
+                "$type": "BeEntityNameLiteral",
+                "literalName": "result"
+              },
+              "variableType": {
+                "dictOf": {
+                  "key": "String",
+                  "value": "Int"
+                }
+              }
+            },
+            "intrinsic": "DictOf"
+          },
+          "parameterValueMap": [
+            [
+              {
+                "name": {
+                  "$type": "BeEntityNameLiteral",
+                  "literalName": "key0"
+                },
+                "variableType": "String"
+              },
+              {
+                "$type": "BeUseValue",
+                "value": {
+                  "$type": "BeDataValueLiteral",
+                  "literalString": "\"Mia\""
+                },
+                "contextIfKnown": null
+              }
+            ],
+            [
+              {
+                "name": {
+                  "$type": "BeEntityNameLiteral",
+                  "literalName": "value0"
+                },
+                "variableType": "Int"
+              },
+              {
+                "$type": "BeUseValue",
+                "value": {
+                  "$type": "BeDataValueLiteral",
+                  "literalString": "3"
+                },
+                "contextIfKnown": null
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "$type": "BeFunctionCall",
+        "signature": {
+          "kind": {
+            "$type": "StaticMethod",
+            "ownerClass": {
+              "$type": "OfClass",
+              "name": {
+                "$type": "BeEntityNameLiteral",
+                "literalName": "SystemFunctionality"
+              }
+            },
+            "methodName": {
+              "$type": "BeEntityNameLiteral",
+              "literalName": "printToOut"
+            }
+          },
+          "inputs": [
+            {
+              "name": {
+                "$type": "BeEntityNameLiteral",
+                "literalName": "arg0"
+              },
+              "variableType": "AnyType"
+            },
+            {
+              "name": {
+                "$type": "BeEntityNameLiteral",
+                "literalName": "arg1"
+              },
+              "variableType": "AnyType"
+            },
+            {
+              "name": {
+                "$type": "BeEntityNameLiteral",
+                "literalName": "arg2"
+              },
+              "variableType": "AnyType"
+            }
+          ],
+          "intrinsic": "Print"
+        },
+        "parameterValueMap": [
+          [
+            {
+              "name": {
+                "$type": "BeEntityNameLiteral",
+                "literalName": "arg0"
+              },
+              "variableType": "AnyType"
+            },
+            {
+              "$type": "BeFunctionCall",
+              "signature": {
+                "kind": {
+                  "$type": "Method",
+                  "ownerClass": {
+                    "$type": "OfClass",
+                    "name": {
+                      "$type": "BeEntityNamePartsBased",
+                      "languageMapWithPartsString": [
+                        [
+                          "AllLanguages",
+                          "Cat"
+                        ]
+                      ]
+                    }
+                  },
+                  "methodName": {
+                    "$type": "BeEntityNamePartsBased",
+                    "languageMapWithPartsString": [
+                      [
+                        "AllLanguages",
+                        "sound"
+                      ]
+                    ]
+                  }
+                },
+                "inputs": [],
+                "output": {
+                  "name": {
+                    "$type": "BeEntityNamePartsBased",
+                    "languageMapWithPartsString": [
+                      [
+                        "AllLanguages",
+                        "result"
+                      ]
+                    ]
+                  },
+                  "variableType": "String"
+                }
+              },
+              "parameterValueMap": [],
+              "receiver": {
+                "$type": "BeFunctionCall",
+                "signature": {
+                  "kind": {
+                    "$type": "Method",
+                    "ownerClass": {
+                      "$type": "OfClass",
+                      "name": {
+                        "$type": "BeEntityNameLiteral",
+                        "literalName": "List"
+                      }
+                    },
+                    "methodName": {
+                      "$type": "BeEntityNameLiteral",
+                      "literalName": "get"
+                    }
+                  },
+                  "inputs": [
+                    {
+                      "name": {
+                        "$type": "BeEntityNameLiteral",
+                        "literalName": "index"
+                      },
+                      "variableType": "Int"
+                    }
+                  ],
+                  "output": {
+                    "name": {
+                      "$type": "BeEntityNameLiteral",
+                      "literalName": "result"
+                    },
+                    "variableType": {
+                      "$type": "ClassType",
+                      "className": {
+                        "$type": "BeEntityNamePartsBased",
+                        "languageMapWithPartsString": [
+                          [
+                            "AllLanguages",
+                            "Cat"
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  "intrinsic": "ListGet"
+                },
+                "parameterValueMap": [
+                  [
+                    {
+                      "name": {
+                        "$type": "BeEntityNameLiteral",
+                        "literalName": "index"
+                      },
+                      "variableType": "Int"
+                    },
+                    {
+                      "$type": "BeUseValue",
+                      "value": {
+                        "$type": "BeDataValueLiteral",
+                        "literalString": "0"
+                      },
+                      "contextIfKnown": null
+                    }
+                  ]
+                ],
+                "receiver": {
+                  "$type": "BeUseValue",
+                  "value": {
+                    "$type": "BeUseValueReference",
+                    "variable": {
+                      "name": {
+                        "$type": "BeEntityNamePartsBased",
+                        "languageMapWithPartsString": [
+                          [
+                            "AllLanguages",
+                            "cats"
+                          ]
+                        ]
+                      },
+                      "variableType": {
+                        "listOf": {
+                          "$type": "ClassType",
+                          "className": {
+                            "$type": "BeEntityNamePartsBased",
+                            "languageMapWithPartsString": [
+                              [
+                                "AllLanguages",
+                                "Cat"
+                              ]
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "contextIfKnown": {
+                    "name": {
+                      "$type": "BeEntityNamePartsBased",
+                      "languageMapWithPartsString": [
+                        [
+                          "AllLanguages",
+                          "cats"
+                        ]
+                      ]
+                    },
+                    "variableType": {
+                      "listOf": {
+                        "$type": "ClassType",
+                        "className": {
+                          "$type": "BeEntityNamePartsBased",
+                          "languageMapWithPartsString": [
+                            [
+                              "AllLanguages",
+                              "Cat"
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          [
+            {
+              "name": {
+                "$type": "BeEntityNameLiteral",
+                "literalName": "arg1"
+              },
+              "variableType": "AnyType"
+            },
+            {
+              "$type": "BeFunctionCall",
+              "signature": {
+                "kind": {
+                  "$type": "Method",
+                  "ownerClass": {
+                    "$type": "OfClass",
+                    "name": {
+                      "$type": "BeEntityNameLiteral",
+                      "literalName": "Dict"
+                    }
+                  },
+                  "methodName": {
+                    "$type": "BeEntityNameLiteral",
+                    "literalName": "get"
+                  }
+                },
+                "inputs": [
+                  {
+                    "name": {
+                      "$type": "BeEntityNameLiteral",
+                      "literalName": "key"
+                    },
+                    "variableType": "String"
+                  }
+                ],
+                "output": {
+                  "name": {
+                    "$type": "BeEntityNameLiteral",
+                    "literalName": "result"
+                  },
+                  "variableType": "Int"
+                },
+                "intrinsic": "DictGet"
+              },
+              "parameterValueMap": [
+                [
+                  {
+                    "name": {
+                      "$type": "BeEntityNameLiteral",
+                      "literalName": "key"
+                    },
+                    "variableType": "String"
+                  },
+                  {
+                    "$type": "BeUseValue",
+                    "value": {
+                      "$type": "BeDataValueLiteral",
+                      "literalString": "\"Mia\""
+                    },
+                    "contextIfKnown": null
+                  }
+                ]
+              ],
+              "receiver": {
+                "$type": "BeUseValue",
+                "value": {
+                  "$type": "BeUseValueReference",
+                  "variable": {
+                    "name": {
+                      "$type": "BeEntityNamePartsBased",
+                      "languageMapWithPartsString": [
+                        [
+                          "AllLanguages",
+                          "ages"
+                        ]
+                      ]
+                    },
+                    "variableType": {
+                      "dictOf": {
+                        "key": "String",
+                        "value": "Int"
+                      }
+                    }
+                  }
+                },
+                "contextIfKnown": {
+                  "name": {
+                    "$type": "BeEntityNamePartsBased",
+                    "languageMapWithPartsString": [
+                      [
+                        "AllLanguages",
+                        "ages"
+                      ]
+                    ]
+                  },
+                  "variableType": {
+                    "dictOf": {
+                      "key": "String",
+                      "value": "Int"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          [
+            {
+              "name": {
+                "$type": "BeEntityNameLiteral",
+                "literalName": "arg2"
+              },
+              "variableType": "AnyType"
+            },
+            {
+              "$type": "BeFunctionCall",
+              "signature": {
+                "kind": {
+                  "$type": "StaticMethod",
+                  "ownerClass": {
+                    "$type": "OfClass",
+                    "name": {
+                      "$type": "BeEntityNameLiteral",
+                      "literalName": "Set"
+                    }
+                  },
+                  "methodName": {
+                    "$type": "BeEntityNameLiteral",
+                    "literalName": "Set"
+                  }
+                },
+                "inputs": [
+                  {
+                    "name": {
+                      "$type": "BeEntityNameLiteral",
+                      "literalName": "item0"
+                    },
+                    "variableType": "Int"
+                  },
+                  {
+                    "name": {
+                      "$type": "BeEntityNameLiteral",
+                      "literalName": "item1"
+                    },
+                    "variableType": "Int"
+                  }
+                ],
+                "output": {
+                  "name": {
+                    "$type": "BeEntityNameLiteral",
+                    "literalName": "result"
+                  },
+                  "variableType": {
+                    "setOf": "Int"
+                  }
+                },
+                "intrinsic": "SetOf"
+              },
+              "parameterValueMap": [
+                [
+                  {
+                    "name": {
+                      "$type": "BeEntityNameLiteral",
+                      "literalName": "item0"
+                    },
+                    "variableType": "Int"
+                  },
+                  {
+                    "$type": "BeUseValue",
+                    "value": {
+                      "$type": "BeDataValueLiteral",
+                      "literalString": "1"
+                    },
+                    "contextIfKnown": null
+                  }
+                ],
+                [
+                  {
+                    "name": {
+                      "$type": "BeEntityNameLiteral",
+                      "literalName": "item1"
+                    },
+                    "variableType": "Int"
+                  },
+                  {
+                    "$type": "BeUseValue",
+                    "value": {
+                      "$type": "BeDataValueLiteral",
+                      "literalString": "2"
+                    },
+                    "contextIfKnown": null
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      }
+    ],
+    "sequenceInfo": {
+      "mustEvaluateTo": null
+    }
+  }
+}

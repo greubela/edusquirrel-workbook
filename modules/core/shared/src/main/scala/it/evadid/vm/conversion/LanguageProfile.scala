@@ -100,7 +100,7 @@ trait ReadLanguageProfile extends LanguageProfile {
   /** The behavior differences that only a bound program's types show, each at its statement of `origins`
     * ([[it.evadid.vm.conversion.layer.BehaviorDifference]]).
     */
-  private[conversion] def boundDifferences(origins: Map[SourceIdentity[BeExpression], CodeLocation]): Vector[Diagnostic] = Vector.empty
+  private[conversion] def boundDifferences(origins: Map[SourceIdentity[BeExpression], CodeLocation]): Vector[Diagnostic]
 
   /** What reading reports where a source of the language writes a negative position in a list or text
     * ([[it.evadid.vm.code.usage.BeFunctionCall.positionFromEnd]]), which counts from the end in the shared tree; none
@@ -128,10 +128,10 @@ trait SourceSyntax {
   def statementEnd: String
 
   /** How the source names the class member `name` of `visibility`. */
-  def memberName(name: String, visibility: BeVisibility): String = name
+  def memberName(name: String, visibility: BeVisibility): String
 
   /** The class member's name without what the `source` spells of its visibility in it ([[memberName]]). */
-  def plainMemberName(source: String): String = source
+  def plainMemberName(source: String): String
 
   /** `className` constructed with the written `arguments`. */
   def construction(className: String, arguments: Seq[String]): String

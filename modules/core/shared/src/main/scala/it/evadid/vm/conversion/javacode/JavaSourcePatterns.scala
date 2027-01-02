@@ -4,7 +4,7 @@ import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
-import it.evadid.vm.conversion.layer.{GenericAstElement, Lineage, Messages, Origin, PatternId}
+import it.evadid.vm.conversion.layer.{GenericAstElement, Lineage, Origin, PatternId}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.SameTypePattern
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized}

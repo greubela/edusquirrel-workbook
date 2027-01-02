@@ -243,7 +243,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
   }
 
   private def isToText(expression: BeExpression): Boolean = expression match {
-    case call: BeFunctionCall => call.signature.intrinsic.contains(BeIntrinsic.ToText)
+    case call: BeFunctionCall => SystemFunctionality.isToText(call)
     case _ => false
   }
 

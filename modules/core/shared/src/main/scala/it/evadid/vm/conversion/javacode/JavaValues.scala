@@ -250,7 +250,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
   }
 
   private def isToText(expression: BeExpression): Boolean = expression match {
-    case call: BeFunctionCall => call.signature.intrinsic.contains(BeIntrinsic.ToText) && call.arguments.size == 1
+    case call: BeFunctionCall => SystemFunctionality.isToText(call)
     case _ => false
   }
 
