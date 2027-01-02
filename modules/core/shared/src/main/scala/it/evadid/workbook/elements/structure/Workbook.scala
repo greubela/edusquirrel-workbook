@@ -45,6 +45,13 @@ case class Workbook(
   def partsInReadingOrder(level: WorkbookLevel): Seq[(WorkbookSection, GradedPart[? <: InteractionFormat])] =
     sections.flatMap(section => GradedPart.in(section, level).map(section -> _))
 
+  /** The ids of the tasks that continue a program: another task before them works on the same exercise
+    * ([[ProgrammingExerciseStage]]).
+    */
+  lazy val continuingTasks: Set[ElementId] = (metadata.levels.available :+ WorkbookLevel.default).distinct.flatMap { level =>
+    partsInReadingOrder(level).map(_._2).groupBy(_.interaction.elementId).values.flatMap(_.tail.map(_.element.elementId))
+  }.toSet
+
   /** The number the section menu and the page show for each section, by section id: its place in reading order,
     * counted from 0.
     */

@@ -6,7 +6,8 @@ How stages of one programming exercise appear to the learner. Model, grading and
 ## Look and editor
 
 - A stage's line is the programming line (`ProgrammingExerciseLine`) with the stage's text, the shared program card and
-  the stage's check; it looks like any programming task.
+  the stage's check; it looks like any programming task. Where an earlier task of the workbook works on the same
+  program, the card is titled “Weiter mit deinem Programm” instead of “Dein Programm” (`Workbook.continuingTasks`).
 - A stage may have titled details (description, what is already given, example). In the workbook they are labelled boxes
   between the task and the line; in the editor they are cards below the task.
 - A stage offers AI hints on its texts and may have hint cards of its own. Both stand under its line's hint entry and

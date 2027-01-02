@@ -11,6 +11,7 @@
   "SortingReasonEditor-Start": "Start sorteringsøvelsen med begrundelse",
   "SortingReasonEditor-Confirm": "Bekræft begrundelsen",
   "ProgrammingEditor-Canvas": "Dit program",
+  "ProgrammingEditor-ContinuedCanvas": "Fortsæt med dit program",
   "ProgrammingEditor-CopyLink": "Kopiér link",
   "ProgrammingEditor-LinkCopyFailed": {"template": "Kunne ikke kopiere. Link: _"},
   "ProgrammingEditor-LinkToCopy": "Link til denne opgave",

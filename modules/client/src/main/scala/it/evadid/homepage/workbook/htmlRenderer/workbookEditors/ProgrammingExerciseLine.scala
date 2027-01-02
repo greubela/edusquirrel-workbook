@@ -34,7 +34,8 @@ object ProgrammingExerciseLine {
                                        config: EvaEditorConfig, task: Option[LanguageMapContentId] = None, overviewCards: Seq[ElementCard] = Nil, offersDrawing: Boolean,
                                        modules: () => Seq[ElementCard] = () => Nil, sources: DerivedContentView.Sources)(using InteractionFormat.State[F] =:= ProgrammingState): AtomarLineRendering = {
     val open = () => editor(fullInfo, part, answer, config, task, modules(), sources)
-    AtomarLineRendering.partCardLine(fullInfo, part, programCard(fullInfo, answer.signal, config, Some(open)) +: overviewCards,
+    val continues = fullInfo.current.workbookInfo.exists(_.loadedWorkbook.continuingTasks.contains(part.element.elementId))
+    AtomarLineRendering.partCardLine(fullInfo, part, programCard(fullInfo, answer.signal, config, Some(open), continues) +: overviewCards,
       Seq(codeRow(fullInfo, part, answer, config, offersDrawing, open)))
   }
 
@@ -51,13 +52,14 @@ object ProgrammingExerciseLine {
   }
 
   /** The preview of `answer`, opening `editor` (where given) when clicked; the class overview shows a learner's answer
-    * with it, the grading page without.
+    * with it, the grading page without. Its title tells where the task `continues` the program of an earlier one.
     */
   def programCard(fullInfo: FullInfo, answer: Signal[ProgrammingState], config: EvaEditorConfig,
-      editor: Option[() => HtmlAppElement]): ElementCard = {
-    val preview = WorkbookContentPreview.program(fullInfo, fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("Canvas")),
+      editor: Option[() => HtmlAppElement], continues: Boolean = false): ElementCard = {
+    val title = InteractionEditorLabel.ProgrammingEditor(if continues then "ContinuedCanvas" else "Canvas")
+    val preview = WorkbookContentPreview.program(fullInfo, fullInfo.signals.textSignal(title),
       () => programView(fullInfo, answer, config))
-    ElementCard(fullInfo, WorkbookContent(InteractionEditorLabel.ProgrammingEditor("Canvas")), div(cls := "program-card",
+    ElementCard(fullInfo, WorkbookContent(title), div(cls := "program-card",
       div(cls := "program-card__preview", editor.fold[Modifier[HtmlElement]](preview)(ClickToEdit(fullInfo, preview, _)))))
   }
 

@@ -13,6 +13,7 @@
   "Editor-OpenEditor": "Open Editor",
   "Editor-ClickToEdit": "Click to edit",
   "ProgrammingEditor-Canvas": "Your program",
+  "ProgrammingEditor-ContinuedCanvas": "Continue with your program",
   "ProgrammingEditor-CopyLink": "Copy link",
   "ProgrammingEditor-LinkCopyFailed": {"template": "Could not copy. Link: _"},
   "ProgrammingEditor-LinkToCopy": "Link to this exercise",

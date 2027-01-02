@@ -11,6 +11,7 @@
   "SortingReasonEditor-Start": "Zuordnungsübung mit Begründung starten",
   "SortingReasonEditor-Confirm": "Begründung bestätigen",
   "ProgrammingEditor-Canvas": "Dein Programm",
+  "ProgrammingEditor-ContinuedCanvas": "Weiter mit deinem Programm",
   "ProgrammingEditor-CopyLink": "Link kopieren",
   "ProgrammingEditor-LinkCopyFailed": {"template": "Kopieren nicht möglich. Link: _"},
   "ProgrammingEditor-LinkToCopy": "Link zu dieser Aufgabe",

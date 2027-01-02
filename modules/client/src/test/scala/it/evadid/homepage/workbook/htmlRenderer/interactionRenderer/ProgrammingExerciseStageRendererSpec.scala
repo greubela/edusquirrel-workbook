@@ -44,6 +44,7 @@ class ProgrammingExerciseStageRendererSpec extends EditorDomSuite {
   test("each stage's line shows the one shared answer, and its editor lists only the stage's checks") {
     val section = WorkbookSection(ElementId("staged"), WorkbookSection.WorkbookSectionMetadata(text("section")), stages)
     val workbook = Workbook(WorkbookId("staged"), Workbook.WorkbookMetadata(Set.empty, Set.empty, text("title"), LanguageConfig(Seq(English))), Seq(section))
+    assertEquals(workbook.continuingTasks, Set(stages(1).elementId), "only the later stage continues the program")
     fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
     val lines = stages.map(stage => HtmlRenderFactory.render(fullInfo, stage).getDomElement())
     val closeLines = lines.map(mount)
