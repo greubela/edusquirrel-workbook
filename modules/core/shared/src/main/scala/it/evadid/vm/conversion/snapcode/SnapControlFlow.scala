@@ -352,7 +352,6 @@ object SnapControlFlow {
     BeFunctionCall(BeFunctionSignature(BeFunctionKind.Operator(BeEntityName.fromLiteral(symbol), if args.size <= 1 then 0 else 1), params, None), args)
   }
 
-  /** A `+` that joins text, which Snap writes as `join`. */
   def isText(value: BeExpression): Boolean = value.staticInformationExpression.staticType == BeDataType.String
 
   /** Snap's `pick random 0 to …` with this upper bound draws from [0, 1) like `random()`: a fractional bound

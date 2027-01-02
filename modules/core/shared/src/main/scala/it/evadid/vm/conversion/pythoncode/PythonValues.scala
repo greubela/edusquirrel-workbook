@@ -280,7 +280,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     def isText(expression: BeExpression) = expression.staticInformationExpression.staticType == BeDataType.String
 
     // Python joins text only with text, so other values in a text `+` are converted with str().
-    val joinsText = symbol == "+" && call.arguments.exists(isText)
+    val joinsText = SystemFunctionality.isTextJoin(call)
     val arguments = call.arguments.zipWithIndex.map {
       case (argument, _) if joinsText && !isText(argument) => s"str(${value(argument, scope)})"
       case (argument, index) if call.arguments.size == 2 && OperatorIntrinsics.bare(symbol, index, argument) => value(argument, scope)

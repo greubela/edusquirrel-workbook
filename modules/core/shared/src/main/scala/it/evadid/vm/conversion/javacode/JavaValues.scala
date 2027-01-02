@@ -163,7 +163,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case OperationSignature.OfItems => true
       case _ => false
     })
-    val shows = call.signature.intrinsic.exists(intrinsic => intrinsic == BeIntrinsic.ToText || SystemFunctionality.intrinsics(intrinsic))
+    val shows = SystemFunctionality.isOutput(call.signature) || SystemFunctionality.isToText(call)
     val arguments = call.signature.inputs.zip(TextIntrinsics.writtenArguments(call)).map { (input, argument) =>
       val wanted = if boxed || input.variableType == BeDataType.Int then input.variableType else BeDataType.AnyType
       Option.when(shows)(argument).flatMap(shownByMessage(_, scope)).fold(operandWritten(argument, scope, asNumber(argument, wanted, scope)))(FormWriter.Written(_))
