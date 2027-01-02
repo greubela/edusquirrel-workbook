@@ -17,8 +17,9 @@ private[conversion] object LibraryFilesUsed {
     */
   def in(text: String, language: ProgrammingLanguage): Vector[LibraryFile] = language match {
     case Python =>
-      val used = names(text, PythonTokens.scan(text), (before, after) => after.contains(".") || before.exists(Set("import", "from")))
-      val classes = names(text, PythonTokens.scan(text), (_, _) => true)
+      val words = PythonTokens.words(text)
+      val used = words.filter(word => word.after.contains(".") || word.before.exists(Set("import", "from"))).map(_.name).toSet
+      val classes = words.map(_.name).toSet
       PythonLibraryModule.all.filter(module => used(module.file.name) || module.classes.exists(classes)) match {
         case Vector() => Vector.empty
         case found =>
@@ -27,7 +28,7 @@ private[conversion] object LibraryFilesUsed {
       }
     case Java =>
       val tokens = CFamilyTokens.scan(text)._1
-      val used = names(text, tokens, (_, _) => true) -- names(text, tokens, (before, _) => before.contains("class"))
+      val used = names(text, tokens, _ => true) -- names(text, tokens, _.contains("class"))
       KnownDependencies.all.toVector.flatMap(_.filesIn(Java)).distinct.filter(file => used(file.name))
     case _ => Vector.empty
   }
@@ -38,11 +39,11 @@ private[conversion] object LibraryFilesUsed {
     PythonBindings.anywhere(module) ++ PythonBindings.imported(module, PythonLibraryModule.of(_).isEmpty)
   }
 
-  /** The names `text` writes other than after a dot, where the words or symbols beside them fit. */
-  private def names(text: String, tokens: Vector[SourceToken], fits: (Option[String], Option[String]) => Boolean): Set[String] =
+  /** The names `text` writes other than after a dot, where the word or symbol before them fits. */
+  private def names(text: String, tokens: Vector[SourceToken], fits: Option[String] => Boolean): Set[String] =
     tokens.indices.filter(tokens(_).kind == TokenKind.Word).filter { index =>
       val before = tokens.lift(index - 1).map(_.text(text))
-      !before.contains(".") && fits(before, tokens.lift(index + 1).map(_.text(text)))
+      !before.contains(".") && fits(before)
     }.map(tokens(_).text(text)).toSet
 
   /** The import statements a Python `text` without them needs for the libraries' names it writes. */
