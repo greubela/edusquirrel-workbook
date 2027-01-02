@@ -5,7 +5,6 @@ import it.evadid.vm.execution.python.{StepInstance, StepVariable}
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.vm.state.ProgrammingStateTextBased
-import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 
@@ -60,7 +59,7 @@ class LiveProgramSpec extends FunSuite {
 
   private val execution = TestExecutionContext(CPythonRuntime.programClient)
 
-  private def run(live: LiveProgram): Future[ProgramRunRecord] = ProgramRunAnnotator.result(live.state, LiveProgram.request(randomSeed = 7), execution)
+  private def run(live: LiveProgram): Future[ProgramRunRecord] = execution.programs.run(live.state, LiveProgram.request(randomSeed = 7))
 
   test("the calls a class, an object and the module offer become lines of Python") {
     val creation = program.creation(umlClass("Square")).getOrElse(fail("a class creates objects"))

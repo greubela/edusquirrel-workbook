@@ -1,5 +1,7 @@
 package it.evadid.workbook.registry
 
+import it.evadid.workbook.interactions.programming.forms.{ProgramFormCommands, ShownCode}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ShapeComparison, TurtleDrawingScenes}
 import it.evadid.workbook.interactions.qr.EncodedQrCodes.encoded
 import it.evadid.workbook.sync.Application
 import it.evadid.workbook.abstractions.WorkbookId
@@ -29,6 +31,7 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.session.user.{AllUserInfo, User, UserConfig, UserTokenInfo}
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.vm.analysis.FlowchartGutter
+import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory}
 import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import it.evadid.workbook.sync.destination.BackendDatabase
@@ -100,6 +103,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     .toOption.get.root.element
   private val pythonProgram = ProgrammingState.fromRaw("helper(1)\nforward(10)\n", AppLanguage.Python,
     Set(KnownDependencies.turtle))
+  private val drawn: Seq[TurtleCommand[Double]] = Seq(TurtleCommand.Color("red"), TurtleCommand.Write("a"), TurtleCommand.Forward(10.0))
   private val session = SessionData(at, Map(key -> history), user.user, Some(user.config), AllWorkbookInfo(
     Workbook(WorkbookId("workbook"), WorkbookMetadata(Set(user.user), Set.empty, LanguageMapContentId("workbook/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty),
     WorkbookConfig(None), Map("section" -> 1.5)))
@@ -147,6 +151,11 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       ProgramAnalysis.of(pythonProgram)),
     Sample(WorkerCommands.conversionAnalysis, WorkerCommands.ConversionAnalysisRequest(pythonProgram, Seq(AppLanguage.Java, AppLanguage.Python)),
       ProgrammingStateConverter.conversionAnalysis(pythonProgram, Seq(AppLanguage.Java, AppLanguage.Python))),
+    Sample(ProgramFormCommands.shownCode, ProgramFormCommands.ShownCodeRequest(pythonProgram, AppLanguage.Python, whole = true),
+      ShownCode.project(pythonProgram, AppLanguage.Python)),
+    Sample(ProgramFormCommands.drawing, ProgramFormCommands.DrawingRequest(pythonProgram), TurtleDrawingScenes.drawingScene(drawn).left.map(_.text)),
+    Sample(ProgramFormCommands.drawingComparison, ProgramFormCommands.DrawingComparisonRequest(TurtleGraphic(drawn),
+      TurtleGraphic(drawn), ShapeComparison()), TurtleDrawingScenes.assess(TurtleGraphic(drawn), TurtleGraphic(drawn), ShapeComparison()).left.map(_.text)),
     Sample(QrCommands.calculateQrCode, QrCommands.CalculateQrCodeRequest("https://example.invalid/?q=1", QrErrorCorrection.Q),
       QrCommands.CalculateQrCodeResult(qr, qr.modules)),
     Sample(WorkerCommands.runPython, WorkerCommands.RunPythonRequest("forward(n)", Map("n" -> ujson.Num(10)), Seq("numpy"),

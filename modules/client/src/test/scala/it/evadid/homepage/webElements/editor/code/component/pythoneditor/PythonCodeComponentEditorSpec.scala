@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.component.pythoneditor
 
 
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.workbook.abstractions.feedback.FeedbackState
@@ -8,7 +9,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.editor.code.component.CodeComponentEditor
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.core.util.logging.Logger
 import it.evadid.core.util.logging.derived.PrintToStdLogger
 import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
@@ -53,8 +54,8 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   /** Private methods and the adding buttons are hidden by default; these tests use them unless they configure otherwise. */
   private def editor(state: Var[ProgrammingStateTextBased],
       config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))),
-      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) =
-    CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"), config = config, analyzer = analyzer,
+      forms: ProgramForms = PageWorkers.programForms) =
+    CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"), config = config, forms = forms,
       commitDelay = commitDelay)
 
   /** The automatic commit's pause in these tests, still well above `eventually`'s polling interval. */
@@ -176,7 +177,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       Set(KnownDependencies.turtle)))
     val config = Var(FractionalCodeEditorConfig(FractionalEditorMode.Uml))
     val component = editor(state, config = config,
-      analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer())
+      forms = it.evadid.homepage.control.analysis.LocalWorker.programForms())
     mountedAsync(view(component)) { root =>
       def boxes(name: String) = classes(root).filter(_.getAttribute("data-uml-class") == name)
 
@@ -211,7 +212,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val state = Var(ProgrammingStateTextBased.fromRaw("def helper():\n    return 2\n\ndef main():\n    forward(helper())\n\nmain()\n", Python))
     val runs = Var(Vector.empty[StructurePath])
     val component = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
-      analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer(), runMain = Some(main => runs.update(_ :+ main)))
+      forms = it.evadid.homepage.control.analysis.LocalWorker.programForms(), runMain = Some(main => runs.update(_ :+ main)))
     val main = ProgrammingStateConverter.mainEntries(state.now()).orThrow.head.path
     val owner = ManualOwner()
     val printed = component.printedFlags.observe(using owner)
@@ -232,7 +233,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val state = Var(ProgrammingStateTextBased.fromRaw(text, Python))
     val runs = Var(Vector.empty[StructurePath])
     val component = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
-      analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer(), runMain = Some(main => runs.update(_ :+ main)))
+      forms = it.evadid.homepage.control.analysis.LocalWorker.programForms(), runMain = Some(main => runs.update(_ :+ main)))
     val main = ProgrammingStateConverter.mainEntries(state.now()).orThrow.head.path
     val owner = ManualOwner()
     val printed = component.printedFlags.observe(using owner)
@@ -268,7 +269,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val trace = ProgramTraceSource(Seq(ProgramTraceSource.Run(it.evadid.vm.execution.ProgramEngine.Pyodide,
       Val(FeedbackState.NotRequested), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Python))), EvaTestContext.environment(labels).copy(trace = Some(trace)),
-      Some(List(PythonComponentLanguage.forEvaTab)), analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer())
+      Some(List(PythonComponentLanguage.forEvaTab)), forms = it.evadid.homepage.control.analysis.LocalWorker.programForms())
     val side = selectableTabs(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 

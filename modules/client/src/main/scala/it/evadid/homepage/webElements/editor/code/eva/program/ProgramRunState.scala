@@ -1,9 +1,11 @@
 package it.evadid.homepage.webElements.editor.code.eva.program
 
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import it.evadid.core.datastructures.state.LoadableSignals
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.eva.{EvaConversionTexts, EvaEditorLabels}
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.core.datastructures.state.Loadable
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.{Consequence, ConversionChange}
@@ -92,8 +94,8 @@ object ProgramRunState {
     * stopping at the errors it reaches ([[stopping]], decision D7 of docs/architecture/messages.md).
     */
   def of(answer: Signal[ProgrammingState], left: Signal[Option[Seq[StructurePath]]], running: Signal[Consequence],
-      analyzer: ProgramAnalyzer): Signal[ProgramRunState] =
-    analyzer.statusOf(answer).combineWith(left, running).map {
+      forms: ProgramForms): Signal[ProgramRunState] =
+    LoadableSignals.latestOf(answer)(forms.analysis(_)).combineWith(left, running).map {
       case (_, None, _) => Pending
       case (_, Some(paths), _) if paths.nonEmpty => Blocked(Why.DraftsLeft(paths.map(where).filter(_.nonEmpty).distinct))
       case (Loadable.Pending, _, _) => Pending

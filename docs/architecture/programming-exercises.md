@@ -44,8 +44,8 @@ changes the drawing.
 
 The target (`ShapeTarget`) is either a written drawing (`ShapeTarget.Drawing`) or the drawing a sample solution draws
 (`ShapeTarget.SampleSolution`), which also becomes the task's sample solution. The grader and the target previews run a
-sample solution as every other program runs, through the page's run service (`ExecutionContextInformation.run`,
-engine `PyodideOrStatic`, cached per page), so its drawing is known once that run ended.
+sample solution as every other program runs, through `ProgramForms.run`
+(engine `PyodideOrStatic`, cached per page), so its drawing is known once that run ended.
 
 How a shape test compares (`ShapeComparison`, given to `ProgrammingExercise.recreateTurtleShape` and kept by
 `RecreateShapeGrader`) is one configuration with explicit properties, all off by default:
@@ -156,10 +156,12 @@ usage counts.
 
 [`TurtleGradingLogic`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/TurtleGradingLogic.scala)
 (core) holds the limits (comparable command types, tracing and comparison work, display range), the coverage tolerance
-and the verdict: `checked` accepts a drawing or names its `TurtleDrawingProblem`, `assess` compares within the limits,
-and `verdict` is the verdict every grader, hint and preview uses (a drawing beyond the limits is incorrect).
-Problems are `Message-TurtleDrawing*` language-map entries ([messages](messages.md#translations)). The client's
-`TurtleDrawingScenes` only builds the boards' scenes from core's results.
+and the verdict: `checked` accepts a drawing or names its `TurtleDrawingProblem`, and `assess` compares within the
+limits; the comparison holds the verdict every grader, hint and preview uses. A drawing beyond the limits is incorrect.
+`freeVerdict` judges a drawing without a target.
+Problems are `Message-TurtleDrawing*` language-map entries ([messages](messages.md#translations)).
+`TurtleDrawingScenes` builds the scenes views show from these results, in the worker
+([program forms](program-analysis-and-execution.md#a-program-in-another-form)).
 
 ## State and rendering
 

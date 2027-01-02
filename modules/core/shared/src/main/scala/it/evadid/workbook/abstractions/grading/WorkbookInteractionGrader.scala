@@ -15,7 +15,7 @@ import it.evadid.workbook.interactions.slideshow.SlideshowGrader
 import it.evadid.workbook.interactions.basic.TextAnswerGrader
 import it.evadid.workbook.interactions.blockchain.{HashCollisionGrader, HashPreimageGrader, MinedChainGrader, Sha256PrefixGrader}
 import it.evadid.workbook.interactions.compression.CompressionChallengeGrader
-import it.evadid.workbook.interactions.pixel.PixelTargetGrader
+import it.evadid.workbook.interactions.pixel.{PixelGuessingGrader, PixelTargetGrader}
 import it.evadid.workbook.interactions.network.NetworkAccuracyGrader
 import it.evadid.workbook.interactions.choice.ChoiceGrader
 import it.evadid.workbook.interactions.reorderExercise.ReorderGrader
@@ -142,7 +142,7 @@ object WorkbookInteractionGrader {
     SlideshowGrader.codec, RecreateShapeGrader.codec, TurtleCommandUsageGrader.codec, ProgramStructureGrader.codec,
     TextInputLlmGrader.codec, ProgrammingUnitTestGrader.codec, ProgramDataTestGrader.codec, AssignmentGrader.codec, ImageMarksGrader.codec, PointGroupsGrader.codec,
     MailSortingGrader.codec, MailLinkCheckGrader.codec, TextAnswerGrader.codec, FindLineGrader.codec, Sha256PrefixGrader.codec,
-    HashCollisionGrader.codec, HashPreimageGrader.codec, MinedChainGrader.codec, PixelTargetGrader.codec, NetworkAccuracyGrader.codec, CompressionChallengeGrader.codec,
+    HashCollisionGrader.codec, HashPreimageGrader.codec, MinedChainGrader.codec, PixelTargetGrader.codec, PixelGuessingGrader.codec, NetworkAccuracyGrader.codec, CompressionChallengeGrader.codec,
     RecreateWorldGrader.codec))
 
   /** Graders tagged with their persisted type in `$type`; one codec for all `T` and `A`, which are erased. */

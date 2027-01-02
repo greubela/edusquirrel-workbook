@@ -44,7 +44,7 @@ object CreateSharedSections {
 
   private lazy val snowflakeExercise: List[WorkbookElement] = List(
     text("monks-k4-instructions", "kochSnowflakeTask"),
-    ProgrammingExercise.recreateTurtleShape(ElementId("monks-k4"), ProgrammingStateTextBased.fromRaw(KochStartCode, Java),
+    ProgrammingExercise.recreateTurtleShape(ElementId("monks-k4"), ProgrammingStateTextBased.written(Java, KochStartCode, Set.empty),
       // Turning right keeps the peaks, which point to the left of each side, on the outside.
       ShapeTarget.Drawing(TurtleGraphic(List.fill(3)(kochCommands(270, 2) ++ List(TurtleCommand.Right(120.0))).flatten)),
       comparison = ShapeComparison(LineMatching.Covered()), editorConfig = CreateMonksWorkbook.EditorConfig,
@@ -66,7 +66,7 @@ object CreateSharedSections {
       |    }
       |
       |    public static void main(String[] args) {
-      |        koch(270, 3);
+      |        koch(270.0, 3);
       |    }
       |}
       |""".stripMargin

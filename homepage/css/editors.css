@@ -240,13 +240,9 @@
     width: fit-content;
 }
 
-.be-program-snap-renderer > canvas {
+.be-program-snap-renderer__image {
     display: block;
-}
-
-.be-program-snap-renderer:not(.be-program-snap-renderer--editor) > canvas {
-    width: auto;
-    height: auto;
+    max-width: none;
 }
 
 .be-program-snap-renderer--editor {

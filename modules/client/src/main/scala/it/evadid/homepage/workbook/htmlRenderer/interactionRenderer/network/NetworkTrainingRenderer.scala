@@ -11,9 +11,9 @@ import it.evadid.workbook.interactions.network.{NetworkAnswer, NetworkTrainingIn
 /** The network trainer: the network's drawing with the button opening its editor in full screen. */
 case object NetworkTrainingRenderer extends AnswerView.Factory[NetworkTrainingInteractionFormat.type, NetworkTrainingInteraction] {
   override def answerView(fullInfo: FullInfo, e: NetworkTrainingInteraction, answer: AnswerBinding[State[NetworkTrainingInteractionFormat.type]]): AnswerView =
-    AnswerView.Card(InteractionEditorLabel.NetworkEditor("Title"), div(cls := "network-preview",
+    AnswerView.Card(InteractionEditorLabel.NetworkEditor("Title"), AnswerView.Preview.Shown(div(cls := "network-preview",
       NetworkDrawing(fullInfo, answer.answer.signal.map(_.network).distinct).element,
-      Option.when(e.trains)(p(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NetworkEditor("Trained"), answer.answer.signal.map(current => Seq(current.trainedImages.toString)))))),
+      Option.when(e.trains)(p(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NetworkEditor("Trained"), answer.answer.signal.map(current => Seq(current.trainedImages.toString))))))),
       () => editor(fullInfo, e, answer))
 
   /** The exercise's editor on its `answer`, in the workbook's fullscreen and on its own page. */
