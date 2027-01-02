@@ -33,6 +33,8 @@ final case class StatementPicking(statementOn: Signal[Int => Option[SourceSpan]]
 case class CodeMirrorEditor(
     content: CodeMirrorEditor.Content,
     language: ProgrammingLanguage,
+
+    /** Messages on the code they name: underlined, and a sign in the line gutter of their first line as [[lineNotes]] are. */
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
     createEditor: EditorConfig => Future[CodeMirrorHandle] = settings => CodeMirror.editor(settings).createInstance(),
     firstLineNumber: Signal[Int] = Val(1),
@@ -52,8 +54,8 @@ case class CodeMirrorEditor(
     /** Ranges `[from, to)` of the document the reader may not change (an exercise's locked functions). */
     lockedRanges: Signal[Seq[(Int, Int)]] = Val(Nil),
 
-    /** Notes in the line gutter (their lines, messages and severities; columns are ignored): those of severity
-      * [[Severity.Info]] share an information sign, the others a warning sign.
+    /** Further notes in the line gutter alone (their lines, messages and severities; columns are ignored): those of
+      * severity [[Severity.Info]] share an information sign, the others one sign in the color of the worst.
       */
     lineNotes: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
 
@@ -270,7 +272,8 @@ case class CodeMirrorEditor(
               changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs) *)))(using ctx.owner)
               lockedRanges.distinct.foreach(values => native.setLockedRanges(js.Array(values.map((from, to) =>
                 js.Dynamic.literal(from = from, to = to).asInstanceOf[js.Object]) *)))(using ctx.owner)
-              lineNotes.foreach(values => native.setLineNotes(js.Array(values.map(_.toJsNote) *)))(using ctx.owner)
+              diagnostics.combineWith(lineNotes).map((marked, notes) => (marked ++ notes).distinctBy(note => (note.line, note.message, note.severity)))
+                .foreach(values => native.setLineNotes(js.Array(values.map(_.toJsNote) *)))(using ctx.owner)
               runFlags.foreach(values => native.setRunFlags(js.Array(values.map(_.toJs) *)))(using ctx.owner)
               lineNumbers.foreach(native.setFirstLineNumber)(using ctx.owner)
               caret.signal.foreach(_.foreach { offset =>

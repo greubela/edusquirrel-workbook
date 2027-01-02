@@ -237,7 +237,7 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         js.Dynamic.literal(line = 2, message = "rewritten", severity = "warning"),
         js.Dynamic.literal(line = 2, message = "list item (get)", severity = "info", icon = "info.svg"),
         js.Dynamic.literal(line = 2, message = "print", severity = "info", icon = "info.svg")))
-      tick().map { _ =>
+      tick().flatMap { _ =>
         assertEquals(signs(".cm-edusquirrel-line-info").map(_.getAttribute("title")), List("new list", "list item (get)\n\nprint"))
         assertEquals(signs(".cm-edusquirrel-line-note").map(_.getAttribute("title")), List("rewritten"),
           "information alone shows no warning sign")
@@ -245,6 +245,14 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
           List("cm-edusquirrel-line-slot", "cm-edusquirrel-line-sign cm-edusquirrel-line-info"),
           List("cm-edusquirrel-line-sign cm-edusquirrel-line-note", "cm-edusquirrel-line-sign cm-edusquirrel-line-info")),
           "a lone information sign stands in the information column, after the warning column")
+        handle.setLineNotes(js.Array[js.Object](
+          js.Dynamic.literal(line = 1, message = "rewritten", severity = "warning"),
+          js.Dynamic.literal(line = 1, message = "unknown name", severity = "error")))
+        tick()
+      }.map { _ =>
+        assertEquals(signs(".cm-edusquirrel-line-error").map(_.getAttribute("title")), List("unknown name\n\nrewritten"),
+          "a line with an error and a warning has one sign, the error's")
+        assertEquals(signs(".cm-edusquirrel-line-note").length, 0)
         handle.destroy()
       }
     }

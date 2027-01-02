@@ -463,7 +463,7 @@ td:has(> .number-reading) { position: relative; }
 }
 
 /* A line's markers: the green flag that runs a main method (as in the class diagram) first, then one warning sign
-   summarising the line's warnings, e.g. what switching editors or languages changes in the element starting there,
+   summarising the line's errors (red with one) and warnings, e.g. what switching editors or languages changes in the element starting there,
    then one information sign summarising what the line's code means in the shared model (its built-ins). */
 .edusquirrel-code-mirror .cm-edusquirrel-line-markers {
     min-width: 0;
@@ -494,6 +494,9 @@ td:has(> .number-reading) { position: relative; }
 }
 .edusquirrel-code-mirror .cm-edusquirrel-line-note {
     color: rgb(var(--edusquirrel-diag-warning));
+}
+.edusquirrel-code-mirror .cm-edusquirrel-line-error {
+    color: rgb(var(--edusquirrel-diag-error));
 }
 /* Information is no warning: drawn in the gutter's own (neutral) text colour. */
 .edusquirrel-code-mirror .cm-edusquirrel-line-info {

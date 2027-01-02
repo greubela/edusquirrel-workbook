@@ -382,7 +382,7 @@ object CodeMirror {
     /** Ranges the reader may not change, each `{from, to}`, shown as locked; programmatic changes ([[setDoc]]) apply. */
     def setLockedRanges(ranges: js.Array[js.Object]): Unit = js.native
 
-    /** Notes in the marker gutter, each `{line, message}`; a line's notes share one warning sign. */
+    /** Notes in the marker gutter, each `{line, message, severity, icon}`; a line's errors and warnings share one sign. */
     def setLineNotes(notes: js.Array[js.Object]): Unit = js.native
 
     /** Green flags in the marker gutter, each `{line, title, label, icon, description, warning, disabled}`: a button
