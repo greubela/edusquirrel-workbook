@@ -95,7 +95,7 @@ object BeDataType {
       def spelled(language: ProgrammingLanguage) = language -> error.flatMap(ErrorNames.nameIn(_, language))
         .getOrElse(SourceNames.identifier(capitalized, language))
 
-      LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](Map(spelled(Java), spelled(Python), spelled(ArduinoC)), capitalized)
+      LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](Map(spelled(Java), spelled(Python), spelled(Scala), spelled(ArduinoC)), capitalized)
     }
 
     def formatValueForDisplay(value: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(value)
@@ -110,12 +110,13 @@ object BeDataType {
     }
   }
 
-  /** A mutable, ordered list whose items are `element`s; Python `list[T]`, Java `List<T>` (also for arrays). Values
+  /** A mutable, ordered list whose items are `element`s; Python `list[T]`, Java `List<T>` (also for arrays), Scala `ArrayBuffer[T]`. Values
     * of this type are references: assigning a list shares it.
     */
   case class ListType(element: BeDataType) extends BeUnionType {
     def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](
-      Map(Python -> s"list[${element.formatTypeForDisplay.getInLanguage(Python)}]", Java -> s"List<${ListType.javaReference(element)}>"), "list")
+      Map(Python -> s"list[${element.formatTypeForDisplay.getInLanguage(Python)}]", Java -> s"List<${ListType.javaReference(element)}>",
+        Scala -> s"ArrayBuffer[${element.formatTypeForDisplay.getInLanguage(Scala)}]"), "list")
 
     def formatValueForDisplay(value: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(value)
 
@@ -136,7 +137,8 @@ object BeDataType {
     */
   case class SetType(element: BeDataType) extends BeUnionType {
     def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](
-      Map(Python -> s"set[${element.formatTypeForDisplay.getInLanguage(Python)}]", Java -> s"Set<${ListType.javaReference(element)}>"), "set")
+      Map(Python -> s"set[${element.formatTypeForDisplay.getInLanguage(Python)}]", Java -> s"Set<${ListType.javaReference(element)}>",
+        Scala -> s"mutable.LinkedHashSet[${element.formatTypeForDisplay.getInLanguage(Scala)}]"), "set")
 
     def formatValueForDisplay(value: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(value)
 
@@ -158,7 +160,8 @@ object BeDataType {
   case class DictType(key: BeDataType, value: BeDataType) extends BeUnionType {
     def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](
       Map(Python -> s"dict[${key.formatTypeForDisplay.getInLanguage(Python)}, ${value.formatTypeForDisplay.getInLanguage(Python)}]",
-        Java -> s"Map<${ListType.javaReference(key)}, ${ListType.javaReference(value)}>"), "dict")
+        Java -> s"Map<${ListType.javaReference(key)}, ${ListType.javaReference(value)}>",
+        Scala -> s"mutable.LinkedHashMap[${key.formatTypeForDisplay.getInLanguage(Scala)}, ${value.formatTypeForDisplay.getInLanguage(Scala)}]"), "dict")
 
     def formatValueForDisplay(valueStr: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(valueStr)
 
@@ -315,7 +318,7 @@ object BeDataType {
 
 
   val String = BeDataTypeAtomic(
-    LanguageMap.mapBasedLanguageMap(Map(Python -> "str", Java -> "String", Cpp -> "String")),
+    LanguageMap.mapBasedLanguageMap(Map(Python -> "str", Java -> "String", Scala -> "String", Cpp -> "String")),
     str => {
       val trimmed = str.trim
       val alreadyQuoted =
@@ -333,7 +336,7 @@ object BeDataType {
     Set())
 
   val Numeric = BeDataTypeAtomic(
-    LanguageMap.mapBasedLanguageMap(Map(Python -> "float", Java -> "double")),
+    LanguageMap.mapBasedLanguageMap(Map(Python -> "float", Java -> "double", Scala -> "Double")),
     str => LanguageMap.universalMap(BigDecimal(str.trim).toDouble.toString),
     str => Try(BigDecimal(str.trim)).isSuccess,
     Set(String))
@@ -341,14 +344,14 @@ object BeDataType {
   // Separate integer type, useful for languages like C++ where int/float matters.
   // Can be implicitly cast to Numeric (float) and String.
   val Int = BeDataTypeAtomic(
-    LanguageMap.mapBasedLanguageMap(Map(Python -> "int", Java -> "int", Cpp -> "int")),
+    LanguageMap.mapBasedLanguageMap(Map(Python -> "int", Java -> "int", Scala -> "Int", Cpp -> "int")),
     str => LanguageMap.universalMap(str.trim),
     str => Try(BigInt(str.trim)).isSuccess,
     Set(Numeric, String)
   )
 
   val Boolean = BeDataTypeAtomic(
-    LanguageMap.mapBasedLanguageMap(Map(Python -> "bool", Java -> "boolean")),
+    LanguageMap.mapBasedLanguageMap(Map(Python -> "bool", Java -> "boolean", Scala -> "Boolean")),
     str => LanguageMap.universalMap(str),
     str => {
       val trimmed = str.trim
@@ -358,7 +361,7 @@ object BeDataType {
   )
 
   val Date = BeDataTypeAtomic(
-    LanguageMap.mapBasedLanguageMap(Map(Python -> "date", Java -> "Date")),
+    LanguageMap.mapBasedLanguageMap(Map(Python -> "date", Java -> "Date", Scala -> "java.util.Date")),
     str => LanguageMap.universalMap(str.toString),
     str => {
       val trimmed = str.trim
@@ -369,7 +372,7 @@ object BeDataType {
   )
 
   val Unit = BeDataTypeAtomic(
-    LanguageMap.mapBasedLanguageMap(Map(Python -> "None", Java -> "void")),
+    LanguageMap.mapBasedLanguageMap(Map(Python -> "None", Java -> "void", Scala -> "Unit")),
     str => LanguageMap.universalMap(str.toString),
     str => false,
     Set(String))

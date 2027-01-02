@@ -5,7 +5,6 @@ import it.evadid.vm.code.defining.{
   BeFunctionSignature, BeIntrinsic
 }
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, HumanLanguage}
-import it.evadid.core.util.text.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
@@ -14,9 +13,8 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReferen
 import it.evadid.vm.conversion.intrinsics.{OperatorIntrinsics, SharedOperations, TextIntrinsics}
 import it.evadid.vm.conversion.writing.FormWriter
 import it.evadid.vm.conversion.cfamily.{FlooredRemainder, CountingLoops, WholeDivision}
-import it.evadid.vm.conversion.layer.LayoutStyle
 import it.evadid.vm.conversion.layer.SourceText.indent
-import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
+import it.evadid.vm.conversion.printing.{BraceBlocks, EntryFunction, ModuleLayout}
 import it.evadid.vm.conversion.writing.{PartRole, WrittenPart}
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
@@ -60,7 +58,7 @@ private[vm] object BeToArduino {
   /** The name of the sketch's part. */
   val sketchName = "sketch"
 
-  private def noForm(what: String): Nothing = throw ProgrammingConversionException.unsupported(UnsupportedReason.NoArduinoForm(what))
+  private def noForm(what: String): Nothing = throw ProgrammingConversionException.unsupported(UnsupportedReason.NoForm(what, ArduinoC.name))
 
   /** The names declared so far and the result type of the function being written. */
   private final case class Scope(declared: Set[String], returnType: Option[BeDataType]) {
@@ -134,7 +132,7 @@ private[vm] object BeToArduino {
         case other => false -> statement(other, scope)
       }
       // A sketch always has a setup(): the program's own, else its start, which may be empty.
-      val setup = Option.when(!ownFunctions(ArduinoToNeutral.setupName))(s"void ${ArduinoToNeutral.setupName}() {${indentBody(statements(startBody, scope.copy(declared = Set.empty)))}\n}")
+      val setup = Option.when(!ownFunctions(ArduinoToNeutral.setupName))(BraceBlocks.block(s"void ${ArduinoToNeutral.setupName}() {", statements(startBody, scope.copy(declared = Set.empty))))
       val grouped = members.foldLeft(Vector.empty[(Boolean, String)]) {
         case (done, (true, global)) if done.lastOption.exists(_._1) => done.init :+ (true -> (done.last._2 + "\n" + global))
         case (done, member) => done :+ member
@@ -194,24 +192,17 @@ private[vm] object BeToArduino {
         (lines :+ statement(item, current), after)
       }._1.filter(_.nonEmpty).mkString("\n")
 
-    private def block(header: String, body: BeSequence, scope: Scope): String = s"$header${indentBody(node(body, scope))}\n}"
-
-    private def indentBody(text: String): String = {
-      val lines = text.split("\n").toIndexedSeq
-      val continued = CodeStringBuilderMutable.continuesLiteral(lines)
-      if text.isEmpty then ""
-      else lines.indices.map(index => "\n" + (if continued(index) || lines(index).isEmpty then lines(index) else " " * LayoutStyle.indentUnit + lines(index))).mkString
-    }
+    private def block(header: String, body: BeSequence, scope: Scope): String = BraceBlocks.block(header, node(body, scope))
 
     private def ifElse(condition: BeSequence, thenBody: BeSequence, elseBody: BeSequence, scope: Scope): String = {
-      def branches(otherwise: BeSequence): String = otherwise.body match {
-        case Seq(BeIfElse(nextCondition, nextThen, nextElse)) =>
-          s"\n} else if (${conditionText(nextCondition, scope)}) {${indentBody(node(nextThen, scope))}${branches(nextElse)}"
-        case Seq() => "\n}"
-        case _ => s"\n} else {${indentBody(node(otherwise, scope))}\n}"
-      }
+      def branches(condition: BeSequence, thenBody: BeSequence, otherwise: BeSequence): Vector[(Option[String], String)] =
+        (Some(conditionText(condition, scope)) -> node(thenBody, scope)) +: (otherwise.body match {
+          case Seq(BeIfElse(nextCondition, nextThen, nextElse)) => branches(nextCondition, nextThen, nextElse)
+          case Seq() => Vector.empty
+          case _ => Vector(None -> node(otherwise, scope))
+        })
 
-      s"if (${conditionText(condition, scope)}) {${indentBody(node(thenBody, scope))}${branches(elseBody)}"
+      BraceBlocks.branches(branches(condition, thenBody, elseBody))
     }
 
     private def conditionText(condition: BeSequence, scope: Scope): String = condition.body match {
@@ -314,7 +305,7 @@ private[vm] object BeToArduino {
       val fields = ordered.filter(_ => owner.staticAttributes.isEmpty && owner.attributes.forall(_.initValue.isEmpty))
         .getOrElse(noForm(s"the class ${structName(owner.name)}"))
       val members = fields.map(field => s"${typed(field.signature.attributeType, attributeName(field.signature))};")
-      s"struct ${structName(owner.name)} {${indentBody(members.mkString("\n"))}\n};"
+      BraceBlocks.block(s"struct ${structName(owner.name)} {", members.mkString("\n")) + ";"
     }
 
     // Values
@@ -437,7 +428,7 @@ private[vm] object BeToArduino {
         case ("%" | "fmod", _) if !whole => noForm("the remainder of decimals")
         case ("/", Seq(_, _)) if values.exists(_.staticInformationExpression.staticType == BeDataType.Numeric) => arguments.mkString(" / ")
         case ("/", Seq(dividend, divisor)) =>
-          WholeDivision.write(dividend -> arguments.head, divisor -> arguments(1), operand(_, scope))
+          WholeDivision.write(dividend -> arguments.head, divisor -> arguments(1), whole => s"(double) ${operand(whole, scope)}")
         case ("*", _) if values.exists(isText) => noForm("a repeated text")
         // C would add a number to a text literal's address: the literal is made a String first.
         case ("+", Seq(left, right)) if isText(left) || isText(right) => (left, right) match {

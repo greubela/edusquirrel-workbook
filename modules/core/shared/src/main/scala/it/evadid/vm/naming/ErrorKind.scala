@@ -1,6 +1,6 @@
 package it.evadid.vm.naming
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, Scala}
 
 import scala.annotation.tailrec
 
@@ -51,23 +51,24 @@ object ErrorKind {
 object ErrorNames {
   /** What the class of each kind is called in the languages that have it. */
   private val names: Map[ErrorKind, Map[ProgrammingLanguage, String]] = Map(
-    ErrorKind.General -> Map(Python -> "Exception", Java -> "RuntimeException"),
-    ErrorKind.InvalidArgument -> Map(Python -> "ValueError", Java -> "IllegalArgumentException"),
-    ErrorKind.InvalidNumber -> Map(Java -> "NumberFormatException"),
-    ErrorKind.IndexOutOfRange -> Map(Python -> "IndexError", Java -> "IndexOutOfBoundsException"),
-    ErrorKind.Arithmetic -> Map(Python -> "ZeroDivisionError", Java -> "ArithmeticException"),
-    ErrorKind.InvalidState -> Map(Python -> "RuntimeError", Java -> "IllegalStateException"),
-    ErrorKind.NotSupported -> Map(Python -> "NotImplementedError", Java -> "UnsupportedOperationException"),
-    ErrorKind.MissingObject -> Map(Java -> "NullPointerException"),
-    ErrorKind.MissingKey -> Map(Python -> "KeyError"))
+    ErrorKind.General -> Map(Python -> "Exception", Java -> "RuntimeException", Scala -> "RuntimeException"),
+    ErrorKind.InvalidArgument -> Map(Python -> "ValueError", Java -> "IllegalArgumentException", Scala -> "IllegalArgumentException"),
+    ErrorKind.InvalidNumber -> Map(Java -> "NumberFormatException", Scala -> "NumberFormatException"),
+    ErrorKind.IndexOutOfRange -> Map(Python -> "IndexError", Java -> "IndexOutOfBoundsException", Scala -> "IndexOutOfBoundsException"),
+    ErrorKind.Arithmetic -> Map(Python -> "ZeroDivisionError", Java -> "ArithmeticException", Scala -> "ArithmeticException"),
+    ErrorKind.InvalidState -> Map(Python -> "RuntimeError", Java -> "IllegalStateException", Scala -> "IllegalStateException"),
+    ErrorKind.NotSupported -> Map(Python -> "NotImplementedError", Java -> "UnsupportedOperationException", Scala -> "UnsupportedOperationException"),
+    ErrorKind.MissingObject -> Map(Java -> "NullPointerException", Scala -> "NullPointerException"),
+    ErrorKind.MissingKey -> Map(Python -> "KeyError", Scala -> "NoSuchElementException"))
 
   /** Classes a language has beside [[names]], read as the kind closest to them. Every other error class is read as a
     * [[ErrorKind.General]] one where a program throws or catches it.
     */
-  private val closest: Map[ProgrammingLanguage, Map[String, ErrorKind]] = Map(
-    Python -> Map("BaseException" -> ErrorKind.General, "ArithmeticError" -> ErrorKind.Arithmetic),
-    Java -> Map("Exception" -> ErrorKind.General, "Throwable" -> ErrorKind.General,
-      "ArrayIndexOutOfBoundsException" -> ErrorKind.IndexOutOfRange, "StringIndexOutOfBoundsException" -> ErrorKind.IndexOutOfRange))
+  private val closest: Map[ProgrammingLanguage, Map[String, ErrorKind]] = {
+    val ofJava = Map("Exception" -> ErrorKind.General, "Throwable" -> ErrorKind.General,
+      "ArrayIndexOutOfBoundsException" -> ErrorKind.IndexOutOfRange, "StringIndexOutOfBoundsException" -> ErrorKind.IndexOutOfRange)
+    Map(Python -> Map("BaseException" -> ErrorKind.General, "ArithmeticError" -> ErrorKind.Arithmetic), Java -> ofJava, Scala -> ofJava)
+  }
 
   /** The kind `language` writes an error of `kind` as: the nearest broader one it has a class for, if not `kind` itself. */
   @tailrec def nearest(kind: ErrorKind, language: ProgrammingLanguage): ErrorKind = kind.broader match {

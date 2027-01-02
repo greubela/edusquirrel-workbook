@@ -148,7 +148,7 @@ class ErrorsSpec extends FunSuite {
       val line = source.linesIterator.indexWhere(line => Seq("try", "raise", "class").exists(line.startsWith)) + 1
       assertEquals(rejected(source, Python, Java).toList, List(expected -> Some(line)), source)
     }
-    assertEquals(reasons(python, Python, ArduinoC).toList, List(UnsupportedReason.NoArduinoForm("throw")))
+    assertEquals(reasons(python, Python, ArduinoC).toList, List(UnsupportedReason.NoForm("throw", ArduinoC.name)))
   }
 
   test("a variable made in a block and needed after it is declared before the block in Java, if every way sets it") {
@@ -161,7 +161,7 @@ class ErrorsSpec extends FunSuite {
       "def f(c: bool):\n    while c:\n        x = 1\n    print(x)\n",
       "def f():\n    try:\n        x = 5\n        print(1 // 0)\n    except ZeroDivisionError:\n        print(x)\n",
       "def f():\n    for i in range(1, 5):\n        if i > 1:\n            print(x)\n        x = i\n").foreach(source =>
-      assertEquals(reasons(source, Python, Java).toList, List(UnsupportedReason.VariableOfBlock("x")), source))
+      assertEquals(reasons(source, Python, Java).toList, List(UnsupportedReason.VariableOfBlock("x", Java.name)), source))
     val apart = written("def f(c: bool):\n    if c:\n        x = 1\n        print(x)\n    while c:\n        x = 2\n        print(x)\n    x = 3\n    print(x)\n", Python, Java)
     assertHas(apart, "int x = 1;", "int x = 2;", "int x = 3;")
     val twice = written("def f(c: bool):\n    if c:\n        x = 1\n        print(x)\n    if c:\n        x = 2\n    else:\n        x = 3\n    print(x)\n", Python, Java)

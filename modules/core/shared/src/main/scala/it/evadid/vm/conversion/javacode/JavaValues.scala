@@ -136,7 +136,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case (BeIntrinsic.ToBoolean, Seq(argument)) => argument.staticInformationExpression.staticType match {
         case BeDataType.Boolean => value(argument, scope)
         case BeDataType.Int | BeDataType.Numeric => s"${operand(argument, scope)} != 0"
-        case _ => throw ProgrammingConversionException.unsupported(UnsupportedReason.JavaTruthValue)
+        case _ => throw ProgrammingConversionException.unsupported(UnsupportedReason.TruthValue(Java.name))
       }
       // Java rounds a `double` to a `long`.
       case (BeIntrinsic.RoundHalfUp, _) => s"(int) $form"
@@ -165,7 +165,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       Option.when(shows)(argument).flatMap(shownByMessage(_, scope)).fold(operandWritten(argument, scope, asNumber(argument, wanted, scope)))(FormWriter.Written(_))
     }
     SharedOperations.of(call).flatMap(_.written(Java)).flatMap(forms(_, call.receiver.map(operandWritten(_, scope)).toSeq ++ arguments))
-      .getOrElse(throw ProgrammingConversionException.unsupported(UnsupportedReason.NoJavaForm(call.signature.universalName)))
+      .getOrElse(throw ProgrammingConversionException.unsupported(UnsupportedReason.NoForm(call.signature.universalName, Java.name)))
   }
 
   private def operandWritten(expression: BeExpression, scope: JavaScope): FormWriter.Written = operandWritten(expression, scope, value(expression, scope))
@@ -226,7 +226,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
 
   /** `System.out.println`, `System.err.print`, …. */
   private def printer(call: BeFunctionCall): String = SharedOperations.of(call).flatMap(_.written(Java)).flatMap(_.path).map(_.mkString("."))
-    .getOrElse(throw ProgrammingConversionException.unsupported(UnsupportedReason.NoJavaForm(call.signature.universalName)))
+    .getOrElse(throw ProgrammingConversionException.unsupported(UnsupportedReason.NoForm(call.signature.universalName, Java.name)))
 
   private def callName(call: BeFunctionCall, scope: JavaScope): String = {
     val definition = call.signature
@@ -272,7 +272,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case (expression, index) => if values.size == 2 then operandOf(symbol, index, expression, scope) else operand(expression, scope)
     }
     def formed(written: Seq[String]) = SharedOperations.of(call).flatMap(_.written(Java)).flatMap(forms(_, written.map(FormWriter.Written(_))))
-      .getOrElse(throw ProgrammingConversionException.unsupported(UnsupportedReason.NoJavaForm(symbol)))
+      .getOrElse(throw ProgrammingConversionException.unsupported(UnsupportedReason.NoForm(symbol, Java.name)))
 
     (symbol, values) match {
       case ("==" | "!=", Seq(_, _)) if values.exists {
@@ -282,14 +282,14 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       // Decimals: floor division is the floor of the quotient, Python's remainder (its sign follows the divisor) is Java's
       // shifted by the divisor; JavaToNeutral reads each back.
       case ("//", Seq(_, _)) if call.staticInformationExpression.staticType != BeDataType.Int =>
-        forms(OperatorIntrinsics.floorOfQuotient, arguments.map(FormWriter.Written(_))).mkString
+        forms(OperatorIntrinsics.floorOfQuotient("Math"), arguments.map(FormWriter.Written(_))).mkString
       case ("%", Seq(_, _)) if call.staticInformationExpression.staticType != BeDataType.Int => FlooredRemainder.written(arguments.head, arguments(1))
       // Division is true division: with a decimal operand as written, with two whole numbers one written as a decimal,
       // as Java would truncate (WholeDivision).
       case ("/", Seq(dividend, divisor)) if values.exists(_.staticInformationExpression.staticType == BeDataType.Numeric) =>
         arguments.mkString(" / ")
       case ("/", Seq(dividend, divisor)) =>
-        WholeDivision.write(dividend -> arguments.head, divisor -> arguments(1), operand(_, scope))
+        WholeDivision.write(dividend -> arguments.head, divisor -> arguments(1), whole => s"(double) ${operand(whole, scope)}")
       case ("*", Seq(left, right)) if isText(left) => repeated(left, right)
       case ("*", Seq(left, right)) if isText(right) => repeated(right, left)
       case ("**", Seq(_, _)) if call.staticInformationExpression.staticType == BeDataType.Int => s"(int) ${formed(arguments)}"

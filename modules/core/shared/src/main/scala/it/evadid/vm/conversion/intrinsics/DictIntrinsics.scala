@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, Scala}
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.defining.BeIntrinsic.*
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression}
@@ -28,30 +28,33 @@ private[vm] object DictIntrinsics extends IntrinsicTheme {
   /** The keys or values as a new list: Java's `new ArrayList<>(d.keySet())`, Python's `list(d.keys())`. */
   private def listed(name: String): Notation = shape(E.CollectionOperation(NeutralCollectionOperation.ToList, E.MethodCall(operand(0), name, Nil), Nil)).reading(Method(name))
 
+  /** As [[listed]], in Scala, which calls these methods without parentheses: `ArrayBuffer.from(d.keys)`. */
+  private def member(name: String): Notation = shape(E.CollectionOperation(NeutralCollectionOperation.ToList, E.Member(operand(0), name), Nil)).reading(Method(name))
+
   override val operations: Seq[SharedOperation] = Seq(
-    SharedOperation.construction(DictOf)(Java -> syntax, Python -> syntax)(
+    SharedOperation.construction(DictOf)(Java -> syntax, Scala -> syntax, Python -> syntax)(
       Behaviour.OnCollections(call => Creates(DictEntries(call.arguments.values.grouped(2).foldLeft(Vector.empty[(RuntimeValue, RuntimeValue)])((done, pair) =>
         CollectionOperands.put(done, CollectionOperands.key(pair.head), pair(1))))))),
-    SharedOperation.construction(DictFrom)(Java -> syntax, Python -> call("dict"))(Behaviour.OnCollections(call => call.collection(0) match {
+    SharedOperation.construction(DictFrom)(Java -> syntax, Scala -> syntax, Python -> call("dict"))(Behaviour.OnCollections(call => call.collection(0) match {
       case entries: DictEntries => Creates(entries)
       case _ => ProgramError.raise(ErrorKind.General, "Only a dictionary has entries.")
     })),
-    dictMethod(DictGet)(Java -> method("get"), Python -> index)(call => Answers(call.value(call.key(0)).getOrElse(
+    dictMethod(DictGet)(Java -> method("get"), Scala -> index, Python -> index)(call => Answers(call.value(call.key(0)).getOrElse(
       ProgramError.raise(ErrorKind.MissingKey, s"The dictionary has no key ${call.asItem(0)}.")))),
-    dictMethod(DictGetOrDefault)(Java -> method("getOrDefault"), Python -> method("get"))(call =>
+    dictMethod(DictGetOrDefault)(Java -> method("getOrDefault"), Scala -> method("getOrElse"), Python -> method("get"))(call =>
       Answers(call.value(call.key(0)).getOrElse(call.argument(1)))),
-    dictMethod(DictPut)(Java -> method("put"), Python -> index)(call =>
+    dictMethod(DictPut)(Java -> method("put"), Scala -> index.reading(Method("put"), Method("update")), Python -> index)(call =>
       Changes(DictEntries(CollectionOperands.put(call.entries, call.key(0), call.argument(1))))),
-    dictMethod(DictContainsKey)(Java -> method("containsKey"),
+    dictMethod(DictContainsKey)(Java -> method("containsKey"), Scala -> method("contains"),
       Python -> shape(E.CollectionOperation(NeutralCollectionOperation.Contains, operand(0), Seq(operand(1)))))(
       call => Answers(RuntimeValue.truth(call.value(call.key(0)).nonEmpty))),
     // Java's `remove` and Python's `pop(k, None)` ignore a missing key; Python's `pop(k)` is read alike.
-    dictMethod(DictRemove)(Java -> method("remove"),
+    dictMethod(DictRemove)(Java -> method("remove"), Scala -> method("remove").reading(Method("subtractOne")),
       Python -> shape(E.MethodCall(operand(0), "pop", Seq(operand(1), E.NoneValue))).reading(Method("pop")))(call =>
       Changes(DictEntries(call.entries.filterNot(_._1 == call.key(0))))),
-    dictMethod(DictSize)(Java -> method("size"), Python -> call("len"))(call => Answers(RuntimeValue.Num(call.entries.size.toDouble))),
-    dictMethod(DictKeys)(Java -> listed("keySet"), Python -> listed("keys"))(call => Creates(ListItems(call.entries.map(_._1)))),
-    dictMethod(DictValues)(Java -> listed("values"), Python -> listed("values"))(call => Creates(ListItems(call.entries.map(_._2)))))
+    dictMethod(DictSize)(Java -> method("size"), Scala -> field("size").reading(Method("size")), Python -> call("len"))(call => Answers(RuntimeValue.Num(call.entries.size.toDouble))),
+    dictMethod(DictKeys)(Java -> listed("keySet"), Scala -> member("keys").reading(Method("keySet")), Python -> listed("keys"))(call => Creates(ListItems(call.entries.map(_._1)))),
+    dictMethod(DictValues)(Java -> listed("values"), Scala -> member("values"), Python -> listed("values"))(call => Creates(ListItems(call.entries.map(_._2)))))
 
   /** `Map.of(k1, v1, k2, v2, …)`: an even number of arguments, alternating keys and values. */
   private def alternating(arguments: Seq[NeutralExpression]): Option[NeutralExpression] =

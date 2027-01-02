@@ -6,9 +6,10 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
 
 /** Writes a shared operation's form ([[SourceForm]]) in a text language: the counterpart of reading it. How the operands
   * are written there is the language's writer's ([[FormWriter.Written]]), and so are the parts of a [[SourceForm.Shape]]
-  * with syntax of the language (`own`: `None`, `a in b`), given how the parts inside them are written.
+  * with syntax of the language (`own`: `None`, `a in b`), given how the parts inside them are written. An item's position stands in `brackets`.
   */
-private[conversion] final class FormWriter(own: PartialFunction[(NeutralExpression, NeutralExpression => FormWriter.Written), FormWriter.Written]) {
+private[conversion] final class FormWriter(own: PartialFunction[(NeutralExpression, NeutralExpression => FormWriter.Written), FormWriter.Written],
+    brackets: (String, String) = ("[", "]")) {
 
   import FormWriter.Written
 
@@ -21,7 +22,7 @@ private[conversion] final class FormWriter(own: PartialFunction[(NeutralExpressi
       case Seq(only) => symbol + (if symbol.last.isLetter then " " else "") + only.operand
       case several => several.zipWithIndex.map((operand, index) => if several.size == 2 then operand.operandOf(symbol, index) else operand.operand).mkString(s" $symbol ")
     })
-    case SourceForm.Index => Some(s"${operands.head.operand}[${operands(1).value}]${operands.lift(2).fold("")(assigned => s" = ${assigned.value}")}")
+    case SourceForm.Index => Some(s"${operands.head.operand}${brackets._1}${operands(1).value}${brackets._2}${operands.lift(2).fold("")(assigned => s" = ${assigned.value}")}")
     case SourceForm.Shape(source) => Some(written(source, operands).value)
     case SourceForm.Syntax => None
   }

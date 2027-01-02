@@ -17,14 +17,12 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.cfamily.CountingLoops
 import it.evadid.vm.conversion.project.SourceKind
-import it.evadid.vm.conversion.writing.{PartRole, WritingPattern, WrittenPart}
-import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
-import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
+import it.evadid.vm.conversion.writing.{PartRole, WrittenPart}
+import it.evadid.vm.conversion.printing.{BlockVariables, BraceBlocks, EntryFunction, ModuleLayout, UsedCollections}
+import it.evadid.vm.modules.SetFunctionality
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.layer.{LayoutStyle}
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
-import it.evadid.core.util.text.CodeStringBuilderMutable
 
 
 /** The one writer of Java: a `BeExpression` as Java text in the normalized form the reading patterns produce (`i = i + 1`,
@@ -87,6 +85,7 @@ private[vm] object BeToJava {
 
     import names.*
 
+    private val blocks = BlockVariables(javaName)
     private val nodes = root.subtree
     private val hierarchy = ClassHierarchy.of(root)
     /** Counters of counting loops, which Java declares as `int`. */
@@ -105,13 +104,7 @@ private[vm] object BeToJava {
       case definition: BeDefineFunction if definition.signature.owner.isEmpty => definition.signature.universalName
     }.toSet
 
-    if statements.exists {
-      case definition: BeDefineClass => definition.name.universalInterpretation() == "turtle"
-      case _ => false
-    } && nodes.exists {
-      case call: BeFunctionCall => TurtleOperations.isTurtleMethod(call.signature)
-      case _ => false
-    } then throw ProgrammingConversionException.unsupported(UnsupportedReason.TurtleClassConflict)
+    if TurtleOperations.conflictsWith(root) then throw ProgrammingConversionException.unsupported(UnsupportedReason.TurtleClassConflict)
 
     val initialScope: JavaScope = JavaScope(Set.empty, insideMain = false, None, Set.empty, 0, None)
 
@@ -131,18 +124,8 @@ private[vm] object BeToJava {
       * written as new lists.
       */
     def imports(whole: BeStartProgram): Option[String] = {
-      def uses(operation: BeFunctionSignature => Boolean, dataType: BeDataType => Boolean) = whole.subtree.exists {
-        case call: BeFunctionCall => operation(call.signature)
-        case variable: BeDefineVariable => dataType(variable.variableType)
-        case attribute: BeDefineAttribute => dataType(attribute.signature.attributeType)
-        case _ => false
-      }
-
-      val lists = uses(definition => ListFunctionality.isListOperation(definition) ||
-        definition.intrinsic.exists(Set(BeIntrinsic.DictKeys, BeIntrinsic.DictValues)), _.isInstanceOf[BeDataType.ListType])
-      val lines = Option.when(lists)(listImports).toSeq ++
-        Option.when(uses(SetFunctionality.isSetOperation, _.isInstanceOf[BeDataType.SetType]))(setImports) ++
-        Option.when(uses(DictFunctionality.isDictOperation, _.isInstanceOf[BeDataType.DictType]))(mapImports)
+      val used = UsedCollections.of(whole)
+      val lines = Option.when(used.lists)(listImports).toSeq ++ Option.when(used.sets)(setImports) ++ Option.when(used.dicts)(mapImports)
       Option.when(lines.nonEmpty)(lines.flatMap(_.linesIterator).distinct.sorted.mkString("\n"))
     }
 
@@ -177,7 +160,7 @@ private[vm] object BeToJava {
       program.startSequence.toSeq.flatMap(_.body).collect { case definition: BeDefineFunction => definition }
         .groupBy(definition => entityName(definition.signature.name) -> definition.signature.inputs.map(_.variableType))
         .collectFirst { case ((name, _), definitions) if definitions.size > 1 => name }
-        .foreach(name => throw ProgrammingConversionException.unsupported(UnsupportedReason.DuplicateJavaFunction(name)))
+        .foreach(name => throw ProgrammingConversionException.unsupported(UnsupportedReason.DuplicateFunction(Java.name, name)))
       val layout = ModuleLayout.of(program)
       // Classes alone (and no start) need no module class: their text is the program.
       if entryBody.isEmpty && layout.main.isEmpty && layout.module.forall {
@@ -290,108 +273,28 @@ private[vm] object BeToJava {
       body.zipWithIndex.foldLeft((Vector.empty[String], scope)) { case ((lines, current), (item, index)) =>
         // Java ends a variable with the block that makes it: one needed outside the block is declared before the statement.
         // Java asks for its value on every way to a use, which a way without one has in no language.
-        val (declarations, declared) = madeInside(item, body.drop(index + 1), current).foldLeft((Vector.empty[String], current)) {
-          case ((done, known), variable) if always(item, javaName(variable)) && !needs(item, javaName(variable)) =>
+        val (declarations, declared) = blocks.neededOutside(item, body.drop(index + 1), current.declared).foldLeft((Vector.empty[String], current)) {
+          case ((done, known), variable) if blocks.always(item, javaName(variable)) && !blocks.needs(item, javaName(variable)) =>
             val (text, next) = statement(variable.copy(initValue = None), known)
             (done :+ text, next)
-          case (_, variable) => throw ProgrammingConversionException.unsupported(UnsupportedReason.VariableOfBlock(javaName(variable)))
+          case (_, variable) => throw ProgrammingConversionException.unsupported(UnsupportedReason.VariableOfBlock(javaName(variable), Java.name))
         }
         val (text, after) = statement(item, declared)
         ((lines ++ declarations) :+ text, after)
       }
-
-    /** The undeclared variables the blocks of `statement` make that are needed outside the block that makes them: by
-      * `later` statements, or by `statement` itself, in another block of it or in a loop's next pass.
-      */
-    private def madeInside(statement: BeExpression, later: Seq[BeExpression], scope: JavaScope): Seq[BeDefineVariable] = statement match {
-      case _: BeDefineClass | _: BeDefineFunction => Nil
-      case _ => setInside(statement).distinctBy(javaName).filter(variable => !scope.declared(javaName(variable)) &&
-        (needs(statement, javaName(variable)) || needs(BeSequence.optionalBody(later.toList), javaName(variable))))
-    }
-
-    /** The variables the blocks of `statement` set, a loop's own too. */
-    private def setInside(statement: BeExpression): Seq[BeDefineVariable] = statement.subtree.collect {
-      case inner: BeSequence => inner.body.flatMap(assigned)
-      case loop: BeFor => Seq(loop.variable)
-      case loop: BeForEach => Seq(loop.variable)
-    }.flatten.toSeq
-
-    /** Whether every way through `expression` gives the variable `name` a value or leaves what stands around it. */
-    private def always(expression: BeExpression, name: String): Boolean = expression match {
-      case sequence: BeSequence => sequence.body.exists(always(_, name))
-      case BeIfElse(_, thenBody, elseBody) => always(thenBody, name) && always(elseBody, name)
-      case BeTry(body, handlers) => always(body, name) && handlers.forall(handler => always(handler.body, name))
-      case _: BeReturn | _: BeThrow => true
-      case BeDefineVariable(_, _, None) => false
-      case other => assigned(other).exists(javaName(_) == name)
-    }
-
-    private def assigned(statement: BeExpression): Option[BeDefineVariable] = statement match {
-      case BeAssignVariable(target, _) => Some(target)
-      case defined: BeDefineVariable => Some(defined)
-      case _ => None
-    }
-
-    /** Whether `expression` uses the variable `name` before giving it a value itself. */
-    private def needs(expression: BeExpression, name: String): Boolean = expression match {
-      case BeUseValue(BeUseValueReference(variable), _) => javaName(variable) == name
-      case sequence: BeSequence => sequence.body.find(statement => needs(statement, name) || gives(statement, name)).exists(needs(_, name))
-      case loop: BeFor if javaName(loop.variable) == name => needs(loop.start, name) || needs(loop.end, name)
-      case loop: BeForEach if javaName(loop.variable) == name => needs(loop.collection, name)
-      case BeTry(body, handlers) => needs(body, name) || handlers.exists(handler => !handler.variable.exists(javaName(_) == name) && needs(handler.body, name))
-      case other => other.children.exists(needs(_, name))
-    }
-
-    /** Whether a statement after `statement` finds the variable `name` with a value, or made by `statement`; a loop's
-      * variable is, as [[sequence]] makes it before the loop.
-      */
-    private def gives(statement: BeExpression, name: String): Boolean = always(statement, name) || (statement match {
-      case loop: BeFor => javaName(loop.variable) == name
-      case loop: BeForEach => javaName(loop.variable) == name
-      case other => assigned(other).exists(javaName(_) == name)
-    })
 
     /** A sequence, a block: what it declares ends with it. A loop whose variable later statements read, which Python keeps
       * after the loop, gets that variable declared before it with a default (Java requires a value), and the loop copies
       * into it ([[countingLoop]]).
       */
     private def sequence(sequence: BeSequence, scope: JavaScope): (String, JavaScope) = {
-      def usedAfter(loopVariable: BeDefineVariable, index: Int) = {
-        val name = javaName(loopVariable)
-        !scope.declared(name) && !sequence.body.take(index).exists {
-          case BeAssignVariable(assigned, _) => javaName(assigned) == name
-          case defined: BeDefineVariable => javaName(defined) == name
-          case _ => false
-        } && sequence.body.drop(index + 1).exists(WritingPattern.mentions(_, name, javaName))
-      }
-
-      val body = sequence.body.zipWithIndex.flatMap {
-        case (loop: BeFor, index) if usedAfter(loop.variable, index) => Seq(BeAssignVariable(loop.variable, BeUseValue(BeDataValueLiteral("0"), None)), loop)
-        case (loop: BeForEach, index) if usedAfter(loop.variable, index) =>
-          val default = ListFunctionality.defaultItem(loop.variable.variableType).fold(BeUseValue(BeDataValueUnit(), None))(raw =>
-            BeUseValue(BeDataValueLiteral(raw), None))
-          Seq(BeAssignVariable(loop.variable, default), loop)
-        case (statement, _) => Seq(statement)
-      }
-      val (lines, after) = statements(body, scope)
+      val (lines, after) = statements(blocks.keepingLoopVariables(sequence, scope.declared), scope)
       lines.filter(_.nonEmpty).mkString("\n") -> after.copy(declared = scope.declared)
     }
 
-    /** A header, the indented body and the closing brace. */
     private def block(header: String, body: BeSequence, scope: JavaScope): (String, JavaScope) = {
       val (text, after) = node(body, scope)
-      s"$header${indentBody(text)}\n}" -> after
-    }
-
-    /** The lines of a block body after its opening brace, each indented; a line continuing a multi-line literal keeps
-      * its text, an empty body has no line.
-      */
-    private def indentBody(text: String): String = {
-      val lines = text.split("\n").toIndexedSeq
-      val continued = CodeStringBuilderMutable.continuesLiteral(lines)
-      if text.isEmpty then ""
-      else lines.indices.map(index => "\n" + (if continued(index) || lines(index).isEmpty then lines(index)
-      else " " * LayoutStyle.java.indent + lines(index))).mkString
+      BraceBlocks.block(header, text) -> after
     }
 
     /** Java names every handler's error, one the program does not name `e` (`e2`, … where that is taken). */
@@ -402,24 +305,22 @@ private[vm] object BeToJava {
         s"$text $handled" -> after.copy(declared = current.declared)
       }
 
+    /** An else branch holding only another if is written as an else-if chain. */
     private def ifElse(condition: BeSequence, thenBody: BeSequence, elseBody: BeSequence, scope: JavaScope): (String, JavaScope) = {
-      val (thenText, afterThen) = node(thenBody, scope)
-      val header = s"if (${conditionText(condition, scope)}) {${indentBody(thenText)}"
-
-      // An else branch holding only another if is written as an else-if chain.
-      def branches(otherwise: BeSequence, current: JavaScope): (String, JavaScope) = otherwise.body match {
-        case Seq(BeIfElse(nextCondition, nextThen, nextElse)) =>
-          val (text, after) = node(nextThen, current)
-          val (rest, end) = branches(nextElse, after)
-          s"\n} else if (${conditionText(nextCondition, current)}) {${indentBody(text)}$rest" -> end
-        case Seq() => "\n}" -> current
-        case _ =>
-          val (text, after) = node(otherwise, current)
-          s"\n} else {${indentBody(text)}\n}" -> after
+      def branches(condition: BeSequence, thenBody: BeSequence, otherwise: BeSequence, current: JavaScope): (Vector[(Option[String], String)], JavaScope) = {
+        val (text, after) = node(thenBody, current)
+        val (rest, end) = otherwise.body match {
+          case Seq(BeIfElse(nextCondition, nextThen, nextElse)) => branches(nextCondition, nextThen, nextElse, after)
+          case Seq() => Vector.empty -> after
+          case _ =>
+            val (last, end) = node(otherwise, after)
+            Vector(None -> last) -> end
+        }
+        ((Some(conditionText(condition, current)) -> text) +: rest) -> end
       }
 
-      val (rest, after) = branches(elseBody, afterThen)
-      (header + rest) -> after
+      val (written, after) = branches(condition, thenBody, elseBody, scope)
+      BraceBlocks.branches(written) -> after
     }
 
     /** Java conditions must be booleans: numbers compare with zero and text with the empty string. */
@@ -450,7 +351,7 @@ private[vm] object BeToJava {
         loopBlock(s"for ($counterType $counter = $start; $counter $bound; $counter = $counter ${if down then "-" else "+"} 1) {", counter, body, inner)
       }
 
-      if !scope.declared(name) && !setInside(loop.body).exists(javaName(_) == name) then {
+      if !scope.declared(name) && !blocks.setInside(loop.body).exists(javaName(_) == name) then {
         val counterType = loop.variable.variableType match {
           case BeDataType.Int => "int"
           case _ => "double"

@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, ProgrammingLanguage, Python, Scala, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, SharedFunction}
 import it.evadid.vm.code.usage.BeFunctionCall
@@ -37,9 +37,9 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
   /** As [[numeric]], and the sign or complement of one number. */
   private def signed(symbol: String): Seq[BeFunctionSignature] = numeric(symbol) ++ Seq(Whole, Numeric).map(number => unary(symbol, number, number))
 
-  /** `symbol` in the languages that write operators as symbols; in Java and Arduino C spelled `cFamily`. */
+  /** `symbol` in the languages that write operators as symbols; in Java, Scala and Arduino C spelled `cFamily`. */
   private def symbols(symbol: String, cFamily: String): Seq[(ProgrammingLanguage, Notation)] =
-    Seq(Java -> operator(cFamily), ArduinoC -> operator(cFamily), Python -> operator(symbol))
+    Seq(Java -> operator(cFamily), Scala -> operator(cFamily), ArduinoC -> operator(cFamily), Python -> operator(symbol))
 
   private def symbols(symbol: String): Seq[(ProgrammingLanguage, Notation)] = symbols(symbol, symbol)
 
@@ -62,7 +62,7 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
     Seq(
       entry(symbol, binary(symbol, Text, Text, Truth))(
         Java -> shape(E.Binary(operator, E.MethodCall(operand(0), "compareTo", Seq(operand(1))), E.Literal("0"))),
-        ArduinoC -> IntrinsicTheme.operator(symbol), Python -> IntrinsicTheme.operator(symbol), block(selector))(
+        Scala -> IntrinsicTheme.operator(symbol), ArduinoC -> IntrinsicTheme.operator(symbol), Python -> IntrinsicTheme.operator(symbol), block(selector))(
         truth(operands => chained(operands.texts)(texts))),
       entry(symbol, binary(symbol, Numeric, Numeric, Truth))(symbols(symbol) :+ block(selector) *)(truth(operands => chained(operands.numbers)(numbers))))
   }
@@ -104,7 +104,7 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
       number(values => if values.size == 1 then -values.head else values.head - values.tail.sum)),
     entry("*", numeric("*") *)(symbols("*") :+ block("reportVariadicProduct") *)(number(_.product)),
     entry("*", binary("*", Text, Whole, Text), binary("*", Whole, Text, Text))(
-      Java -> method("repeat"), Python -> operator("*"), block("reportVariadicProduct"))(Behaviour.Computed { operands =>
+      Java -> method("repeat"), Scala -> operator("*"), Python -> operator("*"), block("reportVariadicProduct"))(Behaviour.Computed { operands =>
       val (content, count) = operands.values match {
         case List(RuntimeValue.Text(content), count) => (content, count.number)
         case values => (values(1).text, values.head.number)
@@ -115,13 +115,14 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
     }),
     entry("/", binary("/", Numeric, Numeric, Numeric))(symbols("/") :+ block("reportQuotient") *)(ofTwo(divided)),
     // Java's `floorDiv` takes whole numbers; of decimals it is the floor of the quotient.
-    entry("//", numeric("//") *)(Java -> call("Math", "floorDiv").reading(floorOfQuotient), Python -> operator("//"), SnapLanguage -> syntax)(ofTwo(floorDivided)),
-    entry("%", numeric("%") *)(Java -> call("Math", "floorMod"), Python -> operator("%"), ArduinoC -> syntax, block("reportModulus"))(ofTwo(remainder)),
-    entry("fmod", numeric("fmod") *)(Java -> operator("%"), ArduinoC -> operator("%"), Python -> call("math", "fmod"), SnapLanguage -> syntax)(ofTwo(signedRemainder)),
-    entry("**", binary("**", Numeric, Numeric, Numeric))(Java -> call("Math", "pow"), Python -> operator("**"), block("reportPower"))(ofTwo(math.pow)))
+    entry("//", numeric("//") *)(Java -> call("Math", "floorDiv").reading(floorOfQuotient("Math")),
+      Scala -> scalaMath("floorDiv").reading(scalaMathOwners.map(floorOfQuotient) *), Python -> operator("//"), SnapLanguage -> syntax)(ofTwo(floorDivided)),
+    entry("%", numeric("%") *)(Java -> call("Math", "floorMod"), Scala -> scalaMath("floorMod"), Python -> operator("%"), ArduinoC -> syntax, block("reportModulus"))(ofTwo(remainder)),
+    entry("fmod", numeric("fmod") *)(Java -> operator("%"), Scala -> operator("%"), ArduinoC -> operator("%"), Python -> call("math", "fmod"), SnapLanguage -> syntax)(ofTwo(signedRemainder)),
+    entry("**", binary("**", Numeric, Numeric, Numeric))(Java -> call("Math", "pow"), Scala -> scalaMath("pow"), Python -> operator("**"), block("reportPower"))(ofTwo(math.pow)))
 
-  /** `Math.floor(a / b)`, as Java writes `//` of decimals. */
-  def floorOfQuotient: SourceForm = SourceForm.Shape(E.Call(Seq("Math", "floor"), Seq(E.Binary(Divide, operand(0), operand(1)))))
+  /** `Math.floor(a / b)`, as Java writes `//` of decimals, and Scala with its `math` as `owner`. */
+  def floorOfQuotient(owner: String): SourceForm = SourceForm.Shape(E.Call(Seq(owner, "floor"), Seq(E.Binary(Divide, operand(0), operand(1)))))
 
   private val comparisons: Seq[SharedOperation] =
     comparison(NeutralOperator.Less, "reportVariadicLessThan")(_ < _, _ < _) ++
@@ -157,12 +158,12 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
       case Seq(left, right) => Some(E.Binary(operator, call(BeIntrinsic.ToNumber, left), right))
       case _ => None
     }
-    Seq(
-      CallPattern(Java, Seq("Math", "floor"), {
-        case Seq(truncated@E.Call(Seq("int"), Seq(_))) => Some(truncated)
-        case _ => None
-      }),
-      CallPattern(Java, Seq("Math", "pow"), decimal(Power)),
+    val truncating: Seq[E] => Option[E] = {
+      case Seq(truncated@E.Call(Seq("int"), Seq(_))) => Some(truncated)
+      case _ => None
+    }
+    ((Java -> "Math") +: scalaMathOwners.map(Scala -> _)).flatMap((language, owner) => Seq(
+      CallPattern(language, Seq(owner, "floor"), truncating), CallPattern(language, Seq(owner, "pow"), decimal(Power)))) ++ Seq(
       CallPattern(Python, Seq("pow"), {
         case Seq(left, right) => Some(E.Binary(Power, left, right))
         case _ => None

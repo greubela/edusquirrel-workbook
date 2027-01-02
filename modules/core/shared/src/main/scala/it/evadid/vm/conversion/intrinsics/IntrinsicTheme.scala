@@ -64,6 +64,11 @@ private[intrinsics] object IntrinsicTheme {
   /** Written as the call of `path`, and only read so. */
   def call(path: String*): Notation = Notation(SourceForm.Call(path))
 
+  /** The names Scala calls the mathematical functions by: its `math`, which it is written with, and Java's `Math`. */
+  val scalaMathOwners: Seq[String] = Seq("math", "Math")
+
+  def scalaMath(name: String): Notation = call("math", name).reading(SourceForm.Call(Seq("Math", name)))
+
   def method(name: String): Notation = Notation(SourceForm.Method(name))
 
   def field(path: String*): Notation = Notation(SourceForm.Field(path))

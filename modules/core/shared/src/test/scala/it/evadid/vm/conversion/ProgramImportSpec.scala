@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.vm.state.ProgramFixtures.drawing
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, English, EvaLanguage, Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, English, EvaLanguage, Java, Python, Scala, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
 import it.evadid.vm.state.{
@@ -42,6 +42,11 @@ class ProgramImportSpec extends FunSuite {
     assert(ProgramImport.plan(ProgramImport.text(whileElse, Python), Set.empty, Python).unsupported.exists(_.kind != DiagnosticKind.Unreadable),
       "while-else parses, but has no shared form")
     assertEquals(ProgramImport.detect(whileElse, Java), Python)
+  }
+
+  test("text that declares something in Scala's words is read as Scala") {
+    assertEquals(ProgramImport.detect("def double(n: Int): Int = n * 2\n\n@main def main(): Unit = {\n    println(double(4))\n}", Python), Scala)
+    assertEquals(ProgramImport.detect("class Hund(var name: String)\n\nval hund = new Hund(\"Rex\")", Java), Scala)
   }
 
   test("ambiguous text goes to the answer's language, then to Java") {

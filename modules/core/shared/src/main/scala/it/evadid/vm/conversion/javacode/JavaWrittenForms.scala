@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.binding.WrittenForms
 import it.evadid.vm.conversion.cfamily.{CountingLoops, WholeDivision}
@@ -25,7 +26,7 @@ private[conversion] object JavaWrittenForms extends WrittenForms {
   val superConstructorWritten: PatternInfo = PatternInfo("java-super-constructor-written", relevant = true)
 
   override val patterns: Vector[PatternInfo] = Vector(boundRewritten, JavaImplicitWidening.castDropped, divisionSpelledOtherwise,
-    EmptyCheck.asComparison, overrideWritten, superConstructorWritten, ErrorIntrinsics.shownByMessage)
+    EmptyCheck.asComparison(Java), overrideWritten, superConstructorWritten, ErrorIntrinsics.shownByMessage(Java))
 
   override def taken(value: BeExpression, wanted: BeDataType): Option[PatternInfo] =
     Option.when(JavaImplicitWidening.castLeftOut(value, wanted))(JavaImplicitWidening.castDropped)

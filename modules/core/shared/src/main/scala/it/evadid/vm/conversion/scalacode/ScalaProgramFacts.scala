@@ -18,6 +18,9 @@ private[conversion] final case class ScalaClassFacts(name: String, superclass: O
   */
 private[conversion] final case class ScalaProgramFacts(classes: Map[String, ScalaClassFacts], functions: Map[(String, Int), Option[ScalaType]],
     variables: Map[String, Option[ScalaType]]) {
+  /** These facts and those of the program's `other` modules. */
+  def ++(other: ScalaProgramFacts): ScalaProgramFacts = ScalaProgramFacts(classes ++ other.classes, functions ++ other.functions, variables ++ other.variables)
+
   /** The class `name` and those it inherits from, nearest first. */
   private def lineage(name: String): Vector[ScalaClassFacts] =
     Lineage.of[String](name, identity, classes.get(_).flatMap(_.superclass).toSeq).flatMap(classes.get)
@@ -47,6 +50,12 @@ private[conversion] object ScalaProgramFacts {
   def visibility(modifiers: Vector[ScalaModifier]): BeVisibility =
     if modifiers.contains(ScalaModifier.Private) then BeVisibility.Private
     else if modifiers.contains(ScalaModifier.Protected) then BeVisibility.Protected else BeVisibility.Public
+
+  /** A class without an access modifier is the program's own, as Python's classes are. */
+  def classVisibility(modifiers: Vector[ScalaModifier]): BeVisibility = visibility(modifiers) match {
+    case BeVisibility.Public => BeVisibility.Package
+    case other => other
+  }
 
   /** The parameters of `owner`'s constructor its methods read, which the class keeps as attributes of its own. */
   def kept[P](owner: ScalaClassDef[P]): Vector[ScalaParameter[P]] = owner.parameters.filter(parameter => parameter.attribute.isEmpty && owner.members.exists {

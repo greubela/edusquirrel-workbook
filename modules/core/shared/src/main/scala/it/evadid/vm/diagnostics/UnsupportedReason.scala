@@ -115,8 +115,8 @@ enum UnsupportedReason derives ReadWriter {
   case CoveredHandlerIn(covered: String, earlier: String, language: String, instead: String)
   /** A handler naming its error like a variable of the same scope. */
   case HandlerVariableTaken(variable: String)
-  /** A variable made inside a block and needed outside it, where the language ends it with the block (Java). */
-  case VariableOfBlock(variable: String)
+  /** A variable made inside a block and needed outside it, where `language` ends it with the block (Java, Scala). */
+  case VariableOfBlock(variable: String, language: String)
   case ExplicitTypeArguments
   case AnonymousClasses
   case GenericConstruction
@@ -210,13 +210,14 @@ enum UnsupportedReason derives ReadWriter {
   case SnapRandomBounds
   case BlockSelector
   case TurtleClassConflict
-  case DuplicateJavaFunction(name: String)
+  case DuplicateFunction(language: String, name: String)
   case MainClassBesideModule
-  case NoJavaForm(call: String)
-  case NoArduinoForm(construct: String)
+  /** A call or construct `language` has no form for. */
+  case NoForm(construct: String, language: String)
   /** An Arduino C struct: its type, definition or member access (not supported for now). */
   case ArduinoStructs
-  case JavaTruthValue
+  /** An argument of `bool(...)` that `language` has no truth value for. */
+  case TruthValue(language: String)
   case ArrayItemsNeeded
   /** A table's columns or value call a function, which Python's form would call for every row. */
   case TableParts

@@ -4,7 +4,8 @@ import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.javacode.JavaAstElement
 import it.evadid.vm.conversion.neutral.NeutralType
 import it.evadid.vm.conversion.pythoncode.PythonAstElement
-import it.evadid.vm.conversion.views.{ArduinoDeclarationQueries, JavaDeclarationQueries, PythonDeclarationQueries}
+import it.evadid.vm.conversion.scalacode.ScalaAstElement
+import it.evadid.vm.conversion.views.{ArduinoDeclarationQueries, JavaDeclarationQueries, PythonDeclarationQueries, ScalaDeclarationQueries}
 import it.evadid.vm.conversion.arduinocode.ArduinoAstElement
 
 /** Read-only source queries. Only the language instances inspect the concrete declaration nodes. */
@@ -20,6 +21,8 @@ private[conversion] object Declarations {
   given Declarations[PythonAstElement[Phase.Parsed]] = PythonDeclarationQueries
 
   given Declarations[ArduinoAstElement[Phase.Parsed]] = ArduinoDeclarationQueries
+
+  given Declarations[ScalaAstElement[Phase.Parsed]] = ScalaDeclarationQueries
 }
 
 final case class DeclarationModifiers(visibility: BeVisibility, isStatic: Boolean = false,

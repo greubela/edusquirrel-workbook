@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, ProgrammingLanguage, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, ProgrammingLanguage, Python, Scala, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeIntrinsic, SharedFunction}
 import it.evadid.vm.code.defining.BeIntrinsic.*
@@ -34,15 +34,15 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
   private def copied(source: E) = E.CollectionOperation(NeutralCollectionOperation.ToList, source, Nil)
 
   override val operations: Seq[SharedOperation] = Seq(
-    SharedOperation.construction(ListOf)(Java -> syntax, Python -> syntax, ArduinoC -> syntax, SnapLanguage -> syntax)(
+    SharedOperation.construction(ListOf)(Java -> syntax, Scala -> syntax, Python -> syntax, ArduinoC -> syntax, SnapLanguage -> syntax)(
       Behaviour.OnCollections(call => Creates(ListItems(call.arguments.values.toVector)))),
-    SharedOperation.construction(ListFilled)(Java -> syntax, Python -> syntax, ArduinoC -> syntax, SnapLanguage -> syntax)(
+    SharedOperation.construction(ListFilled)(Java -> syntax, Scala -> syntax, Python -> syntax, ArduinoC -> syntax, SnapLanguage -> syntax)(
       Behaviour.OnCollections { call =>
         val length = call.argument(0).number
         if length != math.rint(length) || length < 0 then ProgramError.raise(ErrorKind.General, s"A list cannot have ${call.argument(0).text} items.")
         if length > call.room() then TooLarge else Creates(ListItems(Vector.fill(length.toInt)(call.argument(1))))
       }),
-    SharedOperation.construction(ListTable)(Java -> call("WorkbookHelper", "table"), Python -> syntax, SnapLanguage -> syntax)(
+    SharedOperation.construction(ListTable)(Java -> call("WorkbookHelper", "table"), Scala -> syntax, Python -> syntax, SnapLanguage -> syntax)(
       Behaviour.OnCollections { call =>
         val sizes = Seq(call.argument(0), call.argument(1)).map(_.number)
         if sizes.exists(size => size != math.rint(size) || size < 0) then
@@ -51,32 +51,32 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
         if rows * (columns + 1) > call.room() then TooLarge
         else CreatesRows(Vector.fill(rows.toInt)(ListItems(Vector.fill(columns.toInt)(call.argument(2)))))
       }),
-    SharedOperation.construction(ListFrom)(Java -> syntax, Python -> call("list"))(
+    SharedOperation.construction(ListFrom)(Java -> syntax, Scala -> syntax, Python -> call("list"))(
       Behaviour.OnCollections(call => Creates(ListItems(call.collection(0).visited)))),
     listMethod(ListGet)(
-      Java -> method("get").reading(SourceForm.Index), Python -> index, ArduinoC -> index, SnapLanguage -> syntax)(
+      Java -> method("get").reading(SourceForm.Index), Scala -> index, Python -> index, ArduinoC -> index, SnapLanguage -> syntax)(
       call => Answers(call.items(call.position(0)))),
     listMethod(ListSet)(
-      Java -> method("set").reading(SourceForm.Index), Python -> index, ArduinoC -> index, SnapLanguage -> syntax)(
+      Java -> method("set").reading(SourceForm.Index), Scala -> index.reading(Method("update")), Python -> index, ArduinoC -> index, SnapLanguage -> syntax)(
       call => Changes(ListItems(call.items.updated(call.position(0), call.argument(1))))),
     listMethod(ListAppend)(
-      Java -> method("add"), Python -> method("append"), SnapLanguage -> syntax)(call => Changes(ListItems(call.items :+ call.argument(0)))),
+      Java -> method("add"), Scala -> method("append").reading(Method("addOne")), Python -> method("append"), SnapLanguage -> syntax)(call => Changes(ListItems(call.items :+ call.argument(0)))),
     listMethod(ListLength)(
-      Java -> method("size").reading(Field(Seq("length"))), Python -> call("len"), SnapLanguage -> syntax)(
+      Java -> method("size").reading(Field(Seq("length"))), Scala -> field("size").reading(Method("size"), Method("length")), Python -> call("len"), SnapLanguage -> syntax)(
       call => Answers(RuntimeValue.Num(call.items.size.toDouble))),
     listMethod(ListContains)(
-      Java -> method("contains"), Python -> shape(E.CollectionOperation(NeutralCollectionOperation.Contains, operand(0), Seq(operand(1)))),
+      Java -> method("contains"), Scala -> method("contains"), Python -> shape(E.CollectionOperation(NeutralCollectionOperation.Contains, operand(0), Seq(operand(1)))),
       SnapLanguage -> syntax)(call => Answers(RuntimeValue.truth(call.items.contains(call.argument(0))))),
     listMethod(ListIndexOf)(
-      Java -> method("indexOf"), Python -> call("index_of").reading(Method("index_of")), SnapLanguage -> syntax)(
+      Java -> method("indexOf"), Scala -> method("indexOf"), Python -> call("index_of").reading(Method("index_of")), SnapLanguage -> syntax)(
       call => Answers(RuntimeValue.Num(call.items.indexOf(call.argument(0)).toDouble))),
     listMethod(ListRemoveAt)(
-      Java -> method("remove"), Python -> method("pop"), SnapLanguage -> syntax) { call =>
+      Java -> method("remove"), Scala -> method("remove"), Python -> method("pop"), SnapLanguage -> syntax) { call =>
       val position = call.position(0)
       Changes(ListItems(call.items.patch(position, Nil, 1)), answers = call.items(position))
     },
     listMethod(ListInsert)(
-      Java -> method("add"), Python -> method("insert"), SnapLanguage -> syntax) { call =>
+      Java -> method("add"), Scala -> method("insert"), Python -> method("insert"), SnapLanguage -> syntax) { call =>
       val size = call.items.size
       // Before the start is the start, as in Python.
       val at = math.max(0, Operands.fromEnd(call.argument(0).number, size))
@@ -84,7 +84,7 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
       Changes(ListItems(call.items.patch(at.toInt, Vector(call.argument(1)), 0)))
     },
     listMethod(ListSlice)(
-      Java -> shape(copied(E.MethodCall(operand(0), "subList", Seq(operand(1), operand(2))))).reading(Method("subList")),
+      Java -> shape(copied(E.MethodCall(operand(0), "subList", Seq(operand(1), operand(2))))).reading(Method("subList")), Scala -> method("slice"),
       Python -> syntax, SnapLanguage -> syntax) { call =>
       val outside = "The part's bounds are outside the list."
       val start = call.arguments.whole(0, outside)(_ >= 0)

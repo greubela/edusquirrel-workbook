@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python, Scala, SnapLanguage}
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue, WorldStep}
 import it.evadid.vm.execution.robot.RobotWorld
@@ -35,6 +35,7 @@ private[evadid] object RobotIntrinsics extends NamedIntrinsicTheme {
     SharedOperation.fixed(RobotFunctionality.method(operation))(
       Python -> call(RobotFunctionality.moduleName, operation.spelled(English, NamingStyle.SnakeCase)),
       Java -> call(RobotFunctionality.moduleName, operation.spelled(English, NamingStyle.CamelCase)),
+      Scala -> call(RobotFunctionality.moduleName, operation.spelled(English, NamingStyle.CamelCase)),
       SnapLanguage -> call(operation.snapSelector))(Behaviour.InWorld(_.robot.fold(WorldStep(failure = Some(stopped(RobotWorld.noWorld))))(world =>
       operation.kind match {
         case Kind.Does(action) => world.apply(action) match {

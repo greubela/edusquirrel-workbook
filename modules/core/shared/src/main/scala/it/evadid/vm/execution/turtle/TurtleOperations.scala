@@ -2,6 +2,8 @@ package it.evadid.vm.execution.turtle
 
 import it.evadid.vm.execution.turtle.TurtleCommand.*
 import it.evadid.vm.conversion.printing.NumberText
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.state.snap.SnapBlockCatalog.{ExtraBlockSpec, PaletteTab, SnapInputKind}
@@ -281,6 +283,18 @@ object TurtleOperations {
   }
 
   def isTurtleMethod(definition: BeFunctionSignature): Boolean = definition.intrinsic.contains(BeIntrinsic.Turtle)
+
+  /** Whether `program` draws with the library and has a class of its own of the library's name. */
+  def conflictsWith(program: BeExpression): Boolean = {
+    val nodes = program.subtree
+    nodes.exists {
+      case owner: BeDefineClass => owner.name.universalInterpretation() == "turtle"
+      case _ => false
+    } && nodes.exists {
+      case call: BeFunctionCall => isTurtleMethod(call.signature)
+      case _ => false
+    }
+  }
 
   /** The library method of `operation`, if programs call it. */
   def libraryMethod(operation: TurtleOperation): Option[BeFunctionSignature] =

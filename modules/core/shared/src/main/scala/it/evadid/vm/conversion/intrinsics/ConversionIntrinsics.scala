@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, Scala, SnapLanguage}
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.execution.behaviour.{Behaviour, ProgramError, RuntimeValue}
 import it.evadid.vm.naming.ErrorKind
@@ -25,10 +25,10 @@ private[vm] object ConversionIntrinsics extends IntrinsicTheme {
 
   override val operations: Seq[SharedOperation] = Seq(
     fixed(namedFunction(BeIntrinsic.ToText, "str", "value" -> AnyType)(Text))(
-      Java -> call("String", "valueOf"), Python -> call("str"), ArduinoC -> call("String"), SnapLanguage -> syntax)(
+      Java -> call("String", "valueOf"), Scala -> syntax.reading(SourceForm.Call(Seq("String", "valueOf"))), Python -> call("str"), ArduinoC -> call("String"), SnapLanguage -> syntax)(
       Behaviour.Computed(operands => RuntimeValue.Text(operands.allShown.mkString))),
     fixed(namedFunction(BeIntrinsic.ToInteger, "int", "value" -> AnyType)(Whole))(
-      Java -> call("Integer", "parseInt"), Python -> call("int"), ArduinoC -> syntax, SnapLanguage -> syntax)(
+      Java -> call("Integer", "parseInt"), Scala -> syntax.reading(SourceForm.Call(Seq("Integer", "parseInt"))), Python -> call("int"), ArduinoC -> syntax, SnapLanguage -> syntax)(
       // A number loses its decimals; a text with decimals is no whole number.
       Behaviour.Computed(operands => RuntimeValue.Num(operands.values.head match {
         case RuntimeValue.Text(text) if !text.trim.matches("[+-]?\\d+") => ProgramError.raise(ErrorKind.InvalidNumber, s"The text \"$text\" is not a whole number.")
@@ -36,10 +36,10 @@ private[vm] object ConversionIntrinsics extends IntrinsicTheme {
         case value => math.floor(value.number)
       }))),
     fixed(namedFunction(BeIntrinsic.ToNumber, "float", "value" -> AnyType)(Numeric))(
-      Java -> call("Double", "parseDouble"), Python -> call("float"), ArduinoC -> syntax, SnapLanguage -> syntax)(
+      Java -> call("Double", "parseDouble"), Scala -> syntax.reading(SourceForm.Call(Seq("java", "lang", "Double", "parseDouble"))), Python -> call("float"), ArduinoC -> syntax, SnapLanguage -> syntax)(
       Behaviour.Computed(operands => RuntimeValue.Num(operands.number(0)))),
     fixed(namedFunction(BeIntrinsic.ToBoolean, "bool", "value" -> AnyType)(Truth))(
-      Java -> syntax, Python -> call("bool"), ArduinoC -> syntax)(Behaviour.Computed(operands => RuntimeValue.truth(operands.values.head.truthy))))
+      Java -> syntax, Scala -> syntax, Python -> call("bool"), ArduinoC -> syntax)(Behaviour.Computed(operands => RuntimeValue.truth(operands.values.head.truthy))))
 
   override val unsupported: Seq[UnsupportedCall] =
     Seq(Seq("isinstance"), Seq("type")).map(UnsupportedCall(Python, _)) ++

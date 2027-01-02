@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.{ReadLanguageProfile, SourceSyntax}
 import it.evadid.vm.conversion.snapcode.SnapProfile
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, EmptyCheck, ListIntrinsics, SharedOperations, TypedUse}
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, Scala, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeErrorHandler, BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
@@ -875,7 +875,7 @@ private[conversion] object ParsedProgramBuilder {
     */
   def classNameWritten(language: ProgrammingLanguage, name: String): Option[PatternInfo] = {
     val written = BeDataType.ClassType(BeEntityName.fromCodeString(name)).capitalized
-    val keptApart = Seq(Java, Python).exists(target => SourceNames.identifier(written, target) == name)
+    val keptApart = Seq(Java, Python, Scala).exists(target => SourceNames.identifier(written, target) == name)
     Option.when(written != name && !keptApart)(classNameCapitalized.copy(description =
       Messages("ClassNameWritten", Messages.code(SharedOperations.asWritten(language, name)), Messages.code(written))))
   }

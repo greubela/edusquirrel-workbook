@@ -13,7 +13,7 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInsta
 import it.evadid.vm.types.{BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.conversion.ClassHierarchy
 import it.evadid.vm.conversion.layer.Messages
-import it.evadid.vm.conversion.writing.{ErrorKindsWritten, NamesKeptApart, WritingPattern, WritingRewrite}
+import it.evadid.vm.conversion.writing.{VariableRenaming, VisibilityPatterns, ErrorKindsWritten, NamesKeptApart, WritingPattern, WritingRewrite}
 import it.evadid.vm.naming.BeEntityName
 
 /** What Python cannot hold as the shared tree has it, changed and reported before [[PythonWriter]] writes. Each change
@@ -89,39 +89,16 @@ private[conversion] object PythonWritingPatterns {
   }
 
   /** Python shows a member's visibility by its name (`_x` protected, `__x` private, [[PythonMemberVisibility]]); a
-    * package-private member has no prefix, so it becomes public, as reading the written text gives it.
+    * package-private member has no prefix, so it becomes public.
     */
-  object PackageMembersPublic extends WritingRewrite {
-    override val id = "python-package-members-public"
-    override val relevant = true
+  val PackageMembersPublic: VisibilityPatterns.PackageMembersPublic = VisibilityPatterns.PackageMembersPublic(Python, "python", visibilityNames)
 
-    override def rewrite(expression: BeExpression, humanLanguage: HumanLanguage): WritingPattern.Rewritten =
-      WritingPattern.Rewritten(withVisibilities(expression)(member = {
-        case BeVisibility.Package => BeVisibility.Public
-        case other => other
-      }, owner = identity), classes(expression).flatMap { owner =>
-        val members = owner.allAttributes.map(_.signature).filter(_.visibility == BeVisibility.Package)
-          .map(attribute => s"${className(owner, humanLanguage)}.${PythonNames(humanLanguage).entityName(attribute.name)}") ++
-          owner.functions.map(_.signature).filter(_.visibility == BeVisibility.Package).map(function =>
-            if function.isConstructor then s"${className(owner, humanLanguage)}()"
-            else s"${className(owner, humanLanguage)}.${PythonNames(humanLanguage).entityName(function.name)}()")
-        members.map(member => Messages("PythonPackageMemberPublic", Messages.code(member)))
-      })
-  }
+  /** Python shows no class visibility. */
+  val ClassVisibilityDropped: VisibilityPatterns.ClassVisibilityDropped = VisibilityPatterns.ClassVisibilityDropped(Python, "python", visibilityNames)
 
-  /** Python shows no class visibility: a class other than package-private (Java's `public class`) becomes
-    * package-private, as reading the written text gives it.
-    */
-  object ClassVisibilityDropped extends WritingRewrite {
-    override val id = "python-class-visibility-dropped"
-    override val relevant = true
-
-    override def rewrite(expression: BeExpression, humanLanguage: HumanLanguage): WritingPattern.Rewritten =
-      WritingPattern.Rewritten(withVisibilities(expression)(member = identity, owner = _ => BeVisibility.Package),
-        classes(expression).filter(_.visibility != BeVisibility.Package).map { owner =>
-          val modifier = owner.visibility.toString.toLowerCase
-          Messages("PythonClassVisibilityDropped", Messages.code(modifier), Messages.code(className(owner, humanLanguage)))
-        })
+  private def visibilityNames(humanLanguage: HumanLanguage): VisibilityPatterns.Names = {
+    val names = PythonNames(humanLanguage)
+    VisibilityPatterns.Names(names.className, names.entityName)
   }
 
   /** Python evaluates a value in the class body once, for all objects, before later classes exist. An attribute whose
@@ -181,19 +158,8 @@ private[conversion] object PythonWritingPatterns {
       val renamed = inputs.map(_.name).filter(name => used(name.universalInterpretation()))
         .map(name => name -> BeEntityName.fromCodeString(numbered(name.universalInterpretation(), taken))).toMap
 
-      def rename(variable: BeDefineVariable) = renamed.get(variable.name).fold(variable)(name => variable.copy(name = name))
-
-      def rewrite(node: BeExpression): BeExpression = BeExpression.withChildren(node)(rewrite) match {
-        case BeUseValue(BeUseValueReference(variable), context) => BeUseValue(BeUseValueReference(rename(variable)), context.map(rename))
-        case assignment: BeAssignVariable => assignment.copy(target = rename(assignment.target))
-        case loop: BeFor => loop.copy(variable = rename(loop.variable))
-        case loop: BeForEach => loop.copy(variable = rename(loop.variable))
-        case attempt: BeTry => attempt.copy(handlers = attempt.handlers.map(handler => handler.copy(variable = handler.variable.map(rename))))
-        case other => other
-      }
-
-      if renamed.isEmpty then constructor else constructor.copy(signature = constructor.signature.copy(inputs = inputs.map(rename)),
-        body = BeSequence.optionalBody(constructor.body.body.map(rewrite).toList))
+      if renamed.isEmpty then constructor else constructor.copy(signature = constructor.signature.copy(inputs = inputs.map(VariableRenaming.named(_, renamed))),
+        body = BeSequence.optionalBody(constructor.body.body.map(VariableRenaming(_, renamed)).toList))
     }
   }
 
@@ -231,28 +197,6 @@ private[conversion] object PythonWritingPatterns {
 
   /** `name_2`, or its first numbering that is not `taken`. */
   private def numbered(name: String, taken: Set[String]): String = Iterator.from(2).map(index => s"${name}_$index").dropWhile(taken).next()
-
-  /** `expression` with each member's visibility as `member` gives it and each class's as `owner` gives it, where members
-    * and classes are defined, called, read and assigned; `expression` itself when nothing changes.
-    */
-  private def withVisibilities(expression: BeExpression)(member: BeVisibility => BeVisibility, owner: BeVisibility => BeVisibility): BeExpression = {
-    def function(signature: BeFunctionSignature) = if signature.owner.isEmpty then signature else signature.copy(visibility = member(signature.visibility))
-
-    def attribute(signature: BeAttributeSignature) = signature.copy(visibility = member(signature.visibility))
-
-    def rewritten(node: BeExpression): BeExpression = BeExpression.withChildren(node)(rewritten) match {
-      case definition: BeDefineClass => definition.copy(visibility = owner(definition.visibility))
-      case definition: BeDefineFunction => definition.copy(signature = function(definition.signature))
-      case definition: BeDefineAttribute => definition.copy(signature = attribute(definition.signature))
-      case call: BeFunctionCall => call.copy(signature = function(call.signature))
-      case access: BeMemberAccess => access.copy(attribute = attribute(access.attribute))
-      case assignment: BeAssignMember => assignment.copy(attribute = attribute(assignment.attribute))
-      case other => other
-    }
-
-    val changed = rewritten(expression)
-    if changed == expression then expression else changed
-  }
 
   private def classes(expression: BeExpression): Vector[BeDefineClass] =
     expression.subtree.collect { case owner: BeDefineClass => owner }.toVector.distinctBy(_.name.universalInterpretation())

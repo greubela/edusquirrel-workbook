@@ -1,10 +1,10 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, Scala}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeIntrinsic, SharedFunction}
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.vm.conversion.layer.PatternInfo
+import it.evadid.vm.conversion.layer.{PatternInfo, PipelineSteps}
 import it.evadid.vm.conversion.neutral.NeutralOperator
 import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue}
 import it.evadid.vm.modules.{ErrorFunctionality, SystemFunctionality}
@@ -19,21 +19,22 @@ private[vm] object ErrorIntrinsics extends IntrinsicTheme {
   import IntrinsicTheme.*
 
   override val operations: Seq[SharedOperation] = ErrorKind.values.toSeq.map(kind =>
-    SharedOperation.fixed(ErrorFunctionality.constructor(kind))(Java -> syntax, Python -> syntax)(
+    SharedOperation.fixed(ErrorFunctionality.constructor(kind))(Java -> syntax, Scala -> syntax, Python -> syntax)(
       Behaviour.Computed(operands => RuntimeValue.Error(kind, operands.allShown.mkString)))) :+
     SharedOperation(SharedFunction(BeIntrinsic.Error, ErrorFunctionality.message.universalName), OperationSignature.OfReceiver({
       case dataType if ErrorFunctionality.kindOf(dataType).nonEmpty => ErrorFunctionality.message
-    }), Map(Java -> method("getMessage"), Python -> syntax), Behaviour.Computed(operands => RuntimeValue.Text(operands.allShown.mkString)))
+    }), Map(Java -> method("getMessage"), Scala -> method("getMessage"), Python -> syntax), Behaviour.Computed(operands => RuntimeValue.Text(operands.allShown.mkString)))
 
-  /** Relevant: written back, `"…" + e` reads `"…" + e.getMessage()`. Java shows an error with its class's name before its
-    * message, Python and the shared tree without: reading shows the message alone and says so.
+  /** Relevant: written back, `"…" + e` reads `"…" + e.getMessage()`. Java and Scala show an error with its class's name before
+    * its message, Python and the shared tree without: reading shows the message alone and says so.
     */
-  val shownByMessage: PatternInfo = PatternInfo("java-error-shown-by-message", relevant = true)
+  val shownByMessage: Map[ProgrammingLanguage, PatternInfo] = Seq(Java, Scala).map(language =>
+    language -> PatternInfo(s"${PipelineSteps.languagePrefix(language)}-error-shown-by-message", relevant = true)).toMap
 
   /** `values` shown as text, each error as its message, with the pattern reporting that `language` shows it otherwise. */
   def shown(language: ProgrammingLanguage, values: List[BeExpression]): (List[BeExpression], Option[PatternInfo]) =
-    if language != Java || values.forall(ErrorFunctionality.kindOf(_).isEmpty) then (values, None)
-    else (values.map(value => if ErrorFunctionality.kindOf(value).isEmpty then value else ErrorFunctionality.messageOf(value)), Some(shownByMessage))
+    if !shownByMessage.contains(language) || values.forall(ErrorFunctionality.kindOf(_).isEmpty) then (values, None)
+    else (values.map(value => if ErrorFunctionality.kindOf(value).isEmpty then value else ErrorFunctionality.messageOf(value)), shownByMessage.get(language))
 
   override private[conversion] lazy val resolutions: Seq[TypedResolution] = Seq(
     TypedResolution.methods(this)((_, error, _) => Right(ErrorFunctionality.messageOf(error))),

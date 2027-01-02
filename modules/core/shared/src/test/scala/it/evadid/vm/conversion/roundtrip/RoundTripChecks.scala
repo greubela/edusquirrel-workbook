@@ -5,7 +5,7 @@ import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, Scala}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.conversion.roundtrip.RoundTripCase.Expected
@@ -27,8 +27,7 @@ import it.evadid.vm.modules.BeModules
 object RoundTripChecks {
   def text(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): String = language match {
     // These state constructors use the writing routes, and compose their modules for export (imports before classes).
-    case Python => ProgrammingStateTextBased.of(program, Python, English).toString
-    case Java => ProgrammingStateTextBased.of(program, Java, English).toString
+    case Java | Python | Scala => ProgrammingStateTextBased.of(program, language, English).toString
     case other => throw IllegalArgumentException(s"No round trip for $other")
   }
 
@@ -64,10 +63,10 @@ object RoundTripChecks {
   }
 
   /** Everything wrong with `example` read in `language`; empty when it reads as expected, round-trips in its own
-    * language and, when supported, through `other` ([[crossProblems]]). Reading, printing and running happen once for
-    * both checks.
+    * language and, when supported, through each of `others` ([[crossProblems]]). Reading, printing and running happen once for
+    * all checks.
     */
-  def problems(example: RoundTripCase, language: ProgrammingLanguage, other: ProgrammingLanguage): Seq[String] = {
+  def problems(example: RoundTripCase, language: ProgrammingLanguage, others: Seq[ProgrammingLanguage]): Seq[String] = {
     val found = Vector.newBuilder[String]
 
     def check(ok: => Boolean, message: => String): Unit =
@@ -111,10 +110,10 @@ object RoundTripChecks {
               fragments.foreach(fragment => check(secondText.contains(fragment), s"'$fragment' is lost in the printed source:\n$secondText"))
           }
         }.failed.foreach(error => found += s"round trip fails: ${error.getClass.getSimpleName} ${error.getMessage}")
-        if example.expected == Expected.Supported then {
+        if example.expected == Expected.Supported then others.foreach { other =>
           // The program's own text before the trip: printed once with what the other language's writing patterns change
-          // (Python's overloads and visibilities, which stay changed), or printed from its form through Java where given.
-          val ownBefore = Try(example.normalizedThroughJava.filter(_ => language == Python)
+          // (Python's overloads and visibilities, which stay changed), or printed from its form through that language where given.
+          val ownBefore = Try(example.normalizedThrough.get(other)
             .fold(printed(throughPatterns(first, other), language))(source =>
               printed(ProgrammingState.fromRaw(source, language, KnownDependencies.libraries).toBeExpression, language)).toString)
           found ++= crossProblems(first, language, other, ownBefore)

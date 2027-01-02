@@ -41,7 +41,7 @@ private[conversion] object ConvertibleReading {
   private def failed(message: MessageText): PipelineResult.Failed = PipelineResult.Failed(rawInfo, Diagnostic.failure(DiagnosticKind.Notice, message))
 
   /** The kinds converter 1 reads as a program's only module; loose Java statements (`.jsh`) stay as written. */
-  private val singlyRead: Set[SourceKind] = Set(SourceKind.JavaCompilationUnit, SourceKind.PythonModule)
+  private val singlyRead: Set[SourceKind] = Set(SourceKind.JavaCompilationUnit, SourceKind.PythonModule, SourceKind.ScalaFile)
 
   /** Raw text of any kind (a module's encoding only says how it was stored), its libraries `dependencies` and its own:
     *  - one Java compilation unit, Python module or Snap project: converter 1 ([[ProgrammingStateConverter.readState]]);

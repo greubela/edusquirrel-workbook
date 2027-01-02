@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python, Scala, SnapLanguage}
 import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue, WorldStep}
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperation, TurtleOperations, TurtlePathBuilder, TurtleQuery}
@@ -36,7 +36,8 @@ private[evadid] object TurtleIntrinsics extends NamedIntrinsicTheme {
 
   /** Each operation programs call. A command draws, a query answers where the turtle is after the commands drawn so far. */
   override val operations: Seq[SharedOperation] = TurtleOperations.operations.flatMap(operation => TurtleOperations.libraryMethod(operation).map(method =>
-    SharedOperation.fixed(method)(Seq(Python -> call("turtle", pythonName(operation)), Java -> call("Turtle", javaName(operation))) ++
+    SharedOperation.fixed(method)(Seq(Python -> call("turtle", pythonName(operation)), Java -> call("Turtle", javaName(operation)),
+      Scala -> call("Turtle", javaName(operation))) ++
       operation.snap.map(block => SnapLanguage -> call(block.selector)) *)(operation.query.fold(drawn(operation, method))(asked))))
 
   private def asked(query: TurtleQuery): Behaviour = Behaviour.InWorld { call =>

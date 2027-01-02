@@ -51,7 +51,7 @@ private[conversion] object ScalaTypeLowering {
         case "Boolean" => NeutralType.Boolean
         case "String" => NeutralType.Text
         case "Date" | "LocalDate" => NeutralType.Date
-        case "Unit" => NeutralType.Unit
+        case "Unit" | "Null" => NeutralType.Unit
         case "Any" | "AnyRef" | "AnyVal" | "Matchable" | "Object" | "Char" | "Byte" => NeutralType.AnyValue
         case name => NeutralType.Named(name)
       }

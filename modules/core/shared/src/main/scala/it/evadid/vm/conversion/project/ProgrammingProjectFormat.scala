@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.project
 
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, EvaLanguage, Java, ProgrammingLanguage, Python, Scala, SnapLanguage}
 import it.evadid.vm.naming.BeEntityName
 import java.util.Locale
 import upickle.default.*
@@ -17,6 +17,8 @@ enum SourceKind(val language: ProgrammingLanguage, ownExtension: Option[String] 
   @key("python-module") case PythonModule extends SourceKind(Python, mediaType = "text/x-python")
   @key("snap-project") case SnapProject extends SourceKind(SnapLanguage, mediaType = "application/xml")
   @key("eva-expression") case EvaExpression extends SourceKind(EvaLanguage, mediaType = "application/json")
+  /** A Scala file: classes, objects, functions and variables, started by its function marked `@main`. */
+  @key("scala-file") case ScalaFile extends SourceKind(Scala, mediaType = "text/x-scala")
   /** An Arduino sketch: global declarations, functions and `struct`s, started by `setup()` and `loop()`. */
   @key("arduino-sketch") case ArduinoSketch extends SourceKind(ArduinoC, mediaType = "text/x-arduino")
 
@@ -25,10 +27,10 @@ enum SourceKind(val language: ProgrammingLanguage, ownExtension: Option[String] 
 
   /** Whether a module of this kind holds module code beside its classes (statements, functions and variables outside
     * any class), which the structure editors edit as an owner of its own
-    * ([[it.evadid.vm.conversion.layer.StructurePath.moduleCode]]): a Python module, Java's loose statements (`.jsh`) and an
-    * Arduino sketch.
+    * ([[it.evadid.vm.conversion.layer.StructurePath.moduleCode]]): a Python module, Java's loose statements (`.jsh`), a Scala
+    * file and an Arduino sketch.
     */
-  def holdsModuleCode: Boolean = this == PythonModule || this == JavaStatements || this == ArduinoSketch
+  def holdsModuleCode: Boolean = Set(PythonModule, JavaStatements, ScalaFile, ArduinoSketch)(this)
 }
 
 object SourceKind {
@@ -38,7 +40,7 @@ object SourceKind {
   def ofText(language: ProgrammingLanguage): Option[SourceKind] = values.find(_.language == language)
 
   /** Whether the whole-program texts of `language` hold module code ([[SourceKind.holdsModuleCode]] of [[ofText]]):
-    * Python's and Arduino C's, not Java's, whose loose statements are a kind of their own.
+    * Python's, Scala's and Arduino C's, not Java's, whose loose statements are a kind of their own.
     */
   def holdsModuleCode(language: ProgrammingLanguage): Boolean = ofText(language).exists(_.holdsModuleCode)
 }

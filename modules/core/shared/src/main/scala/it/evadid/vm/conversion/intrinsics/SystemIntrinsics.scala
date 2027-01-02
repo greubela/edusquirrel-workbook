@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, Scala, SnapLanguage}
 import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic, SharedFunction}
 import it.evadid.vm.execution.behaviour.{Behaviour, WorldStep}
 import it.evadid.vm.modules.{ModuleCommand, SystemCommand, SystemFunctionality}
@@ -15,9 +15,9 @@ import it.evadid.vm.types.BeDataType
   */
 private[vm] object SystemIntrinsics extends NamedIntrinsicTheme {
   /** A console output ([[SystemFunctionality.outputs]]) as conversion names it: its shared name and the calls it is in
-    * Java, Arduino C and Snap.
+    * Java, Scala, Arduino C and Snap; Scala also has the one in Java.
     */
-  private final case class Spelled(intrinsic: BeIntrinsic, shared: String, java: Seq[String], arduino: Option[Seq[String]] = None, snap: Option[String] = None) {
+  private final case class Spelled(intrinsic: BeIntrinsic, shared: String, java: Seq[String], scala: Seq[String], arduino: Option[Seq[String]] = None, snap: Option[String] = None) {
     val output: SystemFunctionality.Output = SystemFunctionality.output(intrinsic)
 
     val name: BeEntityName = BeEntityName.fromUniversalNameInParts(shared)
@@ -40,15 +40,15 @@ private[vm] object SystemIntrinsics extends NamedIntrinsicTheme {
     def operation: SharedOperation = SharedOperation(SharedFunction.BuiltIn(intrinsic), OperationSignature.Variadic(
       BeFunctionSignature.function(name, List(BeDefineVariable(BeEntityName.fromUniversalNameInParts("value"), BeDataType.AnyType)),
         Some(BeDefineVariable(BeEntityName.fromUniversalNameInParts("result"), BeDataType.Unit)), Some(intrinsic))),
-      Map(Java -> IntrinsicTheme.call(java *), Python -> IntrinsicTheme.call("print")) ++
+      Map(Java -> IntrinsicTheme.call(java *), Scala -> IntrinsicTheme.call(scala *), Python -> IntrinsicTheme.call("print")) ++
         arduino.map(path => ArduinoC -> IntrinsicTheme.call(path *)) ++ snap.map(selector => SnapLanguage -> IntrinsicTheme.call(selector)), prints)
   }
 
   private val spelled: Seq[Spelled] = Seq(
-    Spelled(BeIntrinsic.Print, "print", Seq("System", "out", "println"), arduino = Some(Seq("Serial", "println")), snap = Some("bubble")),
-    Spelled(BeIntrinsic.PrintErr, "print_to_err", Seq("System", "err", "println"), snap = Some("doThink")),
-    Spelled(BeIntrinsic.PrintInline, "print_inline", Seq("System", "out", "print"), arduino = Some(Seq("Serial", "print"))),
-    Spelled(BeIntrinsic.PrintInlineErr, "print_inline_to_err", Seq("System", "err", "print")))
+    Spelled(BeIntrinsic.Print, "print", Seq("System", "out", "println"), Seq("println"), arduino = Some(Seq("Serial", "println")), snap = Some("bubble")),
+    Spelled(BeIntrinsic.PrintErr, "print_to_err", Seq("System", "err", "println"), Seq("System", "err", "println"), snap = Some("doThink")),
+    Spelled(BeIntrinsic.PrintInline, "print_inline", Seq("System", "out", "print"), Seq("print"), arduino = Some(Seq("Serial", "print"))),
+    Spelled(BeIntrinsic.PrintInlineErr, "print_inline_to_err", Seq("System", "err", "print"), Seq("System", "err", "print")))
 
   override val operations: Seq[SharedOperation] = spelled.map(_.operation)
 

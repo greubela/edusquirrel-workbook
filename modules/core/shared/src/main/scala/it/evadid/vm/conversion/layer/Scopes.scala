@@ -5,6 +5,7 @@ import it.evadid.vm.conversion.javacode.{JavaAstElement, JavaScopes}
 import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.conversion.neutral.NeutralType
 import it.evadid.vm.conversion.pythoncode.{PythonAstElement, PythonScopes}
+import it.evadid.vm.conversion.scalacode.{ScalaAstElement, ScalaScopes}
 import it.evadid.vm.types.BeDataType
 
 /** What is in scope at a place of a text as written, which editors complete members by
@@ -39,4 +40,6 @@ private[conversion] object Scopes {
   given Scopes[PythonAstElement[Phase.Parsed]] = PythonScopes
 
   given Scopes[ArduinoAstElement[Phase.Parsed]] = ArduinoScopes
+
+  given Scopes[ScalaAstElement[Phase.Parsed]] = ScalaScopes
 }

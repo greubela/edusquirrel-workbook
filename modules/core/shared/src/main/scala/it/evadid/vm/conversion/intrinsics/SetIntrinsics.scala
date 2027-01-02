@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, Scala}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.defining.BeIntrinsic.*
@@ -40,27 +40,27 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
   }
 
   override val operations: Seq[SharedOperation] = Seq(
-    SharedOperation.construction(SetOf)(Java -> syntax, Python -> syntax)(
+    SharedOperation.construction(SetOf)(Java -> syntax, Scala -> syntax, Python -> syntax)(
       Behaviour.OnCollections(call => Creates(SetItems(call.arguments.values.map(CollectionOperands.key).distinct.toVector)))),
-    SharedOperation.construction(SetFrom)(Java -> syntax, Python -> call("set"))(
+    SharedOperation.construction(SetFrom)(Java -> syntax, Scala -> syntax, Python -> call("set"))(
       Behaviour.OnCollections(call => Creates(SetItems(call.keysOf(0).distinct)))),
-    setMethod(SetAdd)(Java -> method("add"), Python -> method("add"))(call =>
+    setMethod(SetAdd)(Java -> method("add"), Scala -> method("add").reading(Method("addOne")), Python -> method("add"))(call =>
       Changes(if call.members.contains(call.key(0)) then call.called else SetItems(call.members :+ call.key(0)))),
     // Java's `remove` and Python's `discard` ignore a missing item; Python's `remove` is read alike.
-    setMethod(SetRemove)(Java -> method("remove"), Python -> method("discard").reading(Method("remove")))(call =>
+    setMethod(SetRemove)(Java -> method("remove"), Scala -> method("remove").reading(Method("subtractOne")), Python -> method("discard").reading(Method("remove")))(call =>
       Changes(SetItems(call.members.filterNot(_ == call.key(0))))),
-    setMethod(SetContains)(Java -> method("contains"),
+    setMethod(SetContains)(Java -> method("contains"), Scala -> method("contains"),
       Python -> shape(E.CollectionOperation(NeutralCollectionOperation.Contains, operand(0), Seq(operand(1)))))(
       call => Answers(RuntimeValue.truth(call.members.contains(call.key(0))))),
-    setMethod(SetSize)(Java -> method("size"), Python -> call("len"))(call => Answers(RuntimeValue.Num(call.members.size.toDouble))),
-    setMethod(SetUnion)(Python -> operator("|").reading(Method("union")))(call => Creates(joined(call))),
-    setMethod(SetIntersection)(Python -> operator("&").reading(Method("intersection")))(call => Creates(shared(call))),
-    setMethod(SetDifference)(Python -> operator("-").reading(Method("difference")))(call => Creates(without(call))),
-    setMethod(SetAddAll)(Java -> method("addAll"), Python -> method("update").reading(Operator("|=")))(call => Changes(joined(call))),
-    setMethod(SetRetainAll)(Java -> method("retainAll"), Python -> method("intersection_update").reading(Operator("&=")))(call => Changes(shared(call))),
-    setMethod(SetRemoveAll)(Java -> method("removeAll"), Python -> method("difference_update").reading(Operator("-=")))(call => Changes(without(call))),
+    setMethod(SetSize)(Java -> method("size"), Scala -> field("size").reading(Method("size")), Python -> call("len"))(call => Answers(RuntimeValue.Num(call.members.size.toDouble))),
+    setMethod(SetUnion)(Scala -> operator("|").reading(Method("union")), Python -> operator("|").reading(Method("union")))(call => Creates(joined(call))),
+    setMethod(SetIntersection)(Scala -> operator("&").reading(Method("intersect")), Python -> operator("&").reading(Method("intersection")))(call => Creates(shared(call))),
+    setMethod(SetDifference)(Scala -> method("diff"), Python -> operator("-").reading(Method("difference")))(call => Creates(without(call))),
+    setMethod(SetAddAll)(Java -> method("addAll"), Scala -> method("addAll"), Python -> method("update").reading(Operator("|=")))(call => Changes(joined(call))),
+    setMethod(SetRetainAll)(Java -> method("retainAll"), Scala -> method("filterInPlace"), Python -> method("intersection_update").reading(Operator("&=")))(call => Changes(shared(call))),
+    setMethod(SetRemoveAll)(Java -> method("removeAll"), Scala -> method("subtractAll"), Python -> method("difference_update").reading(Operator("-=")))(call => Changes(without(call))),
     // Python's operator takes sets only, its method any items ([[SetFunctionality]]).
-    setMethod(SetContainsAll)(Java -> method("containsAll"), Python -> operator(">=").reading(Method("issuperset")))(call =>
+    setMethod(SetContainsAll)(Java -> method("containsAll"), Scala -> shape(E.MethodCall(operand(1), "subsetOf", Seq(operand(0)))), Python -> operator(">=").reading(Method("issuperset")))(call =>
       Answers(RuntimeValue.truth(call.collection(0).visited.forall(call.members.contains)))))
 
   /** `set([a, b])` is the set of a list literal's items; `set(c)` copies a computed collection's items. */
@@ -82,6 +82,7 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
     */
   private val relations: Map[(ProgrammingLanguage, SourceForm), Relation] = Map(
     (Python, Operator("<=")) -> SetFunctionality.contained, (Python, Method("issubset")) -> SetFunctionality.contained,
+    (Scala, Method("subsetOf")) -> SetFunctionality.contained,
     (Python, Operator("^")) -> symmetricDifference, (Python, Operator("^=")) -> symmetricDifference,
     (Python, Method("symmetric_difference")) -> symmetricDifference, (Python, Method("symmetric_difference_update")) -> symmetricDifference)
 

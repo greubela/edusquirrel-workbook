@@ -6,6 +6,7 @@ import it.evadid.vm.conversion.arduinocode.ArduinoProfile
 import it.evadid.vm.conversion.binding.WrittenForms
 import it.evadid.vm.conversion.javacode.JavaProfile
 import it.evadid.vm.conversion.pythoncode.PythonProfile
+import it.evadid.vm.conversion.scalacode.ScalaProfile
 import it.evadid.vm.conversion.snapcode.SnapProfile
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SyncPipeline}
@@ -123,7 +124,7 @@ trait SourceSyntax {
 
 /** The mark of a language's tabs and choices, which the client draws as an icon. */
 enum LanguageMark {
-  case Java, Python, Snap, Blocks
+  case Java, Python, Scala, Snap, Blocks
   /** Source code in general: a language without a mark of its own. */
   case Source
 }
@@ -140,7 +141,7 @@ enum ProgramView {
 
 object LanguageProfile {
   /** Every language with a profile: those the program model reads, writes or holds. */
-  val all: Vector[LanguageProfile] = Vector(JavaProfile, PythonProfile, ArduinoProfile, SnapProfile, EvaProfile)
+  val all: Vector[LanguageProfile] = Vector(JavaProfile, PythonProfile, ScalaProfile, ArduinoProfile, SnapProfile, EvaProfile)
 
   /** The profile of `language`; none for a language the program model does not know (SQL, Rust, …). */
   def of(language: ProgrammingLanguage): Option[LanguageProfile] = all.find(_.language == language)

@@ -4,7 +4,7 @@ import it.evadid.vm.naming.SourceNames
 import it.evadid.core.util.io.{JsonText, Serializer}
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.conversion.snapcode.BeToSnap
-import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, ProgrammingLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, Scala, SnapLanguage, ProgrammingLanguage}
 import it.evadid.vm.execution.turtle.TurtleProgramAnalysis
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.snapcode.SnapModelToXml.*
@@ -672,7 +672,7 @@ object ProgrammingStateTextBased {
   }
 
   /** The languages whose source modules a text-based state holds. */
-  val languages: Set[ProgrammingLanguage] = Set(Java, Python, AppLanguage.ArduinoC)
+  val languages: Set[ProgrammingLanguage] = Set(Java, Python, Scala, AppLanguage.ArduinoC)
 
   /** The kind a text of `language` is read as. */
   def kind(language: ProgrammingLanguage): SourceKind =
@@ -702,7 +702,7 @@ object ProgrammingStateTextBased {
     // The parse step reads raw text as its program's only module.
     fromRaw(text, language, dependencies).singleModules.head
 
-  private lazy val emptyPrograms: Map[ProgrammingLanguage, String] = Seq(Java, Python, AppLanguage.ArduinoC).map(language =>
+  private lazy val emptyPrograms: Map[ProgrammingLanguage, String] = languages.toSeq.map(language =>
     language -> ProgrammingStateConverter.writtenModule(
       ProgrammingStateBeExpression.of(BeProgram.empty.fullProgram), language,
       AppLanguage.English).orThrow).toMap

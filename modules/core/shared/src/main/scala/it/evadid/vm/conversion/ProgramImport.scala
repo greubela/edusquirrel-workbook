@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.MessageText
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python, Scala, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.diagnostics.Diagnostic
@@ -42,7 +42,7 @@ object ProgramImport {
   }
 
   /** The languages pasted text can be read in, in the order the import offers them. */
-  val textLanguages: Vector[ProgrammingLanguage] = Vector(Java, Python, SnapLanguage, AppLanguage.ArduinoC)
+  val textLanguages: Vector[ProgrammingLanguage] = Vector(Java, Python, Scala, SnapLanguage, AppLanguage.ArduinoC)
 
   private def kind(language: ProgrammingLanguage): SourceKind = SourceKind.ofText(language).filter(_ => textLanguages.contains(language))
     .getOrElse(throw IllegalArgumentException(s"Text in $language cannot be imported."))
@@ -50,14 +50,17 @@ object ProgramImport {
   /** `text` as a program of one module in `language` (one of [[textLanguages]]). */
   def text(text: String, language: ProgrammingLanguage): RawProgram = ProgrammingStateConverter.readText(text, kind(language))
 
+  /** The languages [[detect]] tells apart by their grammars, in the order that decides a tie. */
+  private val detected: Vector[ProgrammingLanguage] = Vector(Java, Python, Scala)
+
   /** The language `text` reads best in:
     *  - text starting with `<` whose XML holds a Snap project ([[ProgrammingStateConverter.readState]]) is Snap;
-    *  - otherwise Java or Python, whichever parse leaves the fewest unparsable nodes: the text as converter 1 reads it
+    *  - otherwise Java, Python or, where the text declares something in it, Scala, whichever parse leaves the fewest unparsable nodes: the text as converter 1 reads it
     *    (trimmed, Python's empty blocks with `pass`), parsed by the language's parse step, its Parsed layer's nodes the
     *    grammar cannot read counted ([[ProgrammingStateConverter.source]], `unreadable`); later layers (parts without
     *    a shared form) do not count;
-    *  - ties (blank text, or text neither grammar reads better) go to `preferred` (the answer's language) if it is Java
-    *    or Python, then to Java.
+    *  - ties (blank text, or text neither grammar reads better) go to `preferred` (the answer's language) if it is one
+    *    of them, then to Java, Python and Scala in this order.
     *    Every text parses in the tolerant grammars, so whether parsing fails decides nothing on its own.
     */
   def detect(text: String, preferred: ProgrammingLanguage): ProgrammingLanguage = {
@@ -71,8 +74,11 @@ object ProgramImport {
       case _ => Int.MaxValue
     }
 
+    // Scala reads a line of words as calls without dots.
+    def declaresScala = ProgrammingStateConverter.source(text, Scala).definitions.nonEmpty
+
     if snap then SnapLanguage
-    else (preferred +: Vector(Java, Python)).distinct.filter(Set(Java, Python)).minBy(unparsable)
+    else (preferred +: detected).distinct.filter(language => detected.contains(language) && (language != Scala || declaresScala)).minBy(unparsable)
   }
 
   /** The file `name` with `bytes` as Layer 0, in the format its name gives ([[ProgrammingProjectFormat.forFileName]]):

@@ -8,12 +8,12 @@ import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
 import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic}
 import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
-/** The diagnostics of a Java or Python module's text, as the conversion API reads it: uses of unknown names, unreadable
-  * statements, redeclared Java locals, functions defined again, then what reading and binding cannot represent.
+/** The diagnostics of a Java, Python or Scala module's text, as the conversion API reads it: uses of unknown names, unreadable
+  * statements, redeclared Java and Scala locals, functions defined again, then what reading and binding cannot represent.
   */
 object ReadingDiagnostics {
   /** The diagnostics of `module`'s text: the uses of the dotted `paths` (unknown calls and attributes,
-    * [[ProgrammingStateConverter.uses]]), for Java also its unreadable statements and redeclared locals
+    * [[ProgrammingStateConverter.uses]]), for Java and Scala also its unreadable statements and redeclared locals
     * ([[ProgrammingStateConverter.redeclaredLocals]]), and functions defined again
     * ([[ProgrammingStateConverter.redefinedFunctions]]), in source order; then the parts reading keeps unsupported or
     * unreadable ([[ProgrammingStateConverter.unsupported]]), each once; then the placeholders binding made where
@@ -27,8 +27,8 @@ object ReadingDiagnostics {
     val uses = ProgrammingStateConverter.uses(state, paths).map((path, span) => span -> Diagnostic.unknownName(path.mkString("."), at(span)))
     val redefined = ProgrammingStateConverter.redefinedFunctions(state).map((name, span) => span -> Diagnostic.redefined(name, at(span)))
     val syntax = module.associatedLanguage match {
-      case AppLanguage.Java =>
-        val unreadable = ProgrammingStateConverter.source(text, AppLanguage.Java).unreadable.map(span =>
+      case language@(AppLanguage.Java | AppLanguage.Scala) =>
+        val unreadable = ProgrammingStateConverter.source(text, language).unreadable.map(span =>
           span -> Diagnostic.unreadable(span.text(text).trim.linesIterator.nextOption().getOrElse(""), at(span)))
         val redeclared = ProgrammingStateConverter.redeclaredLocals(state).map((name, span) => span -> Diagnostic.redeclared(name, at(span)))
         Some((unreadable ++ uses ++ redeclared ++ redefined).sortBy(_._1.start).map(_._2))

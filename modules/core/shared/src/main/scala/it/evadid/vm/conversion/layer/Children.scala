@@ -3,6 +3,7 @@ package it.evadid.vm.conversion.layer
 import it.evadid.vm.conversion.arduinocode.ArduinoAstElement
 import it.evadid.vm.conversion.javacode.JavaAstElement
 import it.evadid.vm.conversion.pythoncode.PythonAstElement
+import it.evadid.vm.conversion.scalacode.ScalaAstElement
 
 /** Typed traversal of one node family. Consumers do not downcast GenericAstElement children. */
 private[conversion] trait Children[T] {
@@ -34,5 +35,12 @@ private[conversion] object Children {
       node.children.collect { case child: ArduinoAstElement[Phase.Parsed] @unchecked => child }
 
     def span(node: ArduinoAstElement[Phase.Parsed]): SourceSpan = node.span
+  }
+
+  given Children[ScalaAstElement[Phase.Parsed]] with {
+    def children(node: ScalaAstElement[Phase.Parsed]): Seq[ScalaAstElement[Phase.Parsed]] =
+      node.children.collect { case child: ScalaAstElement[Phase.Parsed] @unchecked => child }
+
+    def span(node: ScalaAstElement[Phase.Parsed]): SourceSpan = node.span
   }
 }

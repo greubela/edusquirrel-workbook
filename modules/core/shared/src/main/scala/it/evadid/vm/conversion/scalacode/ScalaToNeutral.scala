@@ -95,7 +95,7 @@ private final class ScalaToNeutral(texts: Map[ModuleId, String], program: Progra
       case owner: ScalaClassDef[Adjusted] => located(owner, Seq(classDef(owner, classes.find(other => other.kind == ScalaClassKind.Object && other.name == owner.name))))
       case function: ScalaFunctionDef[Adjusted] => located(function, Seq(functionDef(function, NeutralFunctionKind.Function, Scope())))
       case variable: ScalaVariableDef[Adjusted] => located(variable, Seq(S.Declare(variable.name, variable.scalaType.map(lowered),
-        variable.value.map(expression(_, Scope())).orElse(variable.scalaType.map(startingValue)))))
+        variable.value.map(expression(_, Scope())))))
       case other => located(other, statement(other, Scope()))
     }, start)
   }
@@ -140,7 +140,7 @@ private final class ScalaToNeutral(texts: Map[ModuleId, String], program: Progra
         visibility = ScalaProgramFacts.visibility(variable.modifiers), origin = Some(variable.location))
       }
       val staticMethods = statics.collect { case method: ScalaFunctionDef[Adjusted] => functionDef(method, NeutralFunctionKind.StaticMethod, inStatic) }
-      S.ClassDef(owner.name, instance.fields ++ staticFields, instance.methods ++ staticMethods, text(owner), ScalaProgramFacts.visibility(owner.modifiers),
+      S.ClassDef(owner.name, instance.fields ++ staticFields, instance.methods ++ staticMethods, text(owner), ScalaProgramFacts.classVisibility(owner.modifiers),
         Some(owner.location), owner.parents.headOption.map(_.scalaType.spelling))
     }
   }
@@ -366,6 +366,9 @@ private final class ScalaToNeutral(texts: Map[ModuleId, String], program: Progra
     case ScalaBinary(_, left, "/", right) => division(left, right, scope)
     case ScalaBinary(_, left, "%", right) => remainder(left, right, scope)
     case ScalaBinary(_, _, "->", _) => unsupportedValue(UnsupportedReason.Operator("->"))
+    // Scala joins only texts to what stands before them, so a value is made one: `i.toString + " "`.
+    case ScalaBinary(_, ScalaMember(_, shown, "toString"), "+", right) if typeOf(right, scope).contains(ScalaType("String")) =>
+      E.Binary(NeutralOperator.Plus, expression(shown, scope), expression(right, scope))
     case ScalaBinary(_, left, operator, right) => E.Binary(shared(operator), expression(left, scope), expression(right, scope))
   }
 
@@ -433,6 +436,16 @@ private final class ScalaToNeutral(texts: Map[ModuleId, String], program: Progra
       case _ => unsupportedValue(UnsupportedReason.CalledValue)
     }
 
+  /** `path` without the packages of Scala's collections before it (`mutable.Map` → `Map`); none for no name after them. */
+  private def packaged(path: Seq[String]): Option[Seq[String]] =
+    Some(path.dropWhile(Set("scala", "collection", "mutable", "immutable"))).filter(_.nonEmpty)
+
+  /** The collection whose companion object `path` names. */
+  private def collectionObject(path: Seq[String]): Option[Collection] = packaged(path) match {
+    case Some(Seq(name)) => ScalaTypeLowering.collection(name)
+    case _ => None
+  }
+
   /** The conversions Scala writes as methods of any value, by their shared names. */
   private val conversions = Map("toString" -> "str", "toInt" -> "int", "toLong" -> "int", "toDouble" -> "float")
 
@@ -442,10 +455,17 @@ private final class ScalaToNeutral(texts: Map[ModuleId, String], program: Progra
     val owner = owning(receiver, scope)
     val isOwn = owner.exists(facts.method(_, name, arguments.size).nonEmpty)
     (library(receiver, scope), receiver) match {
-      case (Some(Seq(collection)), _) if ScalaTypeLowering.collection(collection).nonEmpty && Set("empty", "from", "apply")(name) =>
-        newCollection(ScalaTypeLowering.collection(collection).get, types, arguments, scope, copies = name == "from")
+      case (Some(packages), _) if packaged(packages :+ name).exists(_.sizeIs == 1) && ScalaTypeLowering.collection(name).nonEmpty =>
+        newCollection(ScalaTypeLowering.collection(name).get, types, arguments, scope)
+      case (Some(path), _) if Set("empty", "from", "apply")(name) && collectionObject(path).nonEmpty =>
+        newCollection(collectionObject(path).get, types, arguments, scope, copies = name == "from")
       case _ if types.nonEmpty => unsupportedValue(UnsupportedReason.ExplicitTypeArguments)
       case (Some(path), _) => called(path :+ name, values)
+      // `math.round` gives a `Long`, the shared rounding a whole number.
+      case (_, ScalaCall(_, Some(ScalaName(_, "math" | "Math")), "round", _, _, _)) if conversions.get(name).contains("int") => expression(receiver, scope)
+      // The power of whole numbers as one, which `math.pow` gives as a decimal.
+      case (_, ScalaCall(_, Some(ScalaName(_, "math" | "Math")), "pow", _, Vector(base, exponent), _)) if conversions.get(name).contains("int") =>
+        E.Call(Seq("int"), Seq(E.Binary(NeutralOperator.Power, expression(base, scope), expression(exponent, scope))))
       case _ if conversions.contains(name) && arguments.isEmpty && !isOwn => E.Call(Seq(conversions(name)), Seq(expression(receiver, scope)))
       case _ if name == "nonEmpty" && arguments.isEmpty && !isOwn => E.Unary(NeutralOperator.Not, E.MethodCall(expression(receiver, scope), "isEmpty", Nil))
       case _ if name == "apply" && !isOwn => applied(collection(receiver, scope), expression(receiver, scope), arguments, scope)

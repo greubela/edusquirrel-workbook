@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, ProgrammingLanguage, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, ProgrammingLanguage, Python, Scala, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
@@ -33,13 +33,16 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     Iterator.iterate(0)(i => i + Character.charCount(text.codePointAt(i))).takeWhile(_ < text.length)
       .map(i => String(Character.toChars(text.codePointAt(i)))).toList
 
+  /** Java's code of a text's first character: the shared operation's text has only that one. */
+  private def codeOfFirst: Notation = shape(E.Call(Seq("Character", "codePointAt"), Seq(operand(0), E.Literal("0"))))
+
   override val operations: Seq[SharedOperation] = Seq(
     fixed(function(TextLength, "text_length", "text" -> Text)(Index))(
-      Java -> method("length"), Python -> IntrinsicTheme.call("len"), ArduinoC -> method("length"), SnapLanguage -> menu("reportTextAttribute", "length"))(
+      Java -> method("length"), Scala -> field("length").reading(Method("length"), Method("size")), Python -> IntrinsicTheme.call("len"), ArduinoC -> method("length"), SnapLanguage -> menu("reportTextAttribute", "length"))(
       Behaviour.Computed(operands => RuntimeValue.Num(operands.text(0).length.toDouble))),
     // Java and Arduino C make the `char` a text. Snap's position counts from 1, which its writer and lowering shift.
     fixed(function(TextLetter, "text_letter", "text" -> Text, "index" -> Index)(Text))(
-      Java -> shape(E.Call(Seq("String", "valueOf"), Seq(E.MethodCall(operand(0), "charAt", Seq(operand(1)))))), Python -> index,
+      Java -> shape(E.Call(Seq("String", "valueOf"), Seq(E.MethodCall(operand(0), "charAt", Seq(operand(1)))))), Scala -> index.reading(Method("charAt")), Python -> index,
       ArduinoC -> shape(E.Call(Seq("String"), Seq(E.MethodCall(operand(0), "charAt", Seq(operand(1)))))), SnapLanguage -> syntax)(
       Behaviour.Computed { operands =>
         val of = operands.text(0)
@@ -48,47 +51,46 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
         RuntimeValue.Text(of.charAt(at.toInt).toString)
       }),
     fixed(function(TextUpper, "text_upper", "text" -> Text)(Text))(
-      Java -> method("toUpperCase"), Python -> method("upper"), SnapLanguage -> menu("reportTextAttribute", "upper case"))(text(_.toUpperCase)),
+      Java -> method("toUpperCase"), Scala -> method("toUpperCase"), Python -> method("upper"), SnapLanguage -> menu("reportTextAttribute", "upper case"))(text(_.toUpperCase)),
     fixed(function(TextLower, "text_lower", "text" -> Text)(Text))(
-      Java -> method("toLowerCase"), Python -> method("lower"), SnapLanguage -> menu("reportTextAttribute", "lower case"))(text(_.toLowerCase)),
+      Java -> method("toLowerCase"), Scala -> method("toLowerCase"), Python -> method("lower"), SnapLanguage -> menu("reportTextAttribute", "lower case"))(text(_.toLowerCase)),
     fixed(function(TextTrim, "text_trim", "text" -> Text)(Text))(
-      Java -> method("trim").reading(Method("strip")), Python -> method("strip"), SnapLanguage -> syntax)(text(_.trim)),
+      Java -> method("trim").reading(Method("strip")), Scala -> method("trim").reading(Method("strip")), Python -> method("strip"), SnapLanguage -> syntax)(text(_.trim)),
     fixed(function(TextContains, "text_contains", "text" -> Text, "part" -> Text)(Truth))(
-      Java -> method("contains"), Python -> shape(E.CollectionOperation(NeutralCollectionOperation.Contains, operand(0), Seq(operand(1)))),
+      Java -> method("contains"), Scala -> method("contains"), Python -> shape(E.CollectionOperation(NeutralCollectionOperation.Contains, operand(0), Seq(operand(1)))),
       SnapLanguage -> syntax)(Behaviour.Computed(operands => RuntimeValue.truth(operands.text(0).contains(operands.text(1))))),
     fixed(function(TextSplit, "text_split", "text" -> Text, "separator" -> Text)(ListType(Text)))(
-      Java -> IntrinsicTheme.call("WorkbookHelper", "split"), Python -> method("split"), SnapLanguage -> syntax)(newList { call =>
+      Java -> IntrinsicTheme.call("WorkbookHelper", "split"), Scala -> IntrinsicTheme.call("WorkbookHelper", "split"), Python -> method("split"), SnapLanguage -> syntax)(newList { call =>
       val separator = call.argument(1).text
       ProgramError.unless(separator.nonEmpty)(ErrorKind.InvalidArgument, "The separator must not be empty.")
       // One part more than the run may hold stops it.
       call.argument(0).text.split(Pattern.quote(separator), (call.room().toLong + 1).min(Int.MaxValue).max(1).toInt)
     }),
     fixed(function(TextCharacters, "text_characters", "text" -> Text)(ListType(Text)))(
-      Java -> IntrinsicTheme.call("WorkbookHelper", "characters"), Python -> IntrinsicTheme.call("list"), SnapLanguage -> syntax)(
+      Java -> IntrinsicTheme.call("WorkbookHelper", "characters"), Scala -> IntrinsicTheme.call("WorkbookHelper", "characters"), Python -> IntrinsicTheme.call("list"), SnapLanguage -> syntax)(
       newList(call => codePoints(call.argument(0).text))),
     fixed(function(TextSlice, "text_slice", "text" -> Text, "start" -> Index, "end" -> Index)(Text))(
-      Java -> method("substring"), Python -> syntax, ArduinoC -> method("substring"), SnapLanguage -> syntax)(
+      Java -> method("substring"), Scala -> method("substring").reading(Method("slice")), Python -> syntax, ArduinoC -> method("substring"), SnapLanguage -> syntax)(
       Behaviour.Computed { operands =>
         val of = operands.text(0)
         val outside = "The part's bounds are outside the text."
         val start = operands.whole(1, outside)(_ >= 0)
         RuntimeValue.Text(of.substring(start, operands.whole(2, outside)(end => end >= start && end <= of.length)))
       }),
-    // Java's code of the first character: the shared operation's text has only that one.
     fixed(function(TextCode, "text_code", "text" -> Text)(Index))(
-      Java -> shape(E.Call(Seq("Character", "codePointAt"), Seq(operand(0), E.Literal("0")))), Python -> IntrinsicTheme.call("ord"),
+      Java -> codeOfFirst, Scala -> codeOfFirst, Python -> IntrinsicTheme.call("ord"),
       SnapLanguage -> IntrinsicTheme.call("reportUnicode"))(Behaviour.Computed { operands =>
       val of = operands.text(0)
       ProgramError.unless(of.codePointCount(0, of.length) == 1)(ErrorKind.General, "The text must be one character.")
       RuntimeValue.Num(of.codePointAt(0).toDouble)
     }),
     fixed(function(TextFromCode, "text_from_code", "code" -> Index)(Text))(
-      Java -> IntrinsicTheme.call("Character", "toString"), Python -> IntrinsicTheme.call("chr"), SnapLanguage -> IntrinsicTheme.call("reportUnicodeAsLetter"))(
+      Java -> IntrinsicTheme.call("Character", "toString"), Scala -> IntrinsicTheme.call("Character", "toString"), Python -> IntrinsicTheme.call("chr"), SnapLanguage -> IntrinsicTheme.call("reportUnicodeAsLetter"))(
       Behaviour.Computed(operands => RuntimeValue.Text(String(Character.toChars(
         operands.whole(0, "The number is no character code.", ErrorKind.InvalidArgument)(code => Character.isValidCodePoint(code.toInt))))))),
     // Snap has no letter class.
     fixed(function(TextIsLetters, "text_is_letters", "text" -> Text)(Truth))(
-      Java -> IntrinsicTheme.call("WorkbookHelper", "isLetters"), Python -> method("isalpha"))(Behaviour.Computed { operands =>
+      Java -> IntrinsicTheme.call("WorkbookHelper", "isLetters"), Scala -> IntrinsicTheme.call("WorkbookHelper", "isLetters"), Python -> method("isalpha"))(Behaviour.Computed { operands =>
       val characters = codePoints(operands.text(0))
       RuntimeValue.truth(characters.nonEmpty && characters.forall(character => Character.isLetter(character.codePointAt(0))))
     }))
@@ -139,6 +141,8 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
           case List(start) if TypedResolution.method(this, language, Text, name, 2).contains(TextSlice) => Some(toEnd(text, start))
           case _ => None
         }).map(Resolved.Bound(_))
+      // Scala's position in a text is a character, which `s(0).toString` makes the text the shared tree has there.
+      case TypedUse.Function("str", List(letter: BeFunctionCall)) if language == Scala && letter.signature.intrinsic.contains(TextLetter) => Some(Resolved.Bound(letter))
       case _ => None
     },
     TypedResolution.methods(this)((intrinsic, text, arguments) => Right(call(intrinsic, text, arguments))))

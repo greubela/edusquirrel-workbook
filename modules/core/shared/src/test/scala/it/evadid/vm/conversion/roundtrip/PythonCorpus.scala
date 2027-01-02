@@ -1,9 +1,13 @@
 package it.evadid.vm.conversion.roundtrip
 
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Scala}
 import it.evadid.vm.conversion.roundtrip.RoundTripCase.*
 
 /** Short Python programs, one construct each: everything the shared expression represents, and what it does not. */
 object PythonCorpus {
+  /** `text` as the program's form through each of `languages`. */
+  private def through(text: String, languages: ProgrammingLanguage*): Map[ProgrammingLanguage, String] = languages.map(_ -> text).toMap
+
   private def py(lines: String*): String = lines.mkString("", "\n", "\n")
 
   val literals: Seq[RoundTripCase] = Seq(
@@ -22,16 +26,16 @@ object PythonCorpus {
   val printing: Seq[RoundTripCase] = Seq(
     supported("print without arguments", py("print()", "print(1)")),
     supported("print several values", py("print(1, \"a\", 2.5)")).copy(
-      normalizedThroughJava = Some(py("print(str(1) + \" \" + \"a\" + \" \" + str(2.5))"))),
+      normalizedThrough = through(py("print(str(1) + \" \" + \"a\" + \" \" + str(2.5))"), Java, Scala)),
     supported("print to stderr", py("import sys", "print(\"oops\", file=sys.stderr)")),
     supported("comment line", py("# a note", "print(1)")),
     supported("comment after code", py("print(1)  # a note")),
     supported("module docstring", py("\"\"\"What this does.\"\"\"", "print(1)")),
     supported("print end", py("print(1, end=\"\")", "print(2)")),
     supported("print end text", py("for i in range(3):", "    print(i, end=\" \")", "print()")),
-    // Java joins several values to one text and prints at least the empty text, as for print.
+    // Java and Scala join several values to one text and print at least the empty text, as for print.
     supported("print end several values", py("print(\"a\", 1, end=\", \")", "print(end=\"\")", "print(2, end=\"\\n\")")).copy(
-      normalizedThroughJava = Some(py("print((\"a\" + \" \") + (str(1) + \", \"), end=\"\")", "print(\"\", end=\"\")", "print(2)"))),
+      normalizedThrough = through(py("print((\"a\" + \" \") + (str(1) + \", \"), end=\"\")", "print(\"\", end=\"\")", "print(2)"), Java, Scala)),
     supported("print end to stderr", py("import sys", "print(\"oops\", end=\"\", file=sys.stderr)", "print(\"!\", file=sys.stderr)")),
     unsupported("print end variable", py("ending = \";\"", "print(1, end=ending)"), "end="),
     unsupported("print sep", py("print(1, 2, sep=\",\")"), "sep=")
@@ -295,16 +299,20 @@ object PythonCorpus {
       "try:", "    print(checked(3))", "    print(checked(-1))", "except ValueError as e:", "    print(str(e))", "except Exception as error:", "    print(\"other\")")),
     supported("errors of the language", py("values = [1, 2]", "try:", "    print(values[5])", "except IndexError as e:", "    print(\"no such item\")",
       "try:", "    print(int(\"z\"))", "except ValueError as e:", "    print(\"no number\")")),
-    // Java declares a variable before the block that makes it.
+    // Java and Scala declare a variable before the block that makes it.
     supported("variables made in blocks", py("def price(drink: str) -> float:", "    if drink == \"water\":", "        cost = 1.0", "    elif drink == \"juice\":",
       "        cost = 1.5", "    else:", "        raise ValueError(drink)", "    return cost", "def amount(text: str) -> int:", "    try:", "        number = int(text)", "    except ValueError as e:", "        number = 3", "    return number",
       "print(price(\"juice\") * amount(\"z\"))")).copy(
-      normalizedThroughJava = Some(py("def price(drink: str) -> float:", "    cost: float", "    if drink == \"water\":", "        cost = 1.0", "    elif drink == \"juice\":",
+      normalizedThrough = Map(Java -> py("def price(drink: str) -> float:", "    cost: float", "    if drink == \"water\":", "        cost = 1.0", "    elif drink == \"juice\":",
         "        cost = 1.5", "    else:", "        raise ValueError(drink)", "    return cost", "def amount(text: str) -> int:", "    number: int", "    try:", "        number = int(text)", "    except ValueError as e:", "        number = 3", "    return number",
+        "print(price(\"juice\") * amount(\"z\"))"),
+        Scala -> py("def price(drink: str) -> float:", "    cost: float = 0.0", "    if drink == \"water\":", "        cost = 1.0", "    elif drink == \"juice\":",
+        "        cost = 1.5", "    else:", "        raise ValueError(drink)", "    return cost", "def amount(text: str) -> int:", "    number: int = 0", "    try:", "        number = int(text)", "    except ValueError as e:", "        number = 3", "    return number",
         "print(price(\"juice\") * amount(\"z\"))"))),
-    // Java names every caught error.
+    // Java and Scala name every caught error.
     supported("except without a name", py("try:", "    raise KeyError(\"x\")", "except Exception:", "    print(1)")).copy(
-      normalizedThroughJava = Some(py("try:", "    raise Exception(\"x\")", "except Exception as e:", "    print(1)"))),
+      normalizedThrough = Map(Java -> py("try:", "    raise Exception(\"x\")", "except Exception as e:", "    print(1)"),
+        Scala -> py("try:", "    raise KeyError(\"x\")", "except Exception as e:", "    print(1)"))),
     unsupported("finally", py("try:", "    print(1)", "finally:", "    print(2)"), "finally"),
     unsupported("bare except", py("try:", "    print(1)", "except:", "    print(2)"), "except")
   )

@@ -21,6 +21,7 @@ import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.conversion.neutral.{NeutralPatterns, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.pythoncode.PythonFrontend
 import it.evadid.vm.conversion.arduinocode.ArduinoFrontend
+import it.evadid.vm.conversion.scalacode.ScalaFrontend
 import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapProfile, SnapProgram}
 import it.evadid.vm.conversion.views.{CodeCompletion, JavaUmlClasses, JavaUmlDiagram, LayoutFreeProgram, MemberAccess, MemberCompletion, ModuleCodeUmlClasses, ModuleCodeUmlDiagram}
 import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
@@ -37,7 +38,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
   * //   neutralReading on each part; bound by each part's language with the program's dependencies
   * }}}
   *
-  * Each text frontend has one reading ([[TextReading]]: [[java]], [[python]]), which keeps each module's module-local
+  * Each text frontend has one reading ([[TextReading]]: [[java]], [[python]], [[scala]]), which keeps each module's module-local
   * layers per module text and reads its texts as written; the parsers keep their trees per text
   * ([[it.evadid.vm.conversion.javacode.JavaProgramParser.parseModuleStep]]). A program of one text language reaches its
   * reading through one dispatch ([[textModules]]), a text by its language ([[textReading]]). A program's reading is kept
@@ -208,6 +209,9 @@ private[conversion] object Pipelines {
   /** A sketch is module code like a Python module, drawn as Python's are; its structs are classes with fields. */
   val arduino: TextReading[ArduinoFrontend.type, ModuleCodeUmlClasses.ModuleCodeUml] = moduleCodeReading(ArduinoFrontend, PipelineStepInfo("arduino-uml-classes", PipelineLayer.Parsed))
 
+  /** A Scala file is module code like a Python module, drawn as Python's are. */
+  val scala: TextReading[ScalaFrontend.type, ModuleCodeUmlClasses.ModuleCodeUml] = moduleCodeReading(ScalaFrontend, PipelineStepInfo("scala-uml-classes", PipelineLayer.Parsed))
+
   /** The reading of a language whose texts hold module code ([[SourceKind.holdsModuleCode]]), drawing its classes in the
     * step `umlStep`: a library stub is one module, drawn as the box of its module name.
     */
@@ -220,7 +224,7 @@ private[conversion] object Pipelines {
   }
 
   /** The readings of the text frontends, one each: the one table texts and programs of a text language are read by. */
-  val textReadings: Vector[TextReading[?, ?]] = Vector(java, python, arduino)
+  val textReadings: Vector[TextReading[?, ?]] = Vector(java, python, scala, arduino)
 
   /** The languages of the text frontends, in [[textReadings]]' order: those a text-based state's modules are written in. */
   val textLanguages: Vector[ProgrammingLanguage] = textReadings.map(_.frontend.language)

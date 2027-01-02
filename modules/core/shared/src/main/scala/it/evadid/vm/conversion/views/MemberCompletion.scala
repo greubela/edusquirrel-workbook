@@ -240,10 +240,10 @@ private[conversion] object MemberCompletion {
       }
       val lacking = place.unavailable.flatMap((module, reach) =>
         module.toVector ++ reach.declarations.classes.map(_.name) ++ reach.declarations.functions.map(_.name)).toSet
-      // Java calls a shared built-in through a class it always has (`Math.abs`), Python through a module it imports.
+      // Java and Scala call a shared built-in through a class or object they always have (`Math.abs`), Python through a module it imports.
       val shared = SharedOperations.calls(here.language).collect {
         case Seq(function) if function.headOption.exists(_.isLetter) => CodeCompletion(function, Kind.Function, "")
-        case Seq(owner, _) if here.language == AppLanguage.Java && owner.headOption.exists(_.isUpper) => CodeCompletion(owner, Kind.Class, "")
+        case Seq(owner, _) if Set(AppLanguage.Java, AppLanguage.Scala)(here.language) && owner.headOption.exists(_.isUpper) => CodeCompletion(owner, Kind.Class, "")
       }.filterNot(found => lacking(found.name))
       val keywords = SourceNames.reservedWords.getOrElse(here.language, Set.empty).toVector.filter(_.length > 1).sorted
         .map(CodeCompletion(_, Kind.Keyword, ""))

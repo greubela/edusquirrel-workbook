@@ -51,12 +51,12 @@ private[conversion] object WholeDivision {
   def wholeLiteral(value: BeExpression): Boolean = BeUseValue.wholeNumber(value).exists(_ >= 0)
 
   /** The true division of the whole numbers `dividend` by `divisor`, each with its written form, one operand made a
-    * decimal ([[written]]); `operand` writes an operand cast to `double`.
+    * decimal ([[written]]); `asDecimal` writes an operand converted to a decimal.
     */
-  def write(dividend: (BeExpression, String), divisor: (BeExpression, String), operand: BeExpression => String): String = {
+  def write(dividend: (BeExpression, String), divisor: (BeExpression, String), asDecimal: BeExpression => String): String = {
     def spelled(spelling: Spelling, value: (BeExpression, String)) = spelling match {
       case Spelling.Plain => value._2
-      case Spelling.Cast => s"(double) ${operand(value._1)}"
+      case Spelling.Cast => asDecimal(value._1)
       case Spelling.Decimal => s"${value._2}.0"
     }
 
