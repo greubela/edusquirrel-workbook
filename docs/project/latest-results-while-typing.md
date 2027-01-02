@@ -12,7 +12,7 @@ for all of them; problems in the text itself are one list of diagnostics with tw
 
 1. **One rule for "latest result".** `LatestResult` is computed in one place for analyses and annotations alike; no
    view keeps its own last value: the code analysis (`CodeComponentAnalysis`), the conversion notes
-   (`EvaConversionController.analysed`), the turtle, sort and robot step panels and the data previews
+   (`EvaConversionController.analysed`), the step views (`StepsView`) and the data previews
    (`PreviewRuns.latest`) all select through it (`LoadableSignals.latest`, `latestResultOf`). A failing analysis keeps
    the previous result, outdated, like any other state without its own result.
 2. **Results belong to states.** A result always names the state it was computed for (`StateReference` for

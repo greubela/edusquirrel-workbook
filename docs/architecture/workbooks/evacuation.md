@@ -55,7 +55,8 @@ Choosing Simulate runs the answer as it is; a change of the floor or its setting
 run is an annotation of the answer (`EvacuationGridAnnotator`, `EvacuationGridRunFormat`) holding what it measures. The
 history does not record it, as it is derived; the runs a learner records for comparison are part of the answer. Its
 simulation is kept per floor and neighbourhood (`EvacuationRun`), so the annotation and the player share it; the editor plays its movement steps with the shared
-[`StepPlayer`](../editor-building-blocks.md#stepplayer) (`EvacuationRun.floorAfter`). Both
+[`StepPlayer`](../editor-building-blocks.md#stepplayer) (`EvacuationRun.floorAfter`) and lets a run be recorded once it was shown to
+its end, also while it plays over again. Both
 simulators' simulations start in a later task (`NextTask`), so that the editor first shows that it is computing.
 Playback speed, whether a run starts over at its end and the preferred flow strategy are the user's settings
 (`UserConfig.evacuationConfig`, `EditorSettings.Evacuation`), changed on the settings page or in the

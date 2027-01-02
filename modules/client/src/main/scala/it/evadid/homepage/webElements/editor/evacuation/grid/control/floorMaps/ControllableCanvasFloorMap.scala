@@ -4,7 +4,6 @@ import it.evadid.evacuation.core.datastructures.matrix.{Matrix, MatrixPosition, 
 import it.evadid.evacuation.core.graphic.model.EvaImage
 import it.evadid.evacuation.core.graphic.spritemap.SpriteMap
 import it.evadid.evacuation.core.graphic.sprites.traits.{OverlaySprite, Sprite}
-import it.evadid.evacuation.evacuationGrid.configuration.ui.PersonDrawingInformation
 import it.evadid.homepage.webElements.editor.evacuation.grid.control.traits.TileMapController
 import it.evadid.evacuation.evacuationGrid.model.Person
 import it.evadid.homepage.webElements.editor.evacuation.html.elements.EvaWebCanvas
@@ -12,8 +11,7 @@ import it.evadid.evacuation.shared.traits.graphic.EvaMouseListener
 import org.scalajs.dom.Element
 
 /** Draws the current `matrix()` on every redraw; its dimension stays the one at construction (owners recreate it when that changes). */
-case class ControllableCanvasFloorMap(spriteMap: SpriteMap, matrix: () => Matrix[Sprite], tileMapController: TileMapController,
-    showAnimations: () => Boolean, animationCounter: () => Long) extends FloorMap {
+case class ControllableCanvasFloorMap(spriteMap: SpriteMap, matrix: () => Matrix[Sprite], tileMapController: TileMapController) extends FloorMap {
 
   private val dim = matrix().dim
 
@@ -58,7 +56,7 @@ case class ControllableCanvasFloorMap(spriteMap: SpriteMap, matrix: () => Matrix
     canvas.getCanvasElement
   }
 
-  override def redraw(overlays: List[(PositionInMatrix, OverlaySprite)], persons: Set[Person], personInformation: Map[Int, PersonDrawingInformation]): Unit = {
+  override def redraw(overlays: List[(PositionInMatrix, OverlaySprite)], persons: Set[Person]): Unit = {
 
     canvas.clear()
 
@@ -73,31 +71,8 @@ case class ControllableCanvasFloorMap(spriteMap: SpriteMap, matrix: () => Matrix
       canvas.drawImageWithAlpha(pos.cPos.x * spriteMap.spriteSize, pos.cPos.y * spriteMap.spriteSize, sprite.opacityUpTo255, EvaImage.fromPath(spriteMap.getFullSpritePath(sprite.frameData)))
     })
 
-    if (showAnimations()) {
-      // println("[WARN] CCFP doesnot implement draw animated persons!")
-      persons.foreach(person => {
-        if (personInformation.contains(person.id)) {
-          val info = personInformation(person.id)
-
-          val op = if (info.doesMoveInCurrentStep) 255 else 100
-          val animCount = animationCounter()
-          val frameData = if (info.toMoveInStep) person.sprite.getFrame(animCount, info.directionToMove) else person.sprite.getFrame(0, info.directionToMove)
-          val path = EvaImage.fromPath(spriteMap.getFullSpritePath(frameData))
-
-          //println("###person: " + person.id + ", info: "+ info + ", animCount: " + animCount + ", path: " + path.fullFilePath + ", sprite: " + person.sprite.getClass )
-          canvas.drawImageWithAlpha(person.pos.cPos.x * spriteMap.spriteSize, person.pos.cPos.y * spriteMap.spriteSize, op, path)
-
-        } else
-          canvas.drawImage(person.pos.cPos.x * spriteMap.spriteSize, person.pos.cPos.y * spriteMap.spriteSize, EvaImage.fromPath(spriteMap.getFullSpritePath(person.sprite.frameData)))
-      }
-      )
-    }
-    else {
-      persons.foreach(person => {
-        canvas.drawImage(person.pos.cPos.x * spriteMap.spriteSize, person.pos.cPos.y * spriteMap.spriteSize, EvaImage.fromPath(spriteMap.getFullSpritePath(person.sprite.frameData)))
-      })
-
-    }
-
+    persons.foreach(person => {
+      canvas.drawImage(person.pos.cPos.x * spriteMap.spriteSize, person.pos.cPos.y * spriteMap.spriteSize, EvaImage.fromPath(spriteMap.getFullSpritePath(person.sprite.frameData)))
+    })
   }
 }

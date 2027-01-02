@@ -32,8 +32,8 @@ Rules:
 - **References stay in the workbook.** `AnswerOf` and `TargetOf` name a programming exercise of the same workbook;
   `TargetOf` names one of its recreate-shape graders by test ID and takes its target, comparison (`ShapeComparison`) and entry, so a
   comparison (and steps framed by the target) runs the answer from the grader's entry and never judges differently
-  from grading. `OwnAnswer` exists only in a programming exercise's previews. Comparisons, marks and step frames
-  need a turtle graphic known without running anything (`Fixed`, `TargetOf`); a console runs an exercise's answer.
+  from grading. `OwnAnswer` exists only in a programming exercise's previews. Comparisons, marked lines and step frames
+  need a turtle graphic known without running anything (`Fixed`, `TargetOf`), a marked step one given as commands (`Fixed`); a console runs an exercise's answer.
   [`ContentReferences`](../../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/ContentReferences.scala)
   checks all of this, and a workbook that breaks it fails to load.
 - **One resolver, one renderer.** In the client,

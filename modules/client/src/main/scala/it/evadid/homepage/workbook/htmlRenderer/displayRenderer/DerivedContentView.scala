@@ -26,8 +26,6 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ShapeComparison, TurtleScene}
 import it.evadid.vm.execution.turtle.TurtleGraphic
-import it.evadid.vm.execution.data.ListCommand
-import it.evadid.vm.modules.BeModules
 import it.evadid.vm.execution.{ModuleInputs, ProgramEntry, ProgramRunRequest}
 
 import scala.concurrent.Future
@@ -181,7 +179,7 @@ object DerivedContentView {
         def drawing(template: Option[TurtleGraphic], run: ProgramRunRequest): Element = {
           // The analysis, which shows what else the page draws of the program, runs it.
           val latest = sources.analyzer.latestOf(program.state, run, ProgramAnalyzer.restingDelay.toMillis.toInt)(_.drawingRun)
-          StepsView(fullInfo, latest, latest.map(result => StepSequence.Drawing(result.value.fold(Vector.empty)(_.turtleCommands.toVector), template)),
+          StepsView(fullInfo, latest, latest.map(result => StepSequence.Drawing.of(result.value, template)),
             status, source.opensAtEnd).getDomElement()
         }
 
@@ -190,13 +188,12 @@ object DerivedContentView {
       case StepSource.NumberList(_, view) => view.startingList.map { list =>
         val latest = sources.runs(program).latest(program.state, view.run)
         val includesReads = Var(false)
-        val sequence = latest.combineWith(includesReads.signal).map((result, reads) => StepSequence.NumberList(list.toVector,
-          result.value.fold(Nil)(run => ListCommand.withSwaps(list, run.observations.listCommands)), reads))
+        val sequence = latest.combineWith(includesReads.signal).map((result, reads) => StepSequence.NumberList.of(result.value, list, reads))
         StepsView(fullInfo, latest, sequence, status, source.opensAtEnd, Some(listOptions(fullInfo, includesReads, sequence, status))).getDomElement()
       }
       case StepSource.World(_, start) => sources.start(start).map { (world, run) =>
         val latest = sources.runs(program).latest(program.state, run)
-        StepsView(fullInfo, latest, latest.map(result => StepSequence.World(world, result.value.fold(Vector.empty)(_.commands(BeModules.Robot)))),
+        StepsView(fullInfo, latest, latest.map(result => StepSequence.World.of(result.value, world)),
           status, source.opensAtEnd).getDomElement()
       }
     }

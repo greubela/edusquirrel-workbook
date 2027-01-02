@@ -72,8 +72,14 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, interaction: Evacuatio
   private val player = StepPlayer.keepingPosition(played.map(_.fold(0)(_.result.steps)),
     config.signal.map(settings => PlayerConfig(loop = settings.loop, interval = 350.millis / settings.playbackSpeed.max(1))))
 
-  /** The run once it is shown to its end, which can then be recorded. */
+  /** The run while its end is shown. */
   private val ended: Signal[Option[EvacuationRun]] = played.combineWith(player.atEnd).map((run, end) => run.filter(_ => end))
+
+  /** The run shown to its end last. */
+  private val watched = Var(Option.empty[EvacuationRun])
+
+  /** The run once it was shown to its end, also while it plays over again: it can be recorded. */
+  private val recordable: Signal[Option[EvacuationRun]] = played.combineWith(watched.signal).map((run, seen) => run.filter(seen.contains))
 
   /** The floor at the step shown, before a run the answer's. */
   private val floor: Signal[EvaFloorMap] = played.combineWith(player.position, answer.signal)
@@ -94,7 +100,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, interaction: Evacuatio
     onMountCallback(ctx => {
       plan.signal.changes.foreach(floor => if (answer.now().floor != floor) answer.update(_.copy(floor = floor)))(using ctx.owner)
       answer.signal.changes.foreach(value => if (plan.now() != value.floor) plan.set(value.floor))(using ctx.owner)
-    }), player.binder) {
+    }), player.binder, ended.changes.collectSome --> watched.someWriter) {
       case SimulatorMode.Build => floorEditing.canvas
       case SimulatorMode.Simulate => floorCanvas
     }
@@ -127,9 +133,9 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, interaction: Evacuatio
     SideTabControls.card(fullInfo, EvacuationTab.label("evacuationCardMeasurements"),
       SideTabControls.fields(t("evacuationRunLabel") -> input(typ := "text", maxLength := 80, value <-- labelDraft.signal, onInput.mapToValue --> labelDraft)),
       SideTabControls.tools(SideTabControls.iconButton(UiIcon.Save, t("evacuationRecord"),
-        disabled <-- ended.combineWith(labelDraft.signal, answer.signal)
+        disabled <-- recordable.combineWith(labelDraft.signal, answer.signal)
           .map((run, label, value) => run.isEmpty || label.trim.isEmpty || value.measurements.size >= EvacuationExperiment.maxMeasurements),
-        onClick.compose(_.sample(ended, labelDraft.signal)) --> { (run, label) =>
+        onClick.compose(_.sample(recordable, labelDraft.signal)) --> { (run, label) =>
           run.foreach(shown => answer.update(_.record(shown.measurement(label))))
           labelDraft.set("")
         })),

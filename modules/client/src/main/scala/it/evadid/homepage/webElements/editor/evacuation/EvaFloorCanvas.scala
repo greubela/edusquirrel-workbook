@@ -47,13 +47,12 @@ object EvaFloorCanvas {
       child.maybe <-- shown.map(_.map((dim, id) => {
         val spriteMap = ScenarioEditor.spriteMap(fullInfo, id)
         val imagesReady = Var(false)
-        val floorMap = ControllableCanvasFloorMap(spriteMap, () => floor.now().floorMatrix.mapTiles(tile => tile: Sprite), controller,
-          () => false, () => 0L)
+        val floorMap = ControllableCanvasFloorMap(spriteMap, () => floor.now().floorMatrix.mapTiles(tile => tile: Sprite), controller)
         foreignHtmlElement(floorMap.floorMapElement.asInstanceOf[dom.html.Canvas]).amend(
           styleAttr := s"--eva-cols: ${dim.cols}; --eva-rows: ${dim.rows}; --eva-tile-size: ${spriteMap.spriteSize}px",
           onMountCallback(_ => ImageDrawer.preload(frames(spriteMap)).foreach(_ => imagesReady.set(true))),
           floor.combineWith(overlays, imagesReady.signal) --> ((current, shown, _) =>
-            floorMap.redraw(shown.filter(_._1.isInRange), current.persons, Map())))
+            floorMap.redraw(shown.filter(_._1.isInRange), current.persons)))
       })))
   }
 

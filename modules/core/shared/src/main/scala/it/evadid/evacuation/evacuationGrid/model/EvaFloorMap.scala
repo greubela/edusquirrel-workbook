@@ -12,8 +12,6 @@ case class EvaFloorMap(floorMatrix: Matrix[FloorSprite], persons: Set[Person]) {
   def sameLayout(other: EvaFloorMap): Boolean =
     floorMatrix == other.floorMatrix && persons.map(person => (person.pos, person.sprite)) == other.persons.map(person => (person.pos, person.sprite))
 
-  def getPositionOfPerson(id: Integer): Option[PositionInMatrix] = persons.find(_.id == id).map(_.pos)
-
   /*private val personPositions: immutable.Set[PositionInMatrix] = {
     persons.map(_.pos)
   }
@@ -22,9 +20,6 @@ case class EvaFloorMap(floorMatrix: Matrix[FloorSprite], persons: Set[Person]) {
     !persons.exists(_.pos == positionInMatrix)
    // !personPositions.contains(positionInMatrix)
   }*/
-
-  private def personIdNewPosMap(): Map[Integer, PositionInMatrix] =
-    persons.toList.map(person => (person.id: Integer) -> person.pos).toMap
 
   /** Every person one position further in `direction`, placed in a matrix of `dimension`. */
   private def shifted(people: Set[Person], direction: Direction, dimension: MatrixDimension): Set[Person] =
@@ -131,17 +126,4 @@ case class EvaFloorMap(floorMatrix: Matrix[FloorSprite], persons: Set[Person]) {
 
     EvaFloorMap(newMatrix, newPersons)
   }
-
-  /** Each person that changes its position in `otherState`, with the direction of its movement. */
-  def calcPersonIdMovementMap(otherState: EvaFloorMap): Map[Int, Direction] =
-    calcMovement(otherState).map((person, direction) => person.id -> direction).toMap
-
-  def calcMovement(otherState: EvaFloorMap): List[(Person, Direction)] = {
-    val idNewPosMap = otherState.personIdNewPosMap()
-    persons.toList.flatMap(person => idNewPosMap.get(person.id)
-      .filter(_.cPos != person.pos.cPos)
-      .flatMap(newPos => Direction.fromPosition(newPos.cPos.sub(person.pos.cPos)))
-      .map(direction => (person, direction)))
-  }
-
 }

@@ -1,10 +1,11 @@
 package it.evadid.workbook.elements
 
 import it.evadid.core.datastructures.language.{MessageArg, MessageText}
+import it.evadid.vm.execution.ProgramRunRecord
 import it.evadid.vm.execution.data.ListCommand
 import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
-import it.evadid.vm.modules.RobotCommand
+import it.evadid.vm.modules.{BeModules, RobotCommand}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 
@@ -35,6 +36,10 @@ object StepSequence {
   }
 
   object Drawing {
+    /** What `run` draws over `template`; nothing before there is a run. */
+    def of(run: Option[ProgramRunRecord], template: Option[TurtleGraphic]): Drawing =
+      Drawing(run.fold(Vector.empty)(_.turtleCommands.toVector), template)
+
     /** `command` as it is called, e.g. `forward(100)`. */
     def call(command: TurtleCommand[Double]): String = {
       def number(value: Double) = if value.isWhole then value.toLong.toString else value.toString
@@ -79,6 +84,12 @@ object StepSequence {
       commands.count(_.isInstanceOf[ListCommand.Get])).map(MessageArg.Number(_)))
   }
 
+  object NumberList {
+    /** What `run` does to `list`, the exchange of two values as one step. */
+    def of(run: Option[ProgramRunRecord], list: Seq[Int], includesReads: Boolean): NumberList =
+      NumberList(list.toVector, run.fold(Nil)(shown => ListCommand.withSwaps(list, shown.observations.listCommands)), includesReads)
+  }
+
   /** The world `start` as the robot's `commands` change it. */
   final case class World(start: RobotWorld, commands: Vector[RobotCommand]) extends StepSequence {
     private val worlds: Vector[RobotWorld] = start.replay(commands)
@@ -91,5 +102,10 @@ object StepSequence {
     def captionAt(position: Int): MessageText =
       if position == 0 then MessageText.Entry(InteractionEditorLabel.RobotWorld("Start"))
       else MessageText.Untranslated(commands(position - 1).call)
+  }
+
+  object World {
+    /** What `run` does in the world `start`. */
+    def of(run: Option[ProgramRunRecord], start: RobotWorld): World = World(start, run.fold(Vector.empty)(_.commands(BeModules.Robot)))
   }
 }

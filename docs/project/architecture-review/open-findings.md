@@ -64,8 +64,8 @@ and misplacements still to resolve. Cycles inside `workbook` and the client are 
   in `CodeView`, the Snap palette from task permissions in `SnapCodeEditorConfig.forProgramming` (doubling core's
   selector lists), the flowchart gutter layout and its second mapping of control-flow lines to `FlowLine`
   (`CodeMirrorFlowchartGutter`).
-- **Interactions.** Compression editing steps, plot and evacuation limits rebuilt (`PlotAnswer.maxPoints`,
-  `EvacuationRun.stepsUntil`), the sorting replay, the Sudoku reading, "section done" and "goal reached" (doubling
+- **Interactions.** Compression editing steps, plot limits rebuilt (`PlotAnswer.maxPoints`),
+  the Sudoku reading, "section done" and "goal reached" (doubling
   `needsMore`), progress signals in the menu view `SectionMenu`, section selection in six places.
 - **Sync and startup.** `DatabaseSyncViaBackendServerHandler` (no DOM), which stored events `LocalIndexedDbEventStore`
   reads, replaces and acknowledges per context, language and level choice in `HomepageControl.withConfig`.
