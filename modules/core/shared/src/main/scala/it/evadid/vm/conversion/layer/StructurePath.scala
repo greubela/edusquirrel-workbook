@@ -60,7 +60,7 @@ object StructurePath {
   final case class Defined(path: StructurePath, span: SourceSpan)
 
   /** Every definition `declarations` (one module of `language`) hold, with its path: classes (nested ones within their
-    * outer definition), functions (nested ones within theirs) and attributes; in a module that `holdsModuleCode` (always
+    * outer definition, Scala's companion objects as their class), functions (nested ones within theirs) and attributes; in a module that `holdsModuleCode` (always
     * where the language's texts do: [[SourceKind.holdsModuleCode]]), its functions and variables outside classes lie within [[moduleCode]].
     */
   def definitions(declarations: ProgramDeclarations, language: ProgrammingLanguage,
@@ -68,8 +68,9 @@ object StructurePath {
     val inModuleCode = holdsModuleCode || SourceKind.holdsModuleCode(language)
     final case class Node(definition: StructureDefinition, span: SourceSpan, container: Boolean)
 
+    // A constructor that is its class's parameters (Scala) holds no definitions: an attribute among them is the class's.
     def function(value: FunctionDeclaration): Vector[Node] =
-      Node(functionDefinition(value, language), value.span, container = true) +: value.nestedFunctions.flatMap(function)
+      Node(functionDefinition(value, language), value.span, container = value.hasBody) +: value.nestedFunctions.flatMap(function)
 
     def member(value: MemberDeclaration): Vector[Node] = value match {
       case value: FunctionDeclaration => function(value)
@@ -77,7 +78,8 @@ object StructurePath {
       case _: OtherMemberDeclaration => Vector.empty
     }
 
-    val nodes = declarations.classes.map(owner => Node(StructureDefinition(StructureType.Class, owner.name), owner.span, container = true)) ++
+    val nodes = declarations.classes.flatMap(owner => (owner.span +: owner.companion.map(_.span).toVector)
+      .map(Node(StructureDefinition(StructureType.Class, owner.name), _, container = true))) ++
       (declarations.classes.flatMap(_.members) ++ declarations.functions ++ declarations.attributes).flatMap(member)
     nodes.map { node =>
       val enclosing = nodes.filter(other => other.container && other.span != node.span && other.span.contains(node.span))

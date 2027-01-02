@@ -2,8 +2,6 @@ package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage}
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{AttributeDeclaration, ClassDeclaration, ParameterDeclaration}
 
 /** Java's [[StructureWriter]]: members go before their class's closing brace (a `.jsh` module's at its end). */
@@ -12,14 +10,6 @@ object JavaStructureWriter extends StructureWriter {
 
   override def typesRequired: Boolean = true
 
-  /** Stored under the first class it declares, unless `owner` or one of `others` already has that name (so an edited
-    * declaration keeps its position under its new name).
-    */
-  override def ownerAfter(owner: BeEntityName, code: String, others: Seq[BeEntityName]): BeEntityName =
-    ProgrammingStateConverter.source(code, Java).declarations.classes.headOption
-      .map(declared => BeEntityName.fromCodeString(declared.name))
-      .filterNot(name => (owner +: others).exists(ProgramOwners.sameName(_, name))).getOrElse(owner)
-
   override def readable(code: String): Boolean = JavaMethodEditing.parses(code)
 
   override def classSource(name: String): String = s"class $name {\n}\n"
@@ -27,8 +17,9 @@ object JavaStructureWriter extends StructureWriter {
   override def function(name: String, parameters: String, returnType: String, isStatic: Boolean, inModuleCode: Boolean): String =
     methodDeclaration(returnType, name, parameters, isStatic)
 
-  override def constructor(className: String, parameters: String, assigned: Vector[String]): String =
-    s"public $className($parameters) {\n${assigned.map(name => s"    this.$name = $name;").mkString("\n")}\n  }"
+  override def withConstructor(ownerText: String, className: String, parameters: String, assigned: Vector[String]): String =
+    inserted(ownerText, s"public $className($parameters) {\n${assigned.map(name => s"    this.$name = $name;").mkString("\n")}\n  }",
+      isStatic = false, inModuleCode = false)
 
   override def assigns(parameter: ParameterDeclaration, attributes: Vector[AttributeDeclaration]): Boolean =
     attributes.exists(_.name == parameter.name)
@@ -46,7 +37,7 @@ object JavaStructureWriter extends StructureWriter {
       Option.when(value.initializer.nonEmpty)(s" = ${value.initializer}").getOrElse("") + ";"
   }
 
-  override def inserted(ownerText: String, declaration: String, inModuleCode: Boolean): String =
+  override def inserted(ownerText: String, declaration: String, isStatic: Boolean, inModuleCode: Boolean): String =
     (if inModuleCode then JavaMethodEditing.discover(ownerText, PythonMethodEditing.module) else JavaMethodEditing.discover(ownerText))
       .headOption.fold(ownerText)(insertMethod(ownerText, _, declaration))
 

@@ -191,7 +191,7 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
     assertEquals(OwnerCodeEditor.at(code, keys, code.indexOf("helper")), Some(diagramKey("helper")))
     assertEquals(OwnerCodeEditor.at(code, keys, 0), None, "the class header is no function")
 
-    val extents = PythonMethodEditing.functions(boxClass, moduleScope = false).map(OwnerCodeEditor.extent(boxClass, _))
+    val extents = PythonMethodEditing.functions(boxClass, Python, moduleScope = false).map(OwnerCodeEditor.extent(boxClass, _))
     assertEquals(extents.map((from, to) => boxClass.substring(from, to)),
       Vector("    def f(self):\n        return 1\n", "    def g(self):\n        return 2\n"))
   }

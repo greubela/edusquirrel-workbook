@@ -512,7 +512,7 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
   /** This program with `fullFunctionDefinition`, a function's whole source, as the function `functionName` of its start:
     * Java's method of the class holding the program's start ([[it.evadid.vm.editing.text.ProgramEntryPoint]], `Main`
     * without one) in the module defining that class (else the first), replacing the method of that name and parameter
-    * list, or the only one of that name (other than `main`), else added at the class's end; Python's module function in
+    * list, or the only one of that name (other than `main`), else added at the class's end; Python's or Scala's module function in
     * its [[scriptModule]], replacing the function of that name, else added before the module code's statement that
     * starts the program's main (`main()`, `Main.main()` or the main guard holding it,
     * [[it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries]]; not an uncalled one), or at its end. The other modules and the
@@ -523,7 +523,7 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
     */
   def mergeInto(functionName: String, fullFunctionDefinition: String): ProgrammingStateTextBased =
     if associatedLanguage == Java then mergeIntoJava(functionName, fullFunctionDefinition)
-    else mergeIntoPython(functionName, fullFunctionDefinition)
+    else mergeIntoModule(functionName, fullFunctionDefinition)
 
   private def mergeIntoJava(functionName: String, fullFunctionDefinition: String): ProgrammingStateTextBased = {
     import it.evadid.vm.conversion.layer.SourceText
@@ -567,23 +567,23 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
     else classes.toVector :+ (ownerName -> merged)))
   }
 
-  private def mergeIntoPython(functionName: String, fullFunctionDefinition: String): ProgrammingStateTextBased = {
+  private def mergeIntoModule(functionName: String, fullFunctionDefinition: String): ProgrammingStateTextBased = {
     import it.evadid.vm.conversion.layer.SourceText
     val draft = SourceText.dedent(fullFunctionDefinition)
-    require(PythonMethodEditing.functions(draft, moduleScope = true).map(_.name) == Vector(functionName),
+    require(PythonMethodEditing.functions(draft, associatedLanguage, moduleScope = true).map(_.name) == Vector(functionName),
       s"The definition is not one function $functionName.")
     val target = scriptSingleModule
     val mainScript = target.mainScript
-    val script = PythonMethodEditing.functions(mainScript, moduleScope = true).find(_.name == functionName) match {
+    val script = PythonMethodEditing.functions(mainScript, associatedLanguage, moduleScope = true).find(_.name == functionName) match {
       case Some(function) =>
         // The function's span ends with its last line's break, which stays.
         val replaced = mainScript.substring(function.span.start, function.span.end)
         mainScript.substring(0, function.span.start) + draft + replaced.drop(replaced.stripTrailing.length) + mainScript.substring(function.span.end)
       case None =>
         import it.evadid.vm.conversion.ProgrammingStateConverter
-        val startsMain = ProgrammingStateConverter.mainEntries(this).toOption.exists(_.exists(_.called))
+        val startsMain = associatedLanguage == Python && ProgrammingStateConverter.mainEntries(this).toOption.exists(_.exists(_.called))
         // Then the module code's last statement besides comments and imports starts it: the call, or the main guard.
-        val start = if !startsMain then None else ProgrammingStateConverter.source(mainScript, Python).statements.lastOption.map(_.start)
+        val start = if !startsMain then None else ProgrammingStateConverter.source(mainScript, associatedLanguage).statements.lastOption.map(_.start)
         start.fold((mainScript.stripTrailing + "\n\n" + draft).trim + "\n")(offset =>
           (mainScript.substring(0, offset).stripTrailing + "\n\n" + draft + "\n\n" + mainScript.substring(offset)).trim + "\n")
     }

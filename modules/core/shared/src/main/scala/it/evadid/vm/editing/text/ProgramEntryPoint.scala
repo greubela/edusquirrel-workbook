@@ -59,29 +59,34 @@ object ProgramEntryPoint {
     }
   }
 
-  enum Python {
-    /** The module-level `main` function. */
+  /** Where a program with module code starts (Python's, Scala's). */
+  enum ModuleStart {
+    /** The module-level function it starts with: Python's `main`, Scala's first one marked `@main`. */
     case Function(function: FunctionDeclaration)
-    /** The static `main` of the class whose `main` the module's code calls last (`Main.main()`, a Java class `Main`). */
+    /** The static `main` of a class: the one Python's module code calls last (`Main.main()`, a Java class `Main`), or the
+      * one of a Scala object that starts a program.
+      */
     case Method(className: BeEntityName, function: FunctionDeclaration)
     /** Without one: the module's own code, without its classes. */
     case Module
   }
 
-  /** The class whose `main` the module code starts (`Main.main()`, also behind a main guard): the program's main method
-    * ([[ProgrammingStateConverter.mainEntries]]) when a class holds it.
+  /** The function the program starts with ([[ProgrammingStateConverter.mainEntries]]), in Python else the module's `main`
+    * although nothing calls it.
     */
-  private def startedClass(state: ProgrammingStateTextBased): Option[String] =
-    ProgrammingStateConverter.mainEntries(state).toOption.flatMap(_.headOption).map(_.path.definitions).collect {
-      case Vector(StructureDefinition(StructureType.Class, owner, _), StructureDefinition(StructureType.Function, SourceNames.entryFunction, _)) => owner
-    }
+  def module(state: ProgrammingStateTextBased): ModuleStart = {
+    val language = state.associatedLanguage
+    val started = ProgrammingStateConverter.mainEntries(state).toOption.flatMap(_.headOption).map(_.path.definitions)
 
-  def python(state: ProgrammingStateTextBased): Python =
-    PythonMethodEditing.functions(state.mainScript, moduleScope = true).find(_.name == SourceNames.entryFunction).map(Python.Function(_))
-      .orElse(startedClass(state)
-        .flatMap(owner => state.definedClasses.find((name, _) => named(name, BeEntityName.fromCodeString(owner))))
-        .flatMap((name, code) => PythonMethodEditing.functions(code, moduleScope = false).find(_.name == SourceNames.entryFunction).map(Python.Method(name, _))))
-      .getOrElse(Python.Module)
+    def moduleFunction(name: String) = PythonMethodEditing.functions(state.mainScript, language, moduleScope = true).find(_.name == name).map(ModuleStart.Function(_))
+
+    (if language == AppLanguage.Python then moduleFunction(SourceNames.entryFunction) else started.flatMap(_.lastOption).flatMap(start => moduleFunction(start.identifierGiven)))
+      .orElse(started.collect {
+        case Vector(StructureDefinition(StructureType.Class, owner, _), StructureDefinition(StructureType.Function, SourceNames.entryFunction, _)) => owner
+      }.flatMap(owner => state.definedClasses.find((name, _) => named(name, BeEntityName.fromCodeString(owner))))
+        .flatMap((name, code) => PythonMethodEditing.functions(code, language, moduleScope = false).find(_.name == SourceNames.entryFunction).map(ModuleStart.Method(name, _))))
+      .getOrElse(ModuleStart.Module)
+  }
 
   /** The program's green-flag scripts, or all scripts if none starts with the green flag. */
   def snap(document: SnapScalaModel.Document): SnapScalaModel.Document = {
@@ -108,7 +113,7 @@ object ProgramEntryPoint {
     */
   def source(language: AppLanguage.ProgrammingLanguage): Option[ProgrammingStateTextBased => String] = language match {
     case AppLanguage.Java => Some(javaSource)
-    case AppLanguage.Python => Some(pythonSource)
+    case AppLanguage.Python | AppLanguage.Scala => Some(moduleSource)
     case AppLanguage.ArduinoC => Some(arduinoSource)
     case _ => None
   }
@@ -127,9 +132,9 @@ object ProgramEntryPoint {
     */
   def arduinoSource(state: ProgrammingStateTextBased): String = state.mainScript
 
-  def pythonSource(state: ProgrammingStateTextBased): String = python(state) match {
-    case Python.Function(function) => function.code
-    case Python.Method(_, function) => SourceText.dedent(function.code)
-    case Python.Module => state.mainScript
+  def moduleSource(state: ProgrammingStateTextBased): String = module(state) match {
+    case ModuleStart.Function(function) => function.code
+    case ModuleStart.Method(_, function) => SourceText.dedent(function.code)
+    case ModuleStart.Module => state.mainScript
   }
 }

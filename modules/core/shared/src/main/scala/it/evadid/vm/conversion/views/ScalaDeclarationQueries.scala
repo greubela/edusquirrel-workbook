@@ -70,10 +70,11 @@ private[conversion] object ScalaDeclarationQueries extends Declarations[ScalaAst
       owners.filterNot(owner => companions.exists(_ eq owner)).flatMap { owner =>
         val (bases, interfaces) = owner.parents.map(_.scalaType).splitAt(1)
         ClassDeclaration(owner.name, owner.span, body(owner), outer, members(owner) ++ companion(owner).toVector.flatMap(members),
-          flags(owner.modifiers, isStatic = false).copy(visibility = if owner.modifiers.contains(ScalaModifier.Private) then BeVisibility.Private else BeVisibility.Package,
+          flags(owner.modifiers, isStatic = owner.kind == ScalaClassKind.Object).copy(visibility = if owner.modifiers.contains(ScalaModifier.Private) then BeVisibility.Private else BeVisibility.Package,
             isAbstract = owner.kind == ScalaClassKind.Trait || owner.modifiers.contains(ScalaModifier.Abstract)),
           isInterface = owner.kind == ScalaClassKind.Trait, baseTypes = bases.map(_.spelling), interfaces = interfaces.map(_.spelling),
-          supertypes = owner.parents.map(parent => ScalaTypeLowering.erased(parent.scalaType))) +:
+          supertypes = owner.parents.map(parent => ScalaTypeLowering.erased(parent.scalaType)),
+          companion = companion(owner).map(found => CompanionDeclaration(found.span, body(found)))) +:
           classesIn(owner.members ++ companion(owner).toVector.flatMap(_.members), Some(owner.name))
       }
     }

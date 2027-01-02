@@ -75,10 +75,10 @@ object PlainAnswer {
     * can be told from it.
     */
   def ofProgram(program: it.evadid.vm.state.ProgrammingState): PlainAnswer = {
-    import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+    import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, Scala}
     val (language, code) = it.evadid.vm.state.ProgrammingState.discussedSource(program)
     val unreadable = program.associatedLanguage match {
-      case written@(Java | Python) => scala.util.Try(it.evadid.vm.conversion.ProgrammingStateConverter.source(code, written).unreadable.nonEmpty).getOrElse(true)
+      case written@(Java | Python | Scala) => scala.util.Try(it.evadid.vm.conversion.ProgrammingStateConverter.source(code, written).unreadable.nonEmpty).getOrElse(true)
       case _ => false
     }
     val labels = Option.when(language != program.associatedLanguage)(s"${program.associatedLanguage.name} program, shown as ${language.name}") ++

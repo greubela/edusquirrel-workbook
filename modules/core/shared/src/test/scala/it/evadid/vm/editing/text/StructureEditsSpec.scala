@@ -1,6 +1,6 @@
 package it.evadid.vm.editing.text
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, Scala}
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.editing.text.StructureEdits.{Attribute, Refusal, Request}
@@ -95,5 +95,44 @@ class StructureEditsSpec extends FunSuite {
     assertEquals(StructureEdits.newClass(python, "Box"), Right(("class Box:\n    pass", owner("Box"))))
     assertEquals(StructureEdits.newClass(python, "Größe"), Right(("class Größe:\n    pass", owner("Größe"))))
     assertEquals(StructureEdits.newClass(python, "def"), Left(Refusal.InvalidName))
+  }
+
+  test("Scala members go to the class or its companion; a constructor is the class's parameters") {
+    val dog = owner("Dog")
+    val start = ProgrammingStateTextBased.readModule("class Dog {\n    private var age: Int = 0\n}\n\n@main def main(): Unit = {\n    println(1)\n}\n", Scala)
+
+    val (barking, barkPath) = edited(start, Request.AddFunction(dog, "bark", "times: Int", "Unit", isStatic = false))
+    assertEquals(barkPath.definitions.last.identifierGiven, "bark")
+    assert(barking.text.startsWith("class Dog {\n    private var age: Int = 0\n\n    def bark(times: Int): Unit = {\n"), barking.text)
+
+    val (counted, countPath) = edited(barking, Request.SetAttribute(dog, None, Attribute("count", "Int", isStatic = true)))
+    assertEquals(countPath, variable(dog, "count"))
+    assert(counted.text.contains("}\n\nobject Dog {\n    private var count: Int = 0\n}\n\n@main"), counted.text)
+    val (created, _) = edited(counted, Request.AddFunction(dog, "create", "", "Int", isStatic = true))
+    assert(created.text.contains("  private var count: Int = 0\n\n    def create(): Int = {"), created.text)
+    val (moved, _) = edited(created, Request.SetAttribute(dog, Some(countPath), Attribute("count", "Int", "3")))
+    assert(moved.text.indexOf("private var count: Int = 3") < moved.text.indexOf("object Dog"), moved.text)
+
+    val (constructed, _) = edited(start, Request.AddConstructor(dog, "name: String, age: Int", assignAttributes = true))
+    assert(constructed.text.startsWith("class Dog(var name: String, private var age: Int) {\n}"), constructed.text)
+    assertEquals(StructureEdits.applied(constructed, Request.AddConstructor(dog, "size: Int", assignAttributes = false)), Left(Refusal.Exists))
+    val (renamed, _) = edited(constructed, Request.SetAttribute(dog, Some(variable(dog, "name")), Attribute("title", "String", visibility = BeVisibility.Public)))
+    assert(renamed.text.startsWith("class Dog(var title: String, private var age: Int)"), renamed.text)
+
+    val (helped, helperPath) = edited(start, Request.AddFunction(StructurePath.moduleCode, "helper", "n: Int", "Int", isStatic = true))
+    assertEquals(helperPath.definitions.last.identifierGiven, "helper")
+    assert(helped.text.trim.endsWith("def helper(n: Int): Int = {\n    \n}"), helped.text)
+    assertEquals(edited(helped, Request.Remove(helperPath))._1.text.trim, start.text.trim)
+    assertEquals(StructureEdits.applied(start, Request.AddFunction(dog, "f", "", "", isStatic = false)), Left(Refusal.MissingType))
+  }
+
+  test("Scala classes written by indentation or without a body take members, too") {
+    val dog = owner("Dog")
+    val bare = ProgrammingStateTextBased.readModule("class Dog(var name: String)\n", Scala)
+    assertEquals(edited(bare, Request.AddFunction(dog, "f", "", "Unit", isStatic = false))._1.text.trim,
+      "class Dog(var name: String) {\n    def f(): Unit = {\n        \n    }\n}")
+    val indented = ProgrammingStateTextBased.readModule("class Dog:\n    var age: Int = 0\n\n    def g(): Int = age\n", Scala)
+    assertEquals(edited(indented, Request.AddFunction(dog, "f", "", "Unit", isStatic = false))._1.text.trim,
+      "class Dog:\n    var age: Int = 0\n\n    def g(): Int = age\n\n    def f(): Unit = {\n        \n    }")
   }
 }

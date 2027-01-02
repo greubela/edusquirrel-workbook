@@ -80,13 +80,17 @@ enum GeneratedConstructor {
   case Unread
 }
 
+/** The object holding a class's static members: its declaration and the body they stand in. */
+final case class CompanionDeclaration(span: SourceSpan, body: SourceSpan)
+
 /** `outer` names the immediately enclosing class or function; `None` is module scope. `generated` is the constructor
-  * Python writes for the class itself, if it does.
+  * Python writes for the class itself, if it does. `companion` is the object beside it its static members stand in, where
+  * the program has one (Scala).
   */
 final case class ClassDeclaration(name: String, span: SourceSpan, body: SourceSpan, outer: Option[String],
     members: Vector[MemberDeclaration], modifiers: DeclarationModifiers, isInterface: Boolean = false,
     library: Boolean = false, baseTypes: Vector[String] = Vector.empty, interfaces: Vector[String] = Vector.empty,
-    supertypes: Vector[NeutralType] = Vector.empty, generated: Option[GeneratedConstructor] = None) {
+    supertypes: Vector[NeutralType] = Vector.empty, generated: Option[GeneratedConstructor] = None, companion: Option[CompanionDeclaration] = None) {
   def functions: Vector[FunctionDeclaration] = members.collect { case member: FunctionDeclaration => member }
 
   def attributes: Vector[AttributeDeclaration] = members.collect { case member: AttributeDeclaration => member }

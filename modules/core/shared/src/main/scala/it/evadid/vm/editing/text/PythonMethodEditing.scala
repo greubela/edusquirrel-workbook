@@ -6,7 +6,8 @@ import it.evadid.vm.conversion.layer.*
 
 import it.evadid.vm.naming.BeEntityName
 
-/** Source ranges for Python's module, classes and functions, on the declarations of its syntax tree
+/** Source ranges for the module code, classes and functions of a language whose modules hold module code (Python, Scala),
+  * on the declarations of its syntax tree
   * ([[ProgramDeclarations]]).
   */
 object PythonMethodEditing {
@@ -19,8 +20,8 @@ object PythonMethodEditing {
       .map(clazz => BeEntityName.fromCodeString(clazz.name)).getOrElse(owner)
 
   /** The module's functions, or the methods of the classes in a class's source. */
-  def functions(code: String, moduleScope: Boolean): Vector[FunctionDeclaration] = {
-    val declarations = ProgrammingStateConverter.source(code, AppLanguage.Python).declarations
+  def functions(code: String, language: AppLanguage.ProgrammingLanguage, moduleScope: Boolean): Vector[FunctionDeclaration] = {
+    val declarations = ProgrammingStateConverter.source(code, language).declarations
     if moduleScope then declarations.functions else declarations.topLevelClasses.flatMap(_.functions)
   }
 }

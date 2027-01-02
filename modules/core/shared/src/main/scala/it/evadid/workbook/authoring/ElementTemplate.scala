@@ -1,7 +1,7 @@
 package it.evadid.workbook.authoring
 
 import it.evadid.workbook.interactions.ItemFeedback
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, Scala, SnapLanguage}
 import it.evadid.core.datastructures.language.serialization.abstractions.LanguageMapEntry
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageScope}
 import it.evadid.workbook.elements.WorkbookContent
@@ -97,7 +97,7 @@ object ElementTemplate {
       val instruction = draft.textId(s"$id-task")
       val languages = exerciseLanguages(draft)
       val config = ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = languages)
-      val start = languages.find(language => language == Python || language == Java).getOrElse(Python)
+      val start = languages.find(language => language != SnapLanguage).getOrElse(Python)
       val program = ProgrammingState.fromRaw(AuthoringField.startProgram(start), start).updateDependencies(_ ++ config.allowedDependencies)
       (ProgrammingExercise(id, program, config, instructionText = Some(instruction)), text(draft, instruction, Placeholders.Instruction))
     })
@@ -159,11 +159,12 @@ enum AuthoringField {
 
 object AuthoringField {
   /** The languages a programming exercise can offer in the editor. */
-  val ExerciseLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java)
+  val ExerciseLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java, Scala)
 
   /** The program a new exercise or code display starts with. */
   def startProgram(language: ProgrammingLanguage): String = language match {
     case Java => "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hallo\");\n    }\n}\n"
+    case Scala => "@main def main(): Unit = {\n    println(\"Hallo\")\n}\n"
     case _ => "print(\"Hallo\")\n"
   }
 

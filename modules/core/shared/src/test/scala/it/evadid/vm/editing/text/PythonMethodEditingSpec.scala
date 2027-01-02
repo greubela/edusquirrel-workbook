@@ -10,7 +10,7 @@ import it.evadid.vm.conversion.layer.SourceText
 class PythonMethodEditingSpec extends FunSuite {
   test("method edits retain their class indentation and leave the next method untouched") {
     val code = "class Box:\n    def f(self):\n        return 1\n\n    def g(self):\n        return 2\n"
-    val method = PythonMethodEditing.functions(code, false).head
+    val method = PythonMethodEditing.functions(code, Python, false).head
     val edited = code.take(method.span.start) + SourceText.indentedLike("def f(self):\n    return 3", method.span.text(code)) +
       code.drop(method.span.end)
     assert(edited.contains("    def f(self):\n        return 3\n"))
@@ -25,7 +25,7 @@ class PythonMethodEditingSpec extends FunSuite {
     assert(edited.startsWith("import turtle\n"))
     val owner = PythonStructureWriter.insert("class Box:\n    pass\n", "def f(self):\n    pass", false)
     assert(PythonStructureWriter.readable(owner))
-    assertEquals(PythonMethodEditing.functions(owner, false).map(_.name), Vector("f"))
+    assertEquals(PythonMethodEditing.functions(owner, Python, false).map(_.name), Vector("f"))
   }
 
   test("dialog declarations reject keywords and incomplete syntax but accept Unicode names") {
@@ -54,7 +54,7 @@ class PythonMethodEditingSpec extends FunSuite {
   }
 
   test("empty classes and invalid names cannot produce phantom methods") {
-    assertEquals(PythonMethodEditing.functions("class Empty:\n    pass\n", false), Vector.empty)
+    assertEquals(PythonMethodEditing.functions("class Empty:\n    pass\n", Python, false), Vector.empty)
     assert(!SourceNames.validName("", Python))
     assert(!SourceNames.validName("has-dash", Python))
     assert(!PythonStructureWriter.readable("def f(:\n"))
@@ -65,10 +65,10 @@ class PythonMethodEditingSpec extends FunSuite {
 
   test("functions without a shared form are listed through their outline, with whole lines as spans") {
     val code = "def total(*values):\n    return 0\n\nclass Box:\n    @staticmethod\n    def f(n: float) -> float:\n        return n\n"
-    val total = PythonMethodEditing.functions(code, true)
+    val total = PythonMethodEditing.functions(code, Python, true)
     assertEquals(total.map(function => (function.name, function.parameters.map(_.text))), Vector(("total", Vector("*values"))))
     assertEquals(total.head.span.text(code), "def total(*values):\n    return 0\n")
-    val methods = PythonMethodEditing.functions(code, false)
+    val methods = PythonMethodEditing.functions(code, Python, false)
     assertEquals(methods.map(function => (function.name, function.decorators, function.returnType)), Vector(("f", Vector("@staticmethod"), Some("float"))))
     assertEquals(methods.head.span.text(code), "    @staticmethod\n    def f(n: float) -> float:\n        return n\n")
   }

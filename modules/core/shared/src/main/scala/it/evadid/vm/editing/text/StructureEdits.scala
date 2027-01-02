@@ -10,7 +10,7 @@ import it.evadid.vm.conversion.layer.{
 import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
-/** The structure editor's edits of a Java or Python module (adding a function, constructor or attribute, changing an
+/** The structure editor's edits of a Java, Python or Scala module (adding a function, constructor or attribute, changing an
   * attribute, removing a definition) as edits of its text: the one place for them, language-neutral, with the
   * language's text written by its [[StructureWriter]]. Every target is named by its [[StructurePath]] and found through
   * the spans of its owner's definitions ([[it.evadid.vm.conversion.SourceView.definitions]]); nothing goes through
@@ -51,27 +51,34 @@ object StructureEdits {
         if !SourceNames.validName(name.trim, writer.language) then Left(Refusal.InvalidName)
         else if writer.typesRequired && returnType.trim.isEmpty then Left(Refusal.MissingType)
         else ownerAt(module, owner, writer).flatMap(found =>
-          found.added(writer.function(name.trim, parameters.trim, returnType.trim, isStatic, found.inModuleCode), StructureType.Function).map(found.written))
+          found.added(writer.inserted(found.text, writer.function(name.trim, parameters.trim, returnType.trim, isStatic, found.inModuleCode),
+            isStatic, found.inModuleCode), StructureType.Function).map(found.written))
       case Request.AddConstructor(owner, parameters, assign) =>
         ownerAt(module, owner, writer).flatMap { found =>
           val className = owner.definitions.lastOption.fold("")(_.identifierGiven)
-          found.added(writer.constructor(className, parameters.trim, Vector.empty), StructureType.Function).flatMap { (text, path) =>
+          found.added(writer.withConstructor(found.text, className, parameters.trim, Vector.empty), StructureType.Function).flatMap { (text, path) =>
             val assigned = Option.when(assign)(found.copy(text = text).function(path)).flatten.toVector
               .flatMap(_.parameters.filterNot(_.isMarker).filter(writer.assigns(_, found.attributes)).map(_.name))
-            if assigned.isEmpty then Right(text -> path) else found.added(writer.constructor(className, parameters.trim, assigned), StructureType.Function)
+            if assigned.isEmpty then Right(text -> path)
+            else found.added(writer.withConstructor(found.text, className, parameters.trim, assigned), StructureType.Function)
           }.map(found.written)
         }
       case Request.SetAttribute(owner, previous, attribute) =>
         val name = attribute.name.trim
         val path = owner / StructureDefinition(StructureType.Variable, name)
-        val declaration = writer.attribute(attribute.copy(name = name, typeText = attribute.typeText.trim,
-          initializer = attribute.initializer.trim), owner == StructurePath.moduleCode)
+        val wanted = attribute.copy(name = name, typeText = attribute.typeText.trim, initializer = attribute.initializer.trim)
+
+        def inserted(owner: Owner) = writer.inserted(owner.text, writer.attribute(wanted, owner.inModuleCode), wanted.isStatic, owner.inModuleCode)
+
         if !SourceNames.validName(name, writer.language) then Left(Refusal.InvalidName)
         else if writer.typesRequired && attribute.typeText.trim.isEmpty then Left(Refusal.MissingType)
         else ownerAt(module, owner, writer).flatMap { found =>
           if !previous.contains(path) && found.definitions.exists(_.path == path) then Left(Refusal.Exists)
-          else previous.fold(found.added(declaration, StructureType.Variable))(old => found.located(old).flatMap(span =>
-              found.checked(found.text.take(span.start) + declaration + found.text.drop(span.end), path)))
+          else previous.fold(found.added(inserted(found), StructureType.Variable))(old => found.located(old).flatMap(span =>
+              found.attributeAt(span).flatMap(before => writer.changed(before, wanted, found.inModuleCode) match {
+                case Some(declaration) => found.checked(found.text.take(span.start) + declaration + found.text.drop(span.end), path)
+                case None => found.removed(span).flatMap(rest => found.checked(inserted(found.copy(text = rest)), path))
+              })))
             .map(found.written)
         }
       case Request.Remove(definition) =>
@@ -86,8 +93,7 @@ object StructureEdits {
   def attribute(module: SingleModule, path: StructurePath): Either[Refusal, AttributeDeclaration] =
     StructureWriter.of(module.associatedLanguage).toRight(Refusal.NoStructureWriter).flatMap(writer => module.owners.collectFirst { case (key, text) if path.startsWith(ProgramOwners.path(key)) => Owner(module, key, text, writer) }
       .toRight(Refusal.NotFound)
-      .flatMap(found => found.located(path).flatMap(span => found.view.declarations.classes.flatMap(_.attributes)
-        .concat(found.view.declarations.attributes).find(_.span == span).toRight(Refusal.NotFound))))
+      .flatMap(found => found.located(path).flatMap(found.attributeAt)))
 
   /** The source of a new class named `name` of `module`'s language and its owner path; placing it is the editor's (a Java
     * class becomes a module of its own, a Python class an owner of the module).
@@ -130,11 +136,14 @@ object StructureEdits {
       case _ => Left(Refusal.Ambiguous)
     }
 
-    /** The text with `declaration` inserted and the path of the `kind` of definition it adds there (a constructor's
-      * assignments may add attributes besides it).
+    /** The attribute declared at `span`. */
+    def attributeAt(span: SourceSpan): Either[Refusal, AttributeDeclaration] =
+      view.declarations.classes.flatMap(_.attributes).concat(view.declarations.attributes).find(_.span == span).toRight(Refusal.NotFound)
+
+    /** `edited`, this owner's text with a declaration more, and the path of the `kind` of definition it adds (a
+      * constructor's assignments may add attributes besides it).
       */
-    def added(declaration: String, kind: StructureType): Either[Refusal, (String, StructurePath)] = {
-      val edited = writer.inserted(text, declaration, inModuleCode)
+    def added(edited: String, kind: StructureType): Either[Refusal, (String, StructurePath)] = {
       if !writer.readable(edited) then Left(Refusal.Unreadable)
       else {
         def counts(of: Vector[StructurePath.Defined]) = of.groupMapReduce(_.path)(_ => 1)(_ + _)
@@ -199,29 +208,41 @@ trait StructureWriter {
 
   def function(name: String, parameters: String, returnType: String, isStatic: Boolean, inModuleCode: Boolean): String
 
-  /** A constructor of `className` taking `parameters` and assigning the attributes named `assigned` from them. */
-  def constructor(className: String, parameters: String, assigned: Vector[String]): String
+  /** `ownerText`, the class `className`, with a constructor taking `parameters` and assigning the attributes named
+    * `assigned` from them.
+    */
+  def withConstructor(ownerText: String, className: String, parameters: String, assigned: Vector[String]): String
 
   /** Whether a constructor asked to assign attributes assigns `parameter`, given the class's non-static `attributes`. */
   def assigns(parameter: ParameterDeclaration, attributes: Vector[AttributeDeclaration]): Boolean
 
   def attribute(value: StructureEdits.Attribute, inModuleCode: Boolean): String
 
-  /** `ownerText` with the member `declaration` inserted where its language puts new members. */
-  def inserted(ownerText: String, declaration: String, inModuleCode: Boolean): String
+  /** The declaration standing for `before` once it is `after`; none where it then belongs elsewhere in its owner (Scala's
+    * static attributes are its companion's).
+    */
+  def changed(before: AttributeDeclaration, after: StructureEdits.Attribute, inModuleCode: Boolean): Option[String] =
+    Some(attribute(after, inModuleCode))
+
+  /** `ownerText` with the member `declaration` inserted where its language puts new members, static ones or others. */
+  def inserted(ownerText: String, declaration: String, isStatic: Boolean, inModuleCode: Boolean): String
 
   /** The statement standing for an owner's emptied body, where an empty one does not read. */
   def placeholder: Option[String]
 
   /** The key of the class owner stored as `owner` once its text is `code`, which `others` of the module's owners do not
-    * hold ([[ProgramOwners.keyAfter]]).
+    * hold ([[ProgramOwners.keyAfter]]): the first class it declares, unless `owner` or one of `others` already has that
+    * name (so an edited declaration keeps its position under its new name).
     */
-  def ownerAfter(owner: BeEntityName, code: String, others: Seq[BeEntityName]): BeEntityName
+  def ownerAfter(owner: BeEntityName, code: String, others: Seq[BeEntityName]): BeEntityName =
+    ProgrammingStateConverter.source(code, language).declarations.classes.headOption
+      .map(declared => BeEntityName.fromCodeString(declared.name))
+      .filterNot(name => (owner +: others).exists(ProgramOwners.sameName(_, name))).getOrElse(owner)
 }
 
 object StructureWriter {
   /** The languages with structure editing (Arduino C's sketches are edited as text). */
-  val all: Vector[StructureWriter] = Vector(JavaStructureWriter, PythonStructureWriter)
+  val all: Vector[StructureWriter] = Vector(JavaStructureWriter, PythonStructureWriter, ScalaStructureWriter)
 
   /** The writer of a text-based module's language; none for a language without structure editing. */
   def of(language: ProgrammingLanguage): Option[StructureWriter] = all.find(_.language == language)

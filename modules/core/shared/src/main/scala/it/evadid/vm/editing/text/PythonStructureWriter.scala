@@ -38,9 +38,9 @@ object PythonStructureWriter extends StructureWriter {
     s"${decorator}def $name($receiver$parameters)$returns:\n    pass"
   }
 
-  override def constructor(className: String, parameters: String, assigned: Vector[String]): String = {
+  override def withConstructor(ownerText: String, className: String, parameters: String, assigned: Vector[String]): String = {
     val header = s"def __init__(self${if parameters.nonEmpty then ", " else ""}$parameters):\n"
-    header + (if assigned.isEmpty then "    pass" else assigned.map(name => s"    self.$name = $name").mkString("\n"))
+    insert(ownerText, header + (if assigned.isEmpty then "    pass" else assigned.map(name => s"    self.$name = $name").mkString("\n")), moduleScope = false)
   }
 
   override def assigns(parameter: ParameterDeclaration, attributes: Vector[AttributeDeclaration]): Boolean = parameter.name != "self"
@@ -49,7 +49,8 @@ object PythonStructureWriter extends StructureWriter {
     value.name + Option.when(value.typeText.nonEmpty)(": " + value.typeText).getOrElse("") +
       " = " + Option(value.initializer).filter(_.nonEmpty).getOrElse("None")
 
-  override def inserted(ownerText: String, declaration: String, inModuleCode: Boolean): String = insert(ownerText, declaration, inModuleCode)
+  override def inserted(ownerText: String, declaration: String, isStatic: Boolean, inModuleCode: Boolean): String =
+    insert(ownerText, declaration, inModuleCode)
 
   override def placeholder: Option[String] = Some("pass")
 
@@ -65,7 +66,7 @@ object PythonStructureWriter extends StructureWriter {
       val separator = if suffix.startsWith("\n") || suffix.startsWith("\r") then "" else "\n"
       code.take(SourceText.indentationStart(code, statement.span.start)) + body + separator + suffix
     }
-    val main = Option.when(moduleScope)(PythonMethodEditing.functions(code, true).find(_.name == SourceNames.entryFunction)).flatten
+    val main = Option.when(moduleScope)(PythonMethodEditing.functions(code, Python, moduleScope = true).find(_.name == SourceNames.entryFunction)).flatten
     main.fold(inserted)(function =>
       code.take(function.span.start) + body + "\n\n" + code.drop(function.span.start))
   }

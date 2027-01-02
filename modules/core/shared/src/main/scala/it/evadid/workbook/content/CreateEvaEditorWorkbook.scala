@@ -3,7 +3,7 @@ package it.evadid.workbook.content
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.ElementId
 
-import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, Scala, SnapLanguage}
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise}
@@ -18,7 +18,7 @@ object CreateEvaEditorWorkbook extends WorkbookFactory {
 
   /** The program the page edits; its id names the saved answer. */
   val program: ProgrammingExercise = ProgrammingExercise.free(ElementId("eva-editor-program"),
-    ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(SnapLanguage, Python, Java, EvaLanguage)))
+    ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(SnapLanguage, Python, Java, Scala, EvaLanguage)))
 
   override def createWorkbook: Workbook = {
     val title = SiteEditor.Eva.title

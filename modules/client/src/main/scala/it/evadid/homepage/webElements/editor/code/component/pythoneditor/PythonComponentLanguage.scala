@@ -29,7 +29,7 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
   override def heading(key: UmlEntityKey, moduleCode: Boolean): String =
     if moduleCode then key.className else s"class ${key.className}"
 
-  /** Where the program starts ([[ProgramEntryPoint.python]]): its `main` function or its class's started `main` in its
+  /** Where the program starts ([[ProgramEntryPoint.module]]): its `main` function or its class's started `main` in its
     * module or class, else the module code (`__main__`).
     */
   override def entryPoint(shown: CodeComponentEditorState): CodeComponentNavigation.Position = {
@@ -38,10 +38,10 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
     def started(owner: UmlClass => Boolean, name: String) = shown.diagram.classes.find(owner)
       .flatMap(_.functions.find(_.name == name)).fold(whole)(found => CodeComponentNavigation.Position(Mode.Class, Some(found.key)))
 
-    ProgramEntryPoint.python(shown.program.state) match {
-      case ProgramEntryPoint.Python.Function(function) => started(_.key == module, function.name)
-      case ProgramEntryPoint.Python.Method(className, function) => started(_.sourceKey == className, function.name)
-      case ProgramEntryPoint.Python.Module => whole
+    ProgramEntryPoint.module(shown.program.state) match {
+      case ProgramEntryPoint.ModuleStart.Function(function) => started(_.key == module, function.name)
+      case ProgramEntryPoint.ModuleStart.Method(className, function) => started(_.sourceKey == className, function.name)
+      case ProgramEntryPoint.ModuleStart.Module => whole
     }
   }
 

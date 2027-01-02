@@ -1,7 +1,7 @@
 package it.evadid.vm.state
 
 import it.evadid.vm.state.ProgramFixtures.distances
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, Scala}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -139,5 +139,12 @@ class ProgrammingStateEditsSpec extends FunSuite {
     val reordered = BeStartProgram(lowered.startSequence.map(sequence => sequence.copy(body = extra ++ sequence.body)))
     assertEquals(ProgrammingStateConverter.withEntryFunction(original, reordered), reordered)
     assertEquals(ProgrammingStateConverter.withEntryFunction(lowered, edited), edited, "a program without entry function stays as edited")
+  }
+
+  test("Scala: mergeInto replaces a module function, or adds it at the end") {
+    val scala = ProgrammingStateTextBased.fromRaw("def step(size: Double): Unit = println(size)\n\n@main def main(): Unit = {\n  step(1.0)\n}\n", Scala)
+    val replaced = scala.mergeInto("step", "def step(size: Double): Unit = {\n  println(2 * size)\n}")
+    assertEquals(replaced.toString.trim, "def step(size: Double): Unit = {\n  println(2 * size)\n}\n\n@main def main(): Unit = {\n  step(1.0)\n}")
+    assert(scala.mergeInto("twice", "def twice(x: Int): Int = 2 * x").toString.trim.endsWith("}\n\ndef twice(x: Int): Int = 2 * x"))
   }
 }

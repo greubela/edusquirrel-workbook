@@ -1,6 +1,6 @@
 package it.evadid.vm.editing.text
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, Scala}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.snap.SnapScalaModel.*
 import it.evadid.vm.state.ProgrammingStateTextBased
@@ -44,27 +44,27 @@ class ProgramEntryPointSpec extends FunSuite {
 
   test("Python starts at its module-level main function, else at its module code") {
     val withMain = ProgrammingStateTextBased.fromRaw("class Shape:\n    def area(self):\n        return 1\n\ndef main():\n    forward(10)\n\nmain()\n", Python)
-    ProgramEntryPoint.python(withMain) match {
-      case ProgramEntryPoint.Python.Function(function) => assertEquals(function.name, "main")
+    ProgramEntryPoint.module(withMain) match {
+      case ProgramEntryPoint.ModuleStart.Function(function) => assertEquals(function.name, "main")
       case other => fail(s"expected main, got $other")
     }
-    assert(!ProgramEntryPoint.pythonSource(withMain).contains("class Shape"))
+    assert(!ProgramEntryPoint.moduleSource(withMain).contains("class Shape"))
     val script = ProgrammingStateTextBased.fromRaw("class Shape:\n    pass\n\nforward(10)\n", Python)
-    assertEquals(ProgramEntryPoint.python(script), ProgramEntryPoint.Python.Module)
-    assertEquals(ProgramEntryPoint.pythonSource(script), script.mainScript)
+    assertEquals(ProgramEntryPoint.module(script), ProgramEntryPoint.ModuleStart.Module)
+    assertEquals(ProgramEntryPoint.moduleSource(script), script.mainScript)
   }
 
   test("Python started by a class's static main starts at that method; raw Java's Main starts at its entry function") {
     val started = ProgrammingStateTextBased.fromRaw("import turtle\n\nclass Main:\n    @staticmethod\n    def main():\n        turtle.forward(10)\n\nMain.main()\n", Python)
-    ProgramEntryPoint.python(started) match {
-      case ProgramEntryPoint.Python.Method(className, function) =>
+    ProgramEntryPoint.module(started) match {
+      case ProgramEntryPoint.ModuleStart.Method(className, function) =>
         assertEquals(className, BeEntityName.fromCodeString("Main"))
         assertEquals(function.name, "main")
       case other => fail(s"expected Main.main, got $other")
     }
-    assertEquals(ProgramEntryPoint.pythonSource(started), "@staticmethod\ndef main():\n    turtle.forward(10)")
+    assertEquals(ProgramEntryPoint.moduleSource(started), "@staticmethod\ndef main():\n    turtle.forward(10)")
     val fromJava = ProgrammingStateTextBased.fromRaw("class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}", Java).toPythonState
-    assert(ProgramEntryPoint.python(fromJava).isInstanceOf[ProgramEntryPoint.Python.Function], fromJava.toString)
+    assert(ProgramEntryPoint.module(fromJava).isInstanceOf[ProgramEntryPoint.ModuleStart.Function], fromJava.toString)
   }
 
   test("Snap! keeps only the green-flag scripts when there are any") {
@@ -78,5 +78,14 @@ class ProgramEntryPointSpec extends FunSuite {
 
     assertEquals(kept(ProgramEntryPoint.snap(project(script("receiveGo", "forward"), script("forward"), script("turn")))), 1)
     assertEquals(kept(ProgramEntryPoint.snap(project(script("forward"), script("turn")))), 2, "without a green flag every script stays")
+  }
+
+  test("Scala starts at its function marked @main, else at an object's main, else at its module code") {
+    val marked = ProgrammingStateTextBased.fromRaw("class Shape {\n}\n\ndef main2(): Unit = println(1)\n\n@main def start(): Unit = {\n  main2()\n}\n", Scala)
+    assertEquals(ProgramEntryPoint.moduleSource(marked), "@main def start(): Unit = {\n  main2()\n}")
+    val started = ProgrammingStateTextBased.fromRaw("object Main {\n  def main(args: Array[String]): Unit = {\n    println(1)\n  }\n}\n", Scala)
+    assertEquals(ProgramEntryPoint.moduleSource(started), "def main(args: Array[String]): Unit = {\n  println(1)\n}".replace("\n  p", "\n    p").replace("\n}", "\n  }"))
+    val none = ProgrammingStateTextBased.fromRaw("def f(): Unit = println(1)\n", Scala)
+    assertEquals(ProgramEntryPoint.module(none), ProgramEntryPoint.ModuleStart.Module)
   }
 }
