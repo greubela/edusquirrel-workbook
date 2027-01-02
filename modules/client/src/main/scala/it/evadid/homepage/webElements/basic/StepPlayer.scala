@@ -34,6 +34,9 @@ final class StepPlayer private(owned: Signal[Int], val last: Signal[Int], go: Ob
   /** Plays or pauses; from the last position, playing starts over. */
   val toggle: Observer[Unit] = toggles.writer
 
+  /** Stops playing where it is, when something else changes the position, such as a reset. */
+  def pause(): Unit = playback.pause()
+
   /** What moves and plays; mount it on the element that shows the position. */
   def binder: Seq[Modifier[HtmlElement]] = playback.binder ++ Seq(
     last.changes --> { _ =>

@@ -105,7 +105,11 @@ class CompressionEditorSpec extends UiDomSuite {
       val play = buttonNamed(root, text("play"))
       click(play)
       pollUntil(answer.now().asInstanceOf[DictionaryText].step == 3,
-        attempts = 1000, clue = "playback to the end").map(_ => assertEquals(answer.now(), DictionaryText("x y z", 3)))
+        attempts = 1000, clue = "playback to the end").map { _ =>
+        assertEquals(answer.now(), DictionaryText("x y z", 3))
+        click(play)
+        assertEquals(answer.now(), DictionaryText("x y z", 0), "played again, it starts over")
+      }
     }
   }
 

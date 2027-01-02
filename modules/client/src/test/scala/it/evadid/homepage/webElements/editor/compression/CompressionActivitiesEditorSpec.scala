@@ -127,6 +127,8 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
       assert(phases.head.contains(text("transferOpen")))
       assert(phases(2).contains(text("transferAllocate")))
       click(buttonNamed(root, src("widget.zipArchive.simulateButton")))
+      assertEquals(step, 0, "the automatic transfer starts over")
+      click(buttonNamed(root, src("widget.zipArchive.simulateButton")))
       pollUntil(step == 8, attempts = 1000, clue = "automatic transfer").map { _ =>
         assert(phases.take(2).forall(_.contains(text("transferDone"))), phases.toString)
         click(buttonNamed(root, text("nextStep")))

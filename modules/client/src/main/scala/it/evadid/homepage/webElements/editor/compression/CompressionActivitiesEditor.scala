@@ -7,7 +7,8 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, LabelSelection, Playback}
+import it.evadid.core.datastructures.player.{PlayerConfig, PlayerMove}
+import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, LabelSelection}
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import it.evadid.workbook.interactions.compression.*
 import org.scalajs.dom
@@ -142,15 +143,16 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
         p(text <-- fullInfo.signals.textSignal(CompressionWorkbook("transferSummary"), Seq(v.files.size.toString, v.payload.toString, (v.payload + 320).toString))),
         child <-- answer.signal.map { a =>
           val state = a.asInstanceOf[TransferSimulation]
-          div(state.files.zipWithIndex.map((file, i) => p(file._1, " · ",
-            span(text <-- fullInfo.signals.textSignal(CompressionWorkbook(if state.step >= (i + 1) * 4 then "transferDone" else if state.step < i * 4 then "transferReady" else List("transferAllocate", "transferOpen", "transferCopy", "transferClose")(state.step % 4)))))),
-            p("beweise.zip · ", span(text <-- fullInfo.signals.textSignal(CompressionWorkbook(if state.step >= 20 then "transferDone" else if state.step == 0 then "transferReady" else List("transferAllocate", "transferOpen", "transferCopy", "transferClose")(math.min(3, state.step / 5)))))))
+          def phase(shown: TransferPhase) = span(text <-- fullInfo.signals.textSignal(CompressionWorkbook(s"transfer$shown")))
+
+          div(state.files.zipWithIndex.map((file, i) => p(file._1, " · ", phase(state.filePhase(i)))),
+            p("beweise.zip · ", phase(state.archivePhase)))
         },
         action("widget.zipArchive.simulateButton") {
-          answer.update(a => a.asInstanceOf[TransferSimulation].copy(step = 0));
-          transfer.play()
+          transfer.move.onNext(PlayerMove.First)
+          transfer.toggle.onNext(())
         },
-        button(typ := "button", text <-- fullInfo.signals.textSignal(CompressionWorkbook("nextStep")), onClick --> (_ => answer.update(a => transferStep(a.asInstanceOf[TransferSimulation])))),
+        button(typ := "button", text <-- fullInfo.signals.textSignal(CompressionWorkbook("nextStep")), onClick.mapTo(PlayerMove.Next) --> transfer.move),
         transfer.binder,
         v.files.map((file, content) => detailsTag(summaryTag(file), pre(cls := "compression-output", content))),
         (0 until 4).map(i => detailsTag(summaryTag(text <-- fullInfo.signals.textSignal(CompressionWorkbook(CompressionText.sourceKey(s"widget.zipArchive.faq.$i.q")))),
@@ -211,18 +213,11 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
 
   def stop(): Unit = transfer.pause()
 
-  /** One step of the transfer: four per file, up to the last. */
-  private def transferStep(v: TransferSimulation): TransferSimulation = v.copy(step = math.min(v.files.size * 4, v.step + 1))
-
   /** Whether the file table of the storage scenarios is open; kept here because the view is rebuilt on every change. */
   private val fileTableOpen = Var(false)
 
   /** Plays the transfer automatically, a step every 250 ms, up to the last. */
-  private val transfer = Playback[CompressionExperiment](answer.signal, Val(250.millis), a => {
-    val next = transferStep(a.asInstanceOf[TransferSimulation])
-    answer.set(next)
-    next.step < next.files.size * 4
-  })
+  private val transfer = CompressionPlayer(answer, Val(PlayerConfig(interval = 250.millis)))
 }
 
 object CompressionActivitiesEditor {

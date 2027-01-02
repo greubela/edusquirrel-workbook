@@ -13,6 +13,16 @@ import upickle.implicits.key
 /** Persisted experiment settings; computed results and browser resources are not learner state. */
 sealed trait CompressionExperiment derives ReadWriter
 
+/** An experiment that runs step by step: its answer is the step reached, from 0 to `lastStep`. */
+trait SteppedExperiment {
+  def step: Int
+
+  def lastStep: Int
+
+  /** The experiment after `step` steps. */
+  def at(step: Int): CompressionExperiment
+}
+
 @key("VideoBudget")
 case class VideoBudget(bitrateMbps: Double = 5, durationSeconds: Int = 300, copies: Int = 1, capacityMB: Int = 2000)
   extends CompressionExperiment derives ReadWriter {
@@ -46,8 +56,13 @@ case class RunLengthText(text: String = "AAABBBCCDDDDDA") extends CompressionExp
 }
 
 @key("DictionaryText")
-case class DictionaryText(text: String, step: Int = 0) extends CompressionExperiment derives ReadWriter {
-  require(text.length <= 2000 && step >= 0 && step <= CompressionAlgorithms.wordCount(text))
+case class DictionaryText(text: String, step: Int = 0) extends CompressionExperiment, SteppedExperiment derives ReadWriter {
+  require(text.length <= 2000 && step >= 0 && step <= lastStep)
+
+  /** A step codes a word. */
+  def lastStep: Int = CompressionAlgorithms.wordCount(text)
+
+  def at(step: Int): DictionaryText = copy(step = step)
 
   /** The text's length in characters, as the learner counts them. */
   def originalCharacters: Int = UnicodeText.characters(text).size
@@ -206,9 +221,35 @@ case class FileInspection(text: String, docxModelBytes: Int = 13460, expanded: S
   require(docxModelBytes > 0)
 }
 
+/** Where a transfer is: waiting, in one of its `working` phases or done. */
+enum TransferPhase {
+  case Ready, Allocate, Open, Copy, Close, Done
+}
+
+object TransferPhase {
+  val working: Seq[TransferPhase] = Seq(Allocate, Open, Copy, Close)
+
+  /** The phase `steps` steps after a transfer began, each phase taking `stepsPerPhase`; before it began it is ready. */
+  def after(steps: Int, stepsPerPhase: Int): TransferPhase =
+    if steps < 0 then Ready else working.lift(steps / stepsPerPhase).getOrElse(Done)
+}
+
 @key("TransferSimulation")
-case class TransferSimulation(files: Seq[(String, String)], step: Int = 0) extends CompressionExperiment derives ReadWriter {
-  require(files.nonEmpty && files.size <= 100 && step >= 0 && step <= files.size * 4)
+case class TransferSimulation(files: Seq[(String, String)], step: Int = 0) extends CompressionExperiment, SteppedExperiment derives ReadWriter {
+  require(files.nonEmpty && files.size <= 100 && step >= 0 && step <= lastStep)
+
+  /** The files are transferred one after another, a step for each phase. */
+  def lastStep: Int = files.size * TransferPhase.working.size
+
+  def at(step: Int): TransferSimulation = copy(step = step)
+
+  /** What happens to file `index`. */
+  def filePhase(index: Int): TransferPhase = TransferPhase.after(step - index * TransferPhase.working.size, 1)
+
+  /** What happens to the archive of all files, sent alongside them: one transfer, whose phases take longer than a small
+    * file's but which is done long before ten files are.
+    */
+  def archivePhase: TransferPhase = if step == 0 then TransferPhase.Ready else TransferPhase.after(step, 5)
 
   def payload: Int = files.map(f => CompressionAlgorithms.utf8Bytes(f._2)).sum
 }

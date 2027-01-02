@@ -5,8 +5,9 @@ import it.evadid.workbook.abstractions.WorkbookContentLabel.CompressionWorkbook
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.player.{PlayerConfig, PlayerMove}
 import it.evadid.homepage.webElements.editor.AnswerReset
-import it.evadid.homepage.webElements.basic.{LabelSelection, Playback}
+import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.compression.*
@@ -76,29 +77,17 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       },
       textControl(_.asInstanceOf[DictionaryText].text, (a, text) => DictionaryText(text)),
       div(cls := "compression-controls",
-        button(typ := "button", text <-- fullInfo.signals.textSignal(CompressionWorkbook("previousStep")), disabled <-- answer.signal.map(a => a.asInstanceOf[DictionaryText].step == 0),
-          onClick --> (_ => answer.update(a => {
-            val v = a.asInstanceOf[DictionaryText];
-            v.copy(step = v.step - 1)
-          }))),
-        button(typ := "button", text <-- fullInfo.signals.textSignal(CompressionWorkbook("nextStep")), disabled <-- answer.signal.map(a => {
-          val v = a.asInstanceOf[DictionaryText];
-          v.step == CompressionAlgorithms.wordCount(v.text)
-        }),
-          onClick --> (_ => answer.update(a => {
-            val v = a.asInstanceOf[DictionaryText];
-            v.copy(step = v.step + 1)
-          }))),
+        button(typ := "button", text <-- fullInfo.signals.textSignal(CompressionWorkbook("previousStep")), disabled <-- player.atStart,
+          onClick.mapTo(PlayerMove.Previous) --> player.move),
+        button(typ := "button", text <-- fullInfo.signals.textSignal(CompressionWorkbook("nextStep")), disabled <-- player.atEnd,
+          onClick.mapTo(PlayerMove.Next) --> player.move),
         button(typ := "button", text <-- fullInfo.signals.textSignal(CompressionWorkbook("allSteps")),
-          onClick --> (_ => answer.update(a => {
-            val v = a.asInstanceOf[DictionaryText];
-            v.copy(step = CompressionAlgorithms.wordCount(v.text))
-          })))),
+          onClick.mapTo(PlayerMove.Last) --> player.move)),
       button(typ := "button", text <-- fullInfo.signals.textSignal(CompressionWorkbook("tableExpand")), onClick --> (_ => tableExpanded.update(!_))),
       child <-- answer.signal.combineWith(tableExpanded.signal).map { (a, expanded) =>
         val v = a.asInstanceOf[DictionaryText]
         val result = CompressionAlgorithms.dictionary(v.text, v.step)
-        val entries = result.dictionary.zipWithIndex.filter((word, i) => v.step < CompressionAlgorithms.wordCount(v.text) || result.encoded.exists(_.reference.contains(i + 1)))
+        val entries = result.dictionary.zipWithIndex.filter((word, i) => v.step < v.lastStep || result.encoded.exists(_.reference.contains(i + 1)))
         val shown = if expanded || entries.size <= 6 then entries else entries.take(3) ++ entries.takeRight(2)
         div(div(cls := "compression-table-wrap", table(thead(tr(th(text <-- fullInfo.signals.textSignal(CompressionWorkbook("dictionaryIndex"))), th(text <-- fullInfo.signals.textSignal(CompressionWorkbook("dictionaryWord"))))),
           tbody(shown.map((word, i) => tr(td(s"W${i + 1}"), td(word)))))),
@@ -148,23 +137,18 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
   private val tableExpanded = Var(false)
   private val speed = Var(700)
   /** Codes the dictionary text word by word, one word per `speed` milliseconds, up to the last word. */
-  private val playback = Playback[CompressionExperiment](answer.signal, speed.signal.map(_.millis), a => {
-    val v = a.asInstanceOf[DictionaryText]
-    val total = CompressionAlgorithms.wordCount(v.text)
-    if v.step < total then answer.set(v.copy(step = v.step + 1))
-    v.step + 1 < total
-  })
+  private val player = CompressionPlayer(answer, speed.signal.map(millis => PlayerConfig(interval = millis.millis)))
 
   private def dictionaryPlayback: Element = div(
-    button(typ := "button", text <-- LabelSelection(playback.playing, Seq("pause", "play"), (key => fullInfo.signals.textSignal(CompressionWorkbook(key))))(p => Some(if p then "pause" else "play")), onClick --> (_ => playback.toggle())),
+    button(typ := "button", text <-- LabelSelection(player.playing, Seq("pause", "play"), (key => fullInfo.signals.textSignal(CompressionWorkbook(key))))(p => Some(if p then "pause" else "play")), onClick.mapToUnit --> player.toggle),
     label(span(text <-- fullInfo.signals.textSignal(CompressionWorkbook("speed"))), input(typ := "range", minAttr := "200", maxAttr := "1400", stepAttr := "100", value <-- speed.signal.map(_.toString), onInput.mapToValue --> (v => speed.set(v.toInt)))),
-    playback.binder)
+    player.binder)
 
   override def getDomElement(): Element = div(cls := "compression-editor",
     controls,
     p(cls := "compression-summary", role := "status", aria.live := "polite", text <-- summary(fullInfo, answer.signal)),
     reset.button(fullInfo.signals.textSignal(CompressionWorkbook("resetExperiment")), before = () => {
-      playback.pause()
+      player.pause()
       activities.stop()
     }))
 

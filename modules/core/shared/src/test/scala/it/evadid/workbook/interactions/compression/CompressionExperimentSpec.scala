@@ -132,6 +132,15 @@ class CompressionExperimentSpec extends munit.FunSuite {
     intercept[IllegalArgumentException](rle.validateState(rle.interactionFormat.stateSerializer.deserialize(write[CompressionExperiment](VideoBudget()))))
   }
 
+  test("files are transferred one after another while their archive is done before them") {
+    val transfer = TransferSimulation(Seq.tabulate(10)(i => s"$i.txt" -> "a"))
+    assertEquals((transfer.archivePhase, transfer.filePhase(0), transfer.filePhase(1)), (TransferPhase.Ready, TransferPhase.Allocate, TransferPhase.Ready))
+    assertEquals((0 to 4).map(transfer.at(_).filePhase(0)), TransferPhase.working :+ TransferPhase.Done)
+    assertEquals(transfer.at(6).filePhase(1), TransferPhase.Copy)
+    assertEquals(Seq(1, 5, 19, 20).map(transfer.at(_).archivePhase), Seq(TransferPhase.Allocate, TransferPhase.Open, TransferPhase.Close, TransferPhase.Done))
+    assertEquals(transfer.files.indices.map(transfer.at(transfer.lastStep).filePhase).distinct, Seq(TransferPhase.Done))
+  }
+
   test("archive selection toggles without modifying files and requires at least two selections") {
     val files = Seq(SimulationFile("a.txt", 100000000, "text"), SimulationFile("b.bin", 100000000, "binary"))
     val original = FileSimulation("test", files)
