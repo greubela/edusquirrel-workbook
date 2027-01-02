@@ -8,11 +8,14 @@ import it.evadid.homepage.control.analysis.LocalWorker
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.ProgramValue
+import it.evadid.vm.execution.robot.{Heading, RobotPosition, RobotWorld}
 import it.evadid.vm.state.{ProgramFixtures, ProgrammingState}
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel}
-import it.evadid.workbook.elements.{ContentView, ProgramSource, StepSource}
+import it.evadid.workbook.elements.{ContentView, ProgramSource, StepSource, WorldSource}
 import it.evadid.workbook.interactions.programming.{ExerciseDataView, ProgrammingExercise}
+import it.evadid.workbook.interactions.programming.programmingExerciseRobot.RecreateWorldGrader
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext
@@ -107,5 +110,24 @@ class StepsViewSpec extends EditorDomSuite {
     pollUntil(find(panel.ref, ".step-panel__problem").contains("does not define sortiere"), find(panel.ref, ".step-panel"))
       .map(_ => assertEquals(find(panel.ref, ".step-navigator__position"), "0 / 0"))
       .andThen(_ => close())
+  }
+
+  test("the steps of a robot exercise's own run open at the last one and say why the robot stopped") {
+    val program = ProgrammingState.fromRaw("from robot import Robot\n\nRobot.turn_left()\nRobot.move()\nRobot.move()\n", Python, Set(KnownDependencies.robot))
+    // Facing east on 2 × 1 fields, the second move runs into the wall.
+    val world = RobotWorld(2, 1, 6, RobotPosition(0, 0, Heading.South), Vector(Vector(0, 0)), Vector(Vector(false, false)), Vector(Vector(false, false)))
+    val exercise = ProgrammingExercise.free(ElementId("robot-steps")).copy(inputs = RecreateWorldGrader.inputs(world))
+    inOpenWorkbookAsync(exercise) {
+      val panel = this.panel(Val(program), StepSource.World(ProgramSource.Fixed(program), WorldSource.RunStart(exercise.elementId)))
+      val close = mount(panel)
+      val root = panel.ref
+      (for {
+        _ <- pollUntil(find(root, ".step-navigator__position") == "2 / 2", root.textContent)
+        _ = assertEquals(find(root, ".step-panel__caption"), "move()")
+        _ = assert(find(root, ".step-panel__problem").startsWith(words(InteractionEditorLabel.RobotWorld("Stopped"))), root.textContent)
+        _ = click(root, "First")
+        _ = assertEquals(find(root, ".step-panel__caption"), words(InteractionEditorLabel.RobotWorld("Start")))
+      } yield ()).andThen(_ => close())
+    }
   }
 }

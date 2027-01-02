@@ -110,6 +110,19 @@ class ProgramDownloadSpec extends FunSuite {
       assert(files("main.py").contains("from kreis import Kreis\n") && files("main.py").contains("    kreis = Kreis(3)"), files))
   }
 
+  test("a module's function named in an f-string's format field keeps the modules as typed, a class is imported") {
+    val circle = module("kreis.py", "class Kreis:\n    zahl = 3\n\n\ndef flaeche(r):\n    return 3 * r\n")
+    for {
+      function <- downloaded(circle, main("from kreis import flaeche\nprint(  f\"{flaeche(3):.2f}\")\n"))
+      whole <- downloaded(circle, main("import kreis\nprint(  f\"{kreis.flaeche(3):.2f}\")\n"))
+      owner <- downloaded(circle, main("from kreis import Kreis\nprint(  f\"{Kreis.zahl:.2f}\")\n"))
+    } yield {
+      assert(function("main.py").contains("from kreis import flaeche\nprint(  f\"{flaeche(3):.2f}\")"), function)
+      assert(whole("main.py").contains("import kreis\nprint(  f\"{kreis.flaeche(3):.2f}\")"), whole)
+      assert(owner("main.py").contains("from kreis import Kreis\n") && owner("main.py").contains("f\"{Kreis.zahl:.2f}\""), owner)
+    }
+  }
+
   test("what a program imports from a library stays imported, also where its source is kept as typed") {
     Future.traverse(Seq(
       // Python's math has more than the workbook's.
@@ -117,6 +130,22 @@ class ProgramDownloadSpec extends FunSuite {
       "from math import sqrt\nprint([sqrt(x) for x in [1, 4]])\n" -> Seq("import math\n", "print([math.sqrt(x) for x in [1, 4]])"),
       "from turtle import *\ndef ecke(n, laenge=3):\n    fd(laenge)\n    begin_fill()\necke(3)\n" ->
         Seq("import turtle\n", "def ecke(n, laenge=3):\n    turtle.fd(laenge)\n    turtle.begin_fill()"),
+      // The fields of an f-string with a format, and of strings beside each other, name things too.
+      "import math\nprint(f\"{math.pi:.2f}\")\n" -> Seq("import math\n", "print(f\"{math.pi:.2f}\")"),
+      "import math\nprint(f\"{math.pi:{3 + 2}}\" \"!\")\n" -> Seq("import math\n", "f\"{math.pi:{3 + 2}}\" \"!\""),
+      "from math import sqrt\nprint([f\"{sqrt(x)}\" for x in [4]])\n" -> Seq("import math\n", "f\"{math.sqrt(x)}\""),
+      "from math import pi\nprint(  f\"{pi:.2f}\")\n" -> Seq("from math import pi\nprint(  f\"{pi:.2f}\")"),
+      "import math as m\nprint(  f\"{m.pi:.3f}\")\n" -> Seq("import math as m\nprint(  f\"{m.pi:.3f}\")"),
+      "from math import pi\nprint(  f\"a{pi}\" \"b\")\n" -> Seq("from math import pi\nprint(  f\"a{pi}\" \"b\")"),
+      // A format is no name of Python's math.
+      "from math import *\nx = sqrt(2)\nprint(f\"{x:e}\")\n" -> Seq("import math\n", "math.sqrt(2)", "f\"{x:e}\""),
+      // The imported name is used before the program gives it its own value, or is one only then.
+      "from math import pi\npi  =  round(pi, 2)\n" -> Seq("from math import pi\npi  =  round(pi, 2)"),
+      "from random import *\nrandom  =  random()\n" -> Seq("from random import *\nrandom  =  random()"),
+      "from turtle import *\nfor i in range(4):\n    color = \"red\"\n    pencolor(color)\n" -> Seq("import turtle\n", "turtle.color(color)"),
+      "from math import *\nmatch [1, 2]:\n    case [e, f]:\n        print(e, sin(f))\n" -> Seq("import math\n", "case [e, f]:", "print(e, math.sin(f))"),
+      // A type hint names its class.
+      "from turtle import Turtle\ndef los(t: Turtle):\n    t.forward(  3)\n" -> Seq("from turtle import Turtle\ndef los(t: Turtle):\n    t.forward(  3)"),
       // The program's own variable hides the module, and a function's import is no longer the module's.
       "from random import randint\nrandom  =  randint(1, 6)\n" -> Seq("from random import randint\nrandom  =  randint(1, 6)"),
       "import os\ndef ort():\n    return  os.getcwd()\nprint(ort())\n" -> Seq("import os\ndef ort():\n    return  os.getcwd()"))) { (text, kept) =>

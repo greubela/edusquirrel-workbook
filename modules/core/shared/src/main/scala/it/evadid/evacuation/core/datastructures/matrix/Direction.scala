@@ -10,8 +10,6 @@ case class Direction(name: String, toPosition: MatrixPosition) derives ReadWrite
 
 object Direction {
 
-  def fromPosition(matrixPosition: MatrixPosition): Option[Direction] = mooreDirections.find(_.toPosition == matrixPosition)
-
   val TOP: Direction = Direction("top", MatrixPosition(0, -1))
   val LEFT: Direction = Direction("left", MatrixPosition(-1, 0))
   val RIGHT: Direction = Direction("right", MatrixPosition(1, 0))

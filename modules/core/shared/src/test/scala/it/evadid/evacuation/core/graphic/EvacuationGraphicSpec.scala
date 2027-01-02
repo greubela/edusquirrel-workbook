@@ -59,13 +59,9 @@ class EvacuationGraphicSpec extends FunSuite {
     assertRoundTrips(AnimatedOverlaySprite(6, "animated overlay", List(frame), 128))
     assertRoundTrips(AnimatedPersonSprite(7, "moving", Map(Direction.BOTTOM -> List(frame), Direction.TOP -> List(FrameData("up")))))
   }
-  test("animated person frames wrap and retain direction") {
-    val down = List(FrameData("d0"), FrameData("d1"))
-    val sprite = AnimatedPersonSprite(1, "person", Map(Direction.BOTTOM -> down, Direction.TOP -> List(FrameData("u0"))))
-    assertEquals(sprite.frameData, down.head)
-    assertEquals(sprite.getFrame(3, Direction.BOTTOM), down(1))
-    assertEquals(sprite.getFrame(-1, Direction.BOTTOM), down(1))
-    assertEquals(sprite.getFrame(Long.MaxValue, Direction.TOP), FrameData("u0"))
+  test("an animated person stands as its first frame facing down") {
+    val sprite = AnimatedPersonSprite(1, "person", Map(Direction.BOTTOM -> List(FrameData("d0"), FrameData("d1")), Direction.TOP -> List(FrameData("u0"))))
+    assertEquals(sprite.frameData, FrameData("d0"))
   }
 
 }

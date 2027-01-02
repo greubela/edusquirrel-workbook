@@ -1,6 +1,6 @@
 package it.evadid.workbook.elements
 
-import it.evadid.core.datastructures.language.{MessageArg, MessageText}
+import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageArg, MessageText}
 import it.evadid.vm.execution.ProgramRunRecord
 import it.evadid.vm.execution.data.ListCommand
 import it.evadid.vm.execution.robot.RobotWorld
@@ -68,13 +68,13 @@ object StepSequence {
     def captionAt(position: Int): MessageText =
       if position == 0 then MessageText.Entry(InteractionEditorLabel.SortSteps("Start"))
       else {
-        def entry(key: String, values: Int*) = MessageText.Entry(InteractionEditorLabel.SortSteps(key), values.map(MessageArg.Number(_)).toVector)
+        def entry(label: LanguageMapContentId, values: Int*) = MessageText.Entry(label, values.map(MessageArg.Number(_)).toVector)
 
         steps(position - 1)._1 match {
-          case ListCommand.Get(index, value) => entry("Get", index, value)
-          case ListCommand.Set(index, value) => entry("Set", index, value)
-          case ListCommand.Swap(first, second) => entry("Swap", first, second)
-          case ListCommand.Length(length) => entry("Length", length)
+          case ListCommand.Get(index, value) => entry(InteractionEditorLabel.SortSteps("Get"), index, value)
+          case ListCommand.Set(index, value) => entry(InteractionEditorLabel.SortSteps("Set"), index, value)
+          case ListCommand.Swap(first, second) => entry(InteractionEditorLabel.SortSteps("Swap"), first, second)
+          case ListCommand.Length(length) => entry(InteractionEditorLabel.SortSteps("Length"), length)
         }
       }
 

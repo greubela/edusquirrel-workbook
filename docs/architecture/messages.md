@@ -111,7 +111,8 @@ texts.map(found => (message: MessageText) => message.in(found))   // fills the `
   JSON maps without touching Scala.
 - `Diagnostic`, `PipelineStepInfo` and `BehaviorDifference` carry `MessageText`. `Diagnostic.text` (for logs and
   exceptions) is the language-free `MessageText.technical`: the entry's id with its arguments, so core reads no map.
-  Only genuine technical failures (an exception of a parser or of the platform) are `MessageText.Untranslated`.
+  Only genuine technical failures (an exception of a parser or of the platform) and code as it is written (`move()`, the
+  caption of a robot's step) are `MessageText.Untranslated`.
 - A client spec checks that every `MessageText` id core can produce has an English entry, extending the existing label
   check (ids are named literally so that it finds them).
 

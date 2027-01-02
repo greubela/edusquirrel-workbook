@@ -10,9 +10,5 @@ case class BasicOverlaySprite(id: Int, name: String, frameData: FrameData, opaci
 }
 
 object BasicOverlaySprite {
-  def yellowOverlayPath(opToOne: Double) = new BasicOverlaySprite(1000, "yellowOverlay", FrameData("yellowOverlay"), (225 - opToOne * 175).toInt)
-
-  def yellowOverlay(opTo255: Int): OverlaySprite = new BasicOverlaySprite(1000, "yellowOverlay", FrameData("yellowOverlay"), opTo255)
-
   val whiteOverlay: OverlaySprite = new BasicOverlaySprite(1000, "whiteOverlay", FrameData("whiteOverlay"), 225)
 }

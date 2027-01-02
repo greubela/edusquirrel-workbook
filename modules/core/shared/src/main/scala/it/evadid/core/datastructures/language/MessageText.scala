@@ -12,7 +12,9 @@ enum MessageText derives ReadWriter {
     * ([[LanguageMapContent.Text.filledIn]]).
     */
   @key("entry") case Entry(id: LanguageMapContentId, args: Vector[MessageArg] = Vector.empty)
-  /** A text no language map holds, shown as given: an exception's message, never a text core writes itself. */
+  /** A text no language map holds, shown as given: an exception's message, or code as it is written (`move()`), never
+    * words core writes itself.
+    */
   @key("untranslated") case Untranslated(text: String)
 
   /** The text in words: an entry's content, found by `content` (the contents of one language), with its places filled
