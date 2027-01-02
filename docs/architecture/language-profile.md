@@ -67,13 +67,15 @@ switch. Conversions themselves are described in [programming conversions](progra
   normalizer unifies them where that is unambiguous without types, otherwise the binder does through the
   shared operations. Each such resolution is a data type of its own (replacement pattern or typed resolution), not part of the
   other reading or binding logic. Reader, binder and writer have no language cases.
-- **A built-in's name is the built-in's alone**: the names a language's library takes (`SourceNames.libraryNames`), its
-  constants' (`pi`) and console output's (`print`, `println`) are reserved on reading as keywords are
-  (`SharedOperations.reservedNames`). A function, class, variable or parameter a program names so is renamed with a
-  trailing underscore wherever it stands (`ReadIntrinsicCalls`: a function `len` and its calls become `len_`), as the
-  writers keep such names apart; naming styles read the underscore back, so a writer of another language writes the
-  plain name. Reading and binding therefore need no check whether the program shadows a built-in; only a library the
-  program holds as its own definitions (Java's `WorkbookHelper`, Python's `index_of`) still shadows its spellings.
+- **A built-in's name is the built-in's alone**: a function, class, variable, parameter or attribute named like a keyword
+  (`SourceNames.reservedWords`) or like something the language's library provides (`SourceNames.libraryNames`) is reported
+  while typing and stays as typed (`NameTaken`). Only a language switch renames: a writer spells a name the target takes
+  with a trailing underscore, and reading drops it again. Reading and binding therefore need no check whether the
+  program shadows a built-in.
+- **Whether a variable hides a function** is the profile's (`ReadLanguageProfile.variablesHideFunctions`: Python and Arduino
+  C yes, Java and Snap no); calling a hidden one is reported (`CalledValue`).
+- **Further names belong to the entry**: another spelling of a library function is one more name in its notation, for one
+  language. Suggestions and class diagrams show only the name writers write (`SharedOperations.isShown`).
 - **Snap has no Python names**: a block no operation is written as (`doWait`) is read as a call of its selector. The
   block catalogue is Snap's palette alone (selector, tab, slot kinds, injected blocks); a custom block's name follows
   from its spec (`SnapCustomBlockRules.functionName`).

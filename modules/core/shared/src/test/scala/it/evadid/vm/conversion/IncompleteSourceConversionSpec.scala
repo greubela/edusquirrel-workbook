@@ -15,7 +15,6 @@ import it.evadid.vm.state.ProgramFixtures.{drawing, javaMain}
 import it.evadid.workbook.abstractions.InteractionFormat
 import munit.FunSuite
 import scala.util.control.NonFatal
-import it.evadid.core.datastructures.language.AppLanguage
 import scala.util.Try
 
 /** Unfinished or unsupported source: its own language keeps the text for editing, every other
@@ -44,21 +43,21 @@ class IncompleteSourceConversionSpec extends FunSuite {
     if state.associatedLanguage == Python then state.toPythonCode else state.toJavaCode
 
   private val cases = Seq(
-    Case("Python if without colon", ProgramFixtures.python("forward(10)\nif x > 3\n    forward(5)\nright(90)\n"),
-      "if x > 3", unparsable, 2, 1, "must end with ':'"),
-    Case("Python call without closing parenthesis", ProgramFixtures.python("forward(10)\nright(90\nforward(5)\n"), "right(90", unparsable, 2, 1),
-    Case("Python half-typed expression", ProgramFixtures.python("x = 3 +\nforward(x)\n"), "x = 3 +", unparsable, 1, 1),
-    Case("Python open string", ProgramFixtures.python("print(\"hello)\nforward(3)\n"), "print(\"hello)", unparsable, 1, 1),
-    Case("Python unfinished method body", ProgramFixtures.python("class A:\n    def m(self):\n        forward(\nforward(1)\n"),
-      "forward(", unparsable, 3, 9),
-    Case("Python import", ProgramFixtures.python("forward(1)\nimport os\n"), "import os", unsupported, 2, 1),
-    Case("Python finally", ProgramFixtures.python("try:\n    forward(1)\nfinally:\n    pass\n"), "try:", unsupported, 1, 1),
-    Case("Python default parameter value", ProgramFixtures.python("def side(length=10):\n    forward(length)\n\nside()\n"),
-      "def side(", unsupported, 1, 1, "Default parameter values"),
+    Case("Python if without colon", ProgramFixtures.python("from turtle import *\n\nforward(10)\nif x > 3\n    forward(5)\nright(90)\n"),
+      "if x > 3", unparsable, 4, 1, "must end with ':'"),
+    Case("Python call without closing parenthesis", ProgramFixtures.python("from turtle import *\n\nforward(10)\nright(90\nforward(5)\n"), "right(90", unparsable, 4, 1),
+    Case("Python half-typed expression", ProgramFixtures.python("from turtle import *\n\nx = 3 +\nforward(x)\n"), "x = 3 +", unparsable, 3, 1),
+    Case("Python open string", ProgramFixtures.python("from turtle import *\n\nprint(\"hello)\nforward(3)\n"), "print(\"hello)", unparsable, 3, 1),
+    Case("Python unfinished method body", ProgramFixtures.python("from turtle import *\n\nclass A:\n    def m(self):\n        forward(\nforward(1)\n"),
+      "forward(", unparsable, 5, 9),
+    Case("Python import", ProgramFixtures.python("from turtle import *\nforward(1)\nimport os\n"), "import os", unsupported, 3, 1),
+    Case("Python finally", ProgramFixtures.python("from turtle import *\n\ntry:\n    forward(1)\nfinally:\n    pass\n"), "try:", unsupported, 3, 1),
+    Case("Python default parameter value", ProgramFixtures.python("from turtle import *\n\ndef side(length=10):\n    forward(length)\n\nside()\n"),
+      "def side(", unsupported, 3, 1, "Default parameter values"),
     Case("Python turtle object", ProgramFixtures.python("import turtle\nt = turtle.Turtle()\nt.forward(10)\n"),
       "turtle.Turtle()", unsupported, 2, 5, "Turtle objects"),
-    Case("Python range bound changed in its loop", ProgramFixtures.python("n = 3\nfor i in range(n):\n    n = n + 1\n    forward(10)\n"),
-      "for i in range(", unsupported, 2, 1, "store the bound"),
+    Case("Python range bound changed in its loop", ProgramFixtures.python("from turtle import *\n\nn = 3\nfor i in range(n):\n    n = n + 1\n    forward(10)\n"),
+      "for i in range(", unsupported, 4, 1, "store the bound"),
     Case("Java missing semicolon", javaMain("        Turtle.forward(10)\n        Turtle.turnRight(90);"),
       "Turtle.forward(10)", unparsable, 3, 9),
     Case("Java half-typed expression", javaMain("        double x = 3 + ;"), "double x = 3 + ;", unparsable, 3, 9),
@@ -104,14 +103,6 @@ class IncompleteSourceConversionSpec extends FunSuite {
     assert(failure.getMessage.contains("closing tag"), failure.getMessage)
   }
 
-  test("positions refer to the student's text when a library class follows the program") {
-    val java = (ProgramFixtures.python("forward(10)\nright(90)\n").toJavaCode + "\n\n" + (KnownDependencies.turtle.definition(AppLanguage.Java).get))
-      .replace("Turtle.forward(10);", "Turtle.forward(10)")
-    assert(java.contains("class Turtle {"), java)
-    val problem = error(ProgrammingStateConverter.convertToLanguage(ProgramFixtures.java(java), Python))
-    assertEquals((kindOf(problem.kind), problem.startLine), (Some(unparsable), java.linesIterator.indexWhere(_.contains("Turtle.forward(10)")) + 1))
-  }
-
   test("a function header without a body reads as an empty function, as students type it") {
     val state = ProgramFixtures.python("def draw(size):\n")
     languages.filterNot(_ == Python).foreach { target =>
@@ -135,9 +126,9 @@ class IncompleteSourceConversionSpec extends FunSuite {
   }
 
   test("running a program stops at unfinished code instead of skipping it, in Python and Java") {
-    val python = ProgramFixtures.python("forward(10)\nright(90\nforward(5)\n")
+    val python = ProgramFixtures.python("from turtle import *\n\nforward(10)\nright(90\nforward(5)\n")
     val javaState = javaMain("        Turtle.forward(10);\n        Turtle.forward(5)")
-    Seq(python, ProgramFixtures.python("forward(10)\nimport os\nforward(5)\n")).foreach { state =>
+    Seq(python, ProgramFixtures.python("from turtle import *\nforward(10)\nimport os\nforward(5)\n")).foreach { state =>
       val info = state.toBeExpression.startupTurtleRun
       assertEquals(info.executedTurtleCommandsInOrder.flatMap(_.args), List(10.0), "commands before the problem are kept")
       assert(info.executionStatus.toString.contains("cannot run"), info.executionStatus.toString)
@@ -147,16 +138,13 @@ class IncompleteSourceConversionSpec extends FunSuite {
     assert(info.executionStatus.toString.contains("cannot run"), info.executionStatus.toString)
   }
 
-  test("every turtle import spelling is the library; an aliased import is reported, not skipped") {
+  test("every turtle import spelling is the library") {
     Seq("from turtle import *\nforward(10)\n", "import turtle\nturtle.forward(10)\n", "from turtle import forward\nforward(10)\n",
-      "forward(10)\nimport turtle\n").foreach { source =>
+      "from turtle import *\nforward(10)\nimport turtle\n", "import turtle as t\nt.forward(10)\n", "from turtle import forward as step\nstep(10)\n").foreach { source =>
       val state = ProgramFixtures.python(source)
       assertEquals(drawing(state).flatMap(_.args), List(10.0), source)
       assert(!ProgrammingStateConverter.convertToLanguage(state, Java).losesFunctionality, source)
     }
-    val aliased = ProgramFixtures.python("import turtle as t\nt.forward(10)\n")
-    assert(ProgrammingStateConverter.convertToLanguage(aliased, Java).losesFunctionality)
-    assert(aliased.toBeExpression.startupTurtleRun.executionStatus.toString.contains("cannot run"))
   }
 
   test("empty Snap projects convert without treating block containers as commands") {

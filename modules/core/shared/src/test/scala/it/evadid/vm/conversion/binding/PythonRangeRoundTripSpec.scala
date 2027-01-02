@@ -20,7 +20,7 @@ class PythonRangeRoundTripSpec extends FunSuite {
       "range(n, n + 1)" -> Seq(4.0),
       "range(n, n + 1, -1)" -> Seq.empty[Double])
     ranges.foreach { (range, expected) =>
-      val original = ProgramFixtures.python(s"n = 4\nfor i in $range:\n    forward(i)\n").toBeExpression
+      val original = ProgramFixtures.python(s"from turtle import *\n\nn = 4\nfor i in $range:\n    forward(i)\n").toBeExpression
       val rendered = original.toPythonCode
       val restored = ProgramFixtures.python(rendered).toBeExpression
       Seq(original, restored).foreach { state =>

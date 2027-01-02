@@ -7,7 +7,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{Tu
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, English, EvaLanguage, German, HumanLanguage, Java, ProgrammingLanguage, Python, Rust, SnapLanguage}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import com.raquo.laminar.api.L.{Signal, Val, Var}
-import it.evadid.vm.conversion.{Consequence, LanguageProfile, ProgrammingStateConverter}
+import it.evadid.vm.conversion.{Consequence, LanguageProfile, ProgramDownload, ProgrammingStateConverter}
 import it.evadid.vm.conversion.project.ProgrammingProjectFormat
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
@@ -163,7 +163,10 @@ class ProjectDownloadSpec extends EditorDomSuite {
 
     def saved(text: String, language: ProgrammingLanguage) = {
       val state = ProgrammingState.fromRaw(text, language)
-      val errors = ProgrammingStateConverter.conversionAnalysis(state, Seq(language)).unreadable
+      val errors = ProgramDownload.consequence(state, language, ProgrammingStateConverter.conversionAnalysis(state, Seq(language), normalize = true)) match {
+        case Some(Consequence.Blocked(found)) => found
+        case _ => Vector.empty
+      }
       val result = ProjectDownload.download(state, language, "x", recorder)
       assertEquals(result.left.toOption, errors.headOption.map(_.message), s"$text: the analysis tells beforehand what the download does")
       result.isRight
@@ -189,16 +192,16 @@ class ProjectDownloadSpec extends EditorDomSuite {
   test("the buttons show why nothing was saved, in the page's language, until the program changes") {
     val recorder = Recorder()
     val human = Var[HumanLanguage](German)
-    val state = Var[ProgrammingState](ProgrammingState.fromRaw("import java.util.List;", Java))
+    val state = Var[ProgrammingState](ProgrammingState.fromRaw("x = = 3\n", Python))
     val close = mount(buttons(state.signal, Seq(Java), recorder, human.signal.map(InteractionEditorTexts.messagesIn)))
     try {
       val alert = dom.document.querySelector(".project-downloads [role=alert]").asInstanceOf[dom.html.Element]
       assert(alert.hasAttribute("hidden"))
       button(Java).click()
       assertEquals(recorder.saved, Vector.empty)
-      assertEquals((alert.hasAttribute("hidden"), alert.textContent), (false, "Das Programm hat keine Java-Klasse zum Exportieren."))
+      assertEquals((alert.hasAttribute("hidden"), alert.textContent), (false, "Dieser Code kann nicht gelesen werden.: x = = 3"))
       human.set(English)
-      assertEquals(alert.textContent, "The program has no Java class to export.")
+      assertEquals(alert.textContent, "This code cannot be read.: x = = 3")
       state.set(ProgrammingState.fromRaw("print(1)\n", Python))
       assert(alert.hasAttribute("hidden"), "a changed program clears the reason")
     } finally close()

@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic, SharedFunction}
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
@@ -27,16 +27,26 @@ private[vm] final case class SharedOperation(function: SharedFunction, signature
   /** The functions `language` calls with the operation's operands by a plain name (`len`, `index_of`). */
   def functions(language: ProgrammingLanguage): Seq[String] = forms(language).collect { case SourceForm.Call(Seq(name), Nil) => name }
 
-  /** The neutral layer's call of the operation with `operands`, where its name alone tells which operation it is; one a type
-    * decides is the binder's ([[TypedResolution]]).
+  /** The name the neutral layer calls the operation by, none for an operator and where a type decides which operation a
+    * call is ([[TypedResolution]]): `abs`, and for a library's function its class or Python module, too (`turtle.pen_up`,
+    * `math.sqrt`), so that no name of a program's own (`sqrt`) is taken for it.
     */
-  def called(operands: Seq[NeutralExpression]): Option[NeutralExpression] = (function, signature) match {
-    case (SharedFunction.Operator(symbol), _) => NeutralOperator.bySymbol(symbol).zip(Option.when(operands.size == 2)(operands)).map {
+  def path: Option[Seq[String]] = (function, signature) match {
+    case (SharedFunction.Operator(_), _) => None
+    case (_, OperationSignature.Fixed(_) | OperationSignature.Variadic(_)) => definitions.headOption.map(definition =>
+      definition.owner.map(_.name.universalInterpretation()).orElse(module).toSeq :+ definition.universalName)
+    case _ => None
+  }
+
+  /** The library module Python has the operation in, if it writes it as one of its functions or values. */
+  def module: Option[String] = written(Python).flatMap(_.path).collect { case Seq(module, _) => module }
+
+  /** The neutral layer's call of the operation with `operands`, by its [[path]]. */
+  def called(operands: Seq[NeutralExpression]): Option[NeutralExpression] = function match {
+    case SharedFunction.Operator(symbol) => NeutralOperator.bySymbol(symbol).zip(Option.when(operands.size == 2)(operands)).map {
       case (operator, both) => E.Binary(operator, both.head, both(1))
     }
-    case (_, OperationSignature.Fixed(_) | OperationSignature.Variadic(_)) => definitions.headOption.map(definition =>
-      E.Call(definition.owner.map(_.name.universalInterpretation()).toSeq :+ definition.universalName, operands))
-    case _ => None
+    case _ => path.map(E.Call(_, operands))
   }
 
   /** The signatures that are the same for every call. */
@@ -53,10 +63,10 @@ private[vm] final case class SharedOperation(function: SharedFunction, signature
     case _ => None
   }
 
-  /** How many operands the operation takes, where every call takes as many. */
-  def arity: Option[Int] = signature match {
-    case OperationSignature.Fixed(signatures) => Some(signatures.map(_.inputs.size).distinct).collect { case Seq(single) => single }
-    case _ => None
+  /** Whether a call can give the operation `count` operands. */
+  def takes(count: Int): Boolean = signature match {
+    case OperationSignature.Fixed(signatures) => signatures.exists(_.inputs.size == count)
+    case _ => true
   }
 }
 
@@ -82,6 +92,10 @@ private[vm] object SharedOperation {
   /** The operation a call of `signature` is, the same for every call. */
   def fixed(signature: BeFunctionSignature)(notations: (ProgrammingLanguage, Notation)*)(behaviour: Behaviour): SharedOperation =
     SharedOperation(builtIn(signature), OperationSignature.Fixed(Seq(signature)), notations.toMap, behaviour)
+
+  /** The operation a call of any of `signatures`, of several numbers of arguments, is. */
+  def overloaded(signatures: Seq[BeFunctionSignature])(notations: (ProgrammingLanguage, Notation)*)(behaviour: Behaviour): SharedOperation =
+    SharedOperation(builtIn(signatures.head), OperationSignature.Fixed(signatures), notations.toMap, behaviour)
 
   /** The operator `symbol` on operands of the types of `signatures`. */
   def operator(symbol: String, signatures: BeFunctionSignature*)(notations: (ProgrammingLanguage, Notation)*)(behaviour: Behaviour): SharedOperation =

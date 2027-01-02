@@ -45,12 +45,12 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
 
   /** A programming answer whose expression tree uses computed repeat counts and one-way counting loops. */
   private val program: ProgrammingState =
-    ProgrammingState.fromRaw("n = 3\nfor _ in range(n):\n    forward(10)\nfor i in range(n, 0, -1):\n    right(i)\n", Python).toBeExpression
+    ProgrammingState.fromRaw("from turtle import *\n\nn = 3\nfor _ in range(n):\n    forward(10)\nfor i in range(n, 0, -1):\n    right(i)\n", Python).toBeExpression
 
   private val programmingHistory: InteractionHistory[programming.type] =
     InteractionHistory(programming, InteractionEvents(Set(
       AnswerChangedEvent[programming.type](program, at, UpdateImportance.MAJOR): InteractionEvent[programming.type],
-      AnswerChangedEvent[programming.type](ProgrammingState.fromRaw("forward(1)", Python), at.plusSeconds(5), UpdateImportance.MINOR))))
+      AnswerChangedEvent[programming.type](ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", Python), at.plusSeconds(5), UpdateImportance.MINOR))))
 
   private def destination[F <: InteractionFormat](format: F, history: SyncDestinationHistoryHandler,
                                                      definition: SyncDestinationBasedOnHistoryDatabase, context: UsageContext = usage) =
@@ -94,7 +94,7 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
         everything(history, answerKey, programKey).map { restored =>
           assertEquals(restored(answerKey).typedAs(text).orFail, answers)
           assertEquals(restored(programKey).typedAs(programming).orFail, programmingHistory)
-          assertEquals(restored(programKey).typedAs(programming).orFail.latestAnswerEvents.collect { case answer: AnswerChangedEvent[programming.type] => answer.newState }, Set(ProgrammingState.fromRaw("forward(1)", Python): ProgrammingState))
+          assertEquals(restored(programKey).typedAs(programming).orFail.latestAnswerEvents.collect { case answer: AnswerChangedEvent[programming.type] => answer.newState }, Set(ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", Python): ProgrammingState))
         }
       }
     }

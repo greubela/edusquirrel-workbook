@@ -37,11 +37,11 @@ class CountingLoopSpec extends FunSuite {
 
   test("Python counting loops whose counter is never read are fixed repetitions") {
     Seq("range(4)", "range(0, 4)", "range(1, 5)", "range(0, 8, 2)", "range(4, 0, -1)", "range(7, -1, -2)").foreach { range =>
-      val state = python(s"for _ in $range:\n    forward(10)\n")
+      val state = python(s"from turtle import *\n\nfor _ in $range:\n    forward(10)\n")
       assertEquals(loops(state), Vector(Loop.Repeat(4)), range)
       assertEquals(distances(state), Seq.fill(4)(10.0), range)
     }
-    assertEquals(loops(python("for i in range(3):\n    forward(10)\n")), Vector(Loop.Repeat(3)), "an unread named counter")
+    assertEquals(loops(python("from turtle import *\n\nfor i in range(3):\n    forward(10)\n")), Vector(Loop.Repeat(3)), "an unread named counter")
   }
 
   test("Java counting for loops whose counter is not used in the body are fixed repetitions") {
@@ -54,10 +54,10 @@ class CountingLoopSpec extends FunSuite {
   }
 
   test("counting loops that read their counter are counting for loops, also counting down") {
-    val up = python("for i in range(1, 4):\n    forward(i)\n")
+    val up = python("from turtle import *\n\nfor i in range(1, 4):\n    forward(i)\n")
     assertEquals(loops(up), Vector(Loop.For("i", "1", "3")))
     assertEquals(distances(up), Seq(1.0, 2.0, 3.0))
-    val down = python("for i in range(3, 0, -1):\n    forward(i)\n")
+    val down = python("from turtle import *\n\nfor i in range(3, 0, -1):\n    forward(i)\n")
     assertEquals(loops(down), Vector(Loop.For("i", "3", "1")))
     assertEquals(distances(down), Seq(3.0, 2.0, 1.0))
     assert(down.toPythonCode.contains("for i in range(3, 0, -1):"), down.toPythonCode)
@@ -69,35 +69,35 @@ class CountingLoopSpec extends FunSuite {
   }
 
   test("a Python counter read after its loop keeps the counting loop") {
-    val state = python("for i in range(3):\n    forward(1)\nforward(i)\n")
+    val state = python("from turtle import *\n\nfor i in range(3):\n    forward(1)\nforward(i)\n")
     assertEquals(loops(state), Vector(Loop.For("i", "0", "2")))
     assertEquals(distances(state), Seq(1.0, 1.0, 1.0, 2.0))
   }
 
   test("a Python counter read only in another loop counting with it leaves this loop a repetition") {
-    val state = python("for i in range(1, 3):\n    forward(i)\nfor i in range(4):\n    left(90)\n")
+    val state = python("from turtle import *\n\nfor i in range(1, 3):\n    forward(i)\nfor i in range(4):\n    left(90)\n")
     assertEquals(loops(state), Vector(Loop.For("i", "1", "2"), Loop.Repeat(4)))
     assertEquals(distances(state), Seq(1.0, 2.0, 90.0, 90.0, 90.0, 90.0))
   }
 
   test("counts from computed bounds are repetitions too, and a zero count repeats nothing") {
-    Seq(python("n = 3\nfor _ in range(n):\n    forward(1)\n"),
+    Seq(python("from turtle import *\n\nn = 3\nfor _ in range(n):\n    forward(1)\n"),
       javaMain("double n = 3;\nfor (int i = 0; i < n; i++) {\n    Turtle.forward(1);\n}")).foreach { state =>
       assert(loops(state).forall(_.isInstanceOf[Loop.RepeatComputed]), loops(state).toString)
       assertEquals(distances(state), Seq(1.0, 1.0, 1.0))
     }
-    assertEquals(distances(python("n = 0\nfor _ in range(n):\n    forward(1)\n")), Nil)
-    assertEquals(distances(python("n = 0\nfor i in range(n):\n    forward(i)\n")), Nil, "an observed counter keeps the counting loop")
+    assertEquals(distances(python("from turtle import *\n\nn = 0\nfor _ in range(n):\n    forward(1)\n")), Nil)
+    assertEquals(distances(python("from turtle import *\n\nn = 0\nfor i in range(n):\n    forward(i)\n")), Nil, "an observed counter keeps the counting loop")
   }
 
   test("empty literal ranges do not count down like Snap's for") {
-    val state = python("for i in range(5, 2):\n    forward(i)\n")
+    val state = python("from turtle import *\n\nfor i in range(5, 2):\n    forward(i)\n")
     assertEquals(loops(state), Vector(Loop.Repeat(0)))
     assertEquals(distances(state), Nil)
   }
 
   test("other steps and loops that change their bound become an initialisation and a while loop") {
-    val stepped = python("for i in range(10, 0, -3):\n    forward(i)\n")
+    val stepped = python("from turtle import *\n\nfor i in range(10, 0, -3):\n    forward(i)\n")
     assertEquals(loops(stepped), Vector(Loop.While))
     assert(stepped.toBeExpression.expression.toString.contains("BeAssignVariable"), "the counter is initialised before the loop")
     assertEquals(distances(stepped), Seq(10.0, 7.0, 4.0, 1.0))
@@ -118,7 +118,7 @@ class CountingLoopSpec extends FunSuite {
     assert(nested.contains("for (int i2 = 1; i2 < n; i2 = i2 + 1) {\n            int i = i2;\n            for (int i3 = 1; i3 < n; i3 = i3 + 1) {\n                i = i3;"), nested)
     val snap = ProgrammingState.fromRaw(
       """<project><scenes select="1"><scene><blocks><block-definition s="draw %n" type="command" category="other"><inputs><input type="%n" name="n">n</input></inputs><scripts><script><block s="doFor"><l>i</l><l>1</l><block var="n"/><script><block s="doSetVar"><l>i</l><l>1</l></block><block s="forward"><block var="i"/></block></script></block></script></scripts></block-definition></blocks><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><custom-block s="draw %n"><l>3</l></custom-block></script></scripts></sprite></sprites></stage></scene></scenes></project>""",
-      SnapLanguage)
+      SnapLanguage, Set(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))
     val java = snap.toJavaCode
     assert("""for \((int|double) i2 = 1; i2 <= n; i2 = i2 \+ 1\) \{\s+(int|double) i = i2;\s+i = 1;""".r.findFirstIn(java).nonEmpty, java)
     assertEquals(distances(ProgramFixtures.java(java)), Seq(1.0, 1.0, 1.0))
@@ -130,13 +130,13 @@ class CountingLoopSpec extends FunSuite {
   }
 
   test("a loop that assigns its own Python counter is reported as unsupported rather than changed") {
-    val result = ProgrammingStateConverter.convertToLanguage(python("for i in range(4):\n    i = i + 1\n    forward(i)\n"), Java)
+    val result = ProgrammingStateConverter.convertToLanguage(python("from turtle import *\n\nfor i in range(4):\n    i = i + 1\n    forward(i)\n"), Java)
     assert(result.losesFunctionality, result.messages.toString)
   }
 
   test("one-way counting loops keep their direction in every language, also with computed bounds") {
-    val up = python("n = 0\nfor i in range(n):\n    forward(i)\nfor i in range(1, n + 3):\n    forward(i)\n")
-    val down = python("n = 2\nfor i in range(n, 0, -1):\n    forward(i)\nfor i in range(n, 5, -1):\n    forward(9)\n")
+    val up = python("from turtle import *\n\nn = 0\nfor i in range(n):\n    forward(i)\nfor i in range(1, n + 3):\n    forward(i)\n")
+    val down = python("from turtle import *\n\nn = 2\nfor i in range(n, 0, -1):\n    forward(i)\nfor i in range(n, 5, -1):\n    forward(9)\n")
     for (state, expected) <- Seq(up -> Seq(1.0, 2.0), down -> Seq(2.0, 1.0)); target <- Seq(Python, Java, SnapLanguage) do {
       val converted = ProgrammingStateConverter.convertToLanguage(state, target).toOption.getOrElse(fail(s"$target: ${ProgrammingStateConverter.convertToLanguage(state, target).messages}"))
       assertEquals(distances(converted), expected, s"$target\n$converted")
@@ -146,11 +146,11 @@ class CountingLoopSpec extends FunSuite {
   }
 
   test("a while loop counting with its own variable becomes a counting loop in every language") {
-    val up = python("def draw():\n    i = 0\n    while i < 3:\n        forward(i)\n        i = i + 1\n\ndraw()\n")
+    val up = python("from turtle import *\n\ndef draw():\n    i = 0\n    while i < 3:\n        forward(i)\n        i = i + 1\n\ndraw()\n")
     assertEquals(loops(up), Vector(Loop.For("i", "0", "2")))
     assertEquals(distances(up), Seq(0.0, 1.0, 2.0))
     assert(up.toBeExpression.toPythonCode.contains("for i in range(3):"), up.toBeExpression.toPythonCode)
-    val down = python("k = 5\nwhile k >= 1:\n    forward(1)\n    k = k - 2\n")
+    val down = python("from turtle import *\n\nk = 5\nwhile k >= 1:\n    forward(1)\n    k = k - 2\n")
     assertEquals(loops(down), Vector(Loop.Repeat(3)), "literal bounds and an unread counter are a fixed repetition")
     val java = javaMain("int j = 3;\nwhile (j > 0) {\n    Turtle.forward(j);\n    j--;\n}")
     assertEquals(loops(java), Vector(Loop.For("j", "3", "1")))
@@ -159,9 +159,9 @@ class CountingLoopSpec extends FunSuite {
 
   test("a counter used outside its while loop, global, or assigned in the body keeps the while loop") {
     Seq(
-      "i = 0\nwhile i < 3:\n    forward(1)\n    i = i + 1\nforward(i)\n",
-      "i = 0\ndef f():\n    global i\n    i = 0\n    while i < 3:\n        forward(1)\n        i = i + 1\n\nf()\n",
-      "i = 0\nwhile i < 3:\n    i = i + 0\n    forward(1)\n    i = i + 1\n",
+      "from turtle import *\ni = 0\nwhile i < 3:\n    forward(1)\n    i = i + 1\nforward(i)\n",
+      "from turtle import *\ni = 0\ndef f():\n    global i\n    i = 0\n    while i < 3:\n        forward(1)\n        i = i + 1\n\nf()\n",
+      "from turtle import *\ni = 0\nwhile i < 3:\n    i = i + 0\n    forward(1)\n    i = i + 1\n",
       "n = 3\ni = 0\nwhile i < n:\n    n = n - 1\n    i = i + 1\n"
     ).foreach(source => assert(loops(python(source)).contains(Loop.While), source))
   }

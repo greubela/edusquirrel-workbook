@@ -15,15 +15,15 @@ import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
 
 class ProgramAnalysisSpec extends FunSuite {
   test("Python runs as written; other languages are converted to Python for dynamic execution") {
-    val python = "forward(10)\nprint('x', end='')\n"
+    val python = "from turtle import *\nforward(10)\nprint('x', end='')\n"
     assertEquals(ProgramAnalysis.of(ProgramFixtures.python(python)).python.map(_.map(_.text).mkString), Right(python.trim))
     val java = ProgramAnalysis.of(ProgramFixtures.java("class Main { static void main(String[] a) { System.out.println(1); } }"))
     assert(java.python.map(_.map(_.text).mkString).exists(_.contains("print(1)")), java.python.map(_.map(_.text).mkString))
   }
 
   test("a run goes as far as the program does: Java's unsupported and unreadable parts raise where it reaches them (D7)") {
-    val source = "class Base {}\nclass Bad implements Runnable {}\nclass Main {\n  static void main(String[] args) {\n    forward(10);\n" +
-      "    System.out.println(args);\n    x +;\n    forward(20);\n  }\n}"
+    val source = "class Base {}\nclass Bad implements Runnable {}\nclass Main {\n  static void main(String[] args) {\n    Turtle.forward(10);\n" +
+      "    System.out.println(args);\n    x +;\n    Turtle.forward(20);\n  }\n}"
     val python = ProgramAnalysis.of(ProgramFixtures.java(source)).python.map(_.map(_.text).mkString)
     assert(python.isRight, python)
     val written = python.toOption.get
@@ -35,12 +35,12 @@ class ProgramAnalysisSpec extends FunSuite {
     // An unsupported class raises once it is constructed.
     assert(written.contains("class Bad:\n    def __init__(self, *args, **kwargs):\n        _eva_not_supported(\"class Bad implements Runnable {}\")"), written)
     // A program without such parts is written as before.
-    val plain = ProgramAnalysis.of(ProgramFixtures.java("class Main { static void main(String[] a) { forward(1); } }")).python.map(_.map(_.text).mkString)
+    val plain = ProgramAnalysis.of(ProgramFixtures.java("class Main { static void main(String[] a) { Turtle.forward(1); } }")).python.map(_.map(_.text).mkString)
     assert(plain.exists(!_.contains("EvaNotSupported")), plain)
   }
 
   test("the static run also goes up to source it cannot read, and stops there (D7)") {
-    val source = "public class Main {\n  public static void main(String[] args) {\n    forward(50);\n    int y = = ;\n    forward(20);\n  }\n}"
+    val source = "public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(50);\n    int y = = ;\n    Turtle.forward(20);\n  }\n}"
     val run = it.evadid.vm.execution.ProgramRun.of(ProgramFixtures.java(source),
       it.evadid.vm.execution.ProgramRunRequest())
     assertEquals(run.turtleCommands.map(_.args), List(Seq(50.0)))
@@ -48,8 +48,8 @@ class ProgramAnalysisSpec extends FunSuite {
   }
 
   test("Python that cannot be read has no run, as it would not start; Python with unsupported parts runs as written") {
-    assert(ProgramAnalysis.of(ProgramFixtures.python("forward(1)\nx +\n")).python.isLeft)
-    assert(ProgramAnalysis.of(ProgramFixtures.python("forward(1)\n")).python.isRight)
+    assert(ProgramAnalysis.of(ProgramFixtures.python("from turtle import *\n\nforward(1)\nx +\n")).python.isLeft)
+    assert(ProgramAnalysis.of(ProgramFixtures.python("from turtle import *\n\nforward(1)\n")).python.isRight)
   }
 
   test("comment-only Java blocks remain runnable Python suites") {
@@ -85,7 +85,7 @@ class ProgramAnalysisSpec extends FunSuite {
   }
 
   test("static facts come from the shared BeExpression") {
-    val drawing = ProgramAnalysis.of(ProgramFixtures.python("for _ in range(2):\n    forward(10)\n    right(90)\n"))
+    val drawing = ProgramAnalysis.of(ProgramFixtures.python("from turtle import *\n\nfor _ in range(2):\n    forward(10)\n    right(90)\n"))
     assertEquals(drawing.drawing.map(_.size), Right(4))
     assertEquals(drawing.unknownDependency, None)
     val unknown = ProgramAnalysis.of(ProgramFixtures.python("helper(3)\n"))
@@ -93,7 +93,7 @@ class ProgramAnalysisSpec extends FunSuite {
   }
 
   test("the startup run keeps the commands of an early stop with its status") {
-    val state = ProgramFixtures.python("forward(10)\nwhile True:\n    right(1)\n")
+    val state = ProgramFixtures.python("from turtle import *\n\nforward(10)\nwhile True:\n    right(1)\n")
     val analysis = ProgramAnalysis.of(state)
     val run = analysis.run
     assertEquals(run.outcome, ExecutionOutcome.LimitExceeded)
@@ -104,10 +104,10 @@ class ProgramAnalysisSpec extends FunSuite {
   }
 
   test("a run places its calls in the reading its tree comes from, also when later readings evicted it from the cache") {
-    val runnable = RunnableProgram.of(ProgramFixtures.python("forward(17)\nright(23)\nforward(29)\n"))
+    val runnable = RunnableProgram.of(ProgramFixtures.python("from turtle import *\n\nforward(17)\nright(23)\nforward(29)\n"))
     val program = runnable.expression.fold(fail(_), _.expression)
-    (1 to 40).foreach(n => ProgrammingStateConverter.toBeExpression(ProgramFixtures.python(s"forward($n)\n")))
-    assertEquals(program.subtree.flatMap(node => runnable.sites.get(SourceIdentity(node)).map(_.line)).distinct.sorted, Seq(1, 2, 3))
+    (1 to 40).foreach(n => ProgrammingStateConverter.toBeExpression(ProgramFixtures.python(s"from turtle import *\n\nforward($n)\n")))
+    assertEquals(program.subtree.flatMap(node => runnable.sites.get(SourceIdentity(node)).map(_.line)).distinct.sorted, Seq(3, 4, 5))
   }
 
   test("unknown calls, reads and writes in Java are located by the parser") {
@@ -129,7 +129,7 @@ class ProgramAnalysisSpec extends FunSuite {
   }
 
   test("unsupported source blocks the static drawing but not dynamic execution") {
-    val analysis = ProgramAnalysis.of(ProgramFixtures.python("print('a', sep='')\nforward(1)\n"))
+    val analysis = ProgramAnalysis.of(ProgramFixtures.python("from turtle import *\n\nprint('a', sep='')\nforward(1)\n"))
     assertEquals(analysis.unsupportedSource.size, 1)
     assert(analysis.drawing.isLeft)
     assert(analysis.completedCommands.isLeft, "the interpreter stops at the unsupported line, as graders see it")

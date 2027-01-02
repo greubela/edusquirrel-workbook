@@ -54,7 +54,7 @@ class BrowserHistoryStorageRoundTripSpec extends EditorDomSuite {
     val programming = ProgrammingExerciseFormat
     val answerKey = usage.toSyncContext("answer")
     val programKey = usage.toSyncContext("program")
-    val program: ProgrammingState = ProgrammingState.fromRaw("n = 2\nfor _ in range(n):\n    forward(5)\n", Python).toBeExpression
+    val program: ProgrammingState = ProgrammingState.fromRaw("from turtle import *\n\nn = 2\nfor _ in range(n):\n    forward(5)\n", Python).toBeExpression
     val texts = destination(text)
     val programs = destination(programming)
     for {

@@ -24,7 +24,8 @@ object SnapProfile extends ReadLanguageProfile {
 
   override def charted: Boolean = false
 
-  override def download(title: String): Option[ProgrammingProjectFormat] = Some(ProgrammingProjectFormat.source(SourceKind.SnapProject))
+  override def download: Option[(ProgrammingState, String) => ProgrammingProjectFormat] =
+    Some((_, _) => ProgrammingProjectFormat.source(SourceKind.SnapProject))
 
   override private[conversion] def stateReading(typed: String, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
     SnapFrontend.readXml(dependencies)(typed)
@@ -42,6 +43,8 @@ object SnapProfile extends ReadLanguageProfile {
   override def syntax: Option[SourceSyntax] = None
 
   override private[conversion] def writtenForms: WrittenForms = WrittenForms.none
+
+  override private[conversion] val variablesHideFunctions: Boolean = false
 
   override private[conversion] val positionFromEnd: Option[BehaviorDifference] = None
 

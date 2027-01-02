@@ -123,7 +123,7 @@ object SnapExpressionSupport {
 
   /** The block of a built-in `call` (`turn`, `bubble`, `reportURL`); none for the program's own functions. */
   def spelledBlock(call: BeFunctionCall): Option[String] =
-    SharedOperations.of(call).filter(_.arity.forall(_ == call.arguments.size)).flatMap(_.written(AppLanguage.SnapLanguage)).collect {
+    SharedOperations.of(call).filter(_.takes(call.arguments.size)).flatMap(_.written(AppLanguage.SnapLanguage)).collect {
       case SourceForm.Call(path, _) => path.mkString(".")
     }
 

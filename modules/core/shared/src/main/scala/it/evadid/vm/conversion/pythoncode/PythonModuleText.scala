@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.pythoncode
 import it.evadid.vm.conversion.project.{ModuleId, SourceKind}
 
 /** A Python module text's leading imports, which a module of classes alone starts with
-  * ([[PythonWriter.module]]) and a downloaded file's library classes follow ([[PythonLibraryCode.withClasses]]).
+  * ([[PythonWriter.module]]).
   */
 private[conversion] object PythonModuleText {
   /** The leading imports of `script` (a docstring before them, comments and blank lines between them included), and the

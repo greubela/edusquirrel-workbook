@@ -40,12 +40,12 @@ describe('a failing run', {concurrency: true}, () => {
 
   test('in Python shows only the program\'s error, its frames at the lines the student sees', async () => {
     const {page, editor, panel, errors} = await openEditor(browser, {which: 'first', language: 'Python', settings: pyodide});
-    await written(page, 'def koch(length, depth):\n    forward(length)\n\n\n' +
+    await written(page, 'import turtle\n\n\ndef koch(length, depth):\n    turtle.forward(length)\n\n\n' +
       'def main():\n    koch(270.0, 3)\n    my_test()\n\n\nmain()\n', 1);
     const error = await runToError(page, panel, 'NameError');
     await unfolded(page);
     const shown = (await editor.locator('.cm-line').allTextContents()).map(line => line.trim());
-    assert.equal(shown.indexOf('my_test()') + 1, 7, shown.join('\n'));
+    assert.equal(shown.indexOf('my_test()') + 1, 10, shown.join('\n'));
     assert.equal(error, `  File "main.py", line ${shown.indexOf('main()') + 1}, in <module>\n` +
       `  File "main.py", line ${shown.indexOf('my_test()') + 1}, in main\nNameError: name 'my_test' is not defined`);
     const log = await panel.locator('.program-console').textContent();

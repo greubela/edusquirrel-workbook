@@ -47,7 +47,7 @@ object ProgramFormCommands {
     ExecutionClientChain(List(
       WorkerCommands.flowchart.toLocalExecutionClient((request: FlowchartRequest, _) =>
         Future(FlowchartGutter.of(request.language, request.source, request.dependencies))),
-      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.entry))),
+      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.run))),
       WorkerCommands.conversionAnalysis.toLocalExecutionClient((request: ConversionAnalysisRequest, _) =>
         Future(ProgrammingStateConverter.conversionAnalysis(request.state, request.targets, request.normalize))),
       shownCode.toLocalExecutionClient((request, _) => Future(

@@ -141,7 +141,7 @@ class SetAlgebraConversionSpec extends FunSuite {
   }
 
   test("Snap has no sets: writing set algebra fails with a reason") {
-    val failure = intercept[ProgrammingConversionException](python("a = {1}\nb = a | {2}\nforward(len(b))\n").toBeExpression.toSnapXml)
+    val failure = intercept[ProgrammingConversionException](python("from turtle import *\n\na = {1}\nb = a | {2}\nforward(len(b))\n").toBeExpression.toSnapXml)
     assertEquals(failure.diagnostic.kind, DiagnosticKind.Unsupported(UnsupportedReason.SnapCollections))
   }
 }

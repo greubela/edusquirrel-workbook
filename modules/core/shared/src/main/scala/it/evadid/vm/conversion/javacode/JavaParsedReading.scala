@@ -83,9 +83,6 @@ private[conversion] object JavaParsedReading extends ParsedReading[JavaCompilati
 
   override def prepared(typed: String): String = typed.trim
 
-  override def withoutLibraryClasses(text: String, read: SourceProgram[JavaCompilationUnit[Parsed]]): Option[(String, Set[BeDependency])] =
-    Some(JavaLibraryClasses.removed(text, read))
-
   override def redeclaredLocals(read: SourceProgram[JavaCompilationUnit[Parsed]]): Vector[(String, SourceSpan)] =
     read.program.classDefinitions.toVector.flatMap(JavaLocals.redeclared)
 

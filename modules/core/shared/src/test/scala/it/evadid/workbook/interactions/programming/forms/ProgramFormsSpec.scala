@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.clients.ExecutionClientChain
-import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
+import it.evadid.vm.execution.{ModuleInputs, ProgramEntry, ProgramRunRequest}
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, ShapeComparison, ShapeTarget, TurtleDrawingScenes}
@@ -23,7 +23,7 @@ class ProgramFormsSpec extends FunSuite {
 
   test("a drawing and its comparison with a target are the scenes of what the program draws") {
     val forms = ProgramForms(ProgramFormCommands.execution)
-    val state = program("forward(50)\nleft(90)\nforward(50)\n")
+    val state = program("from turtle import *\n\nforward(50)\nleft(90)\nforward(50)\n")
     for {
       drawing <- forms.drawing(state)
       comparison <- forms.comparison(state, ProgramEntry.start, TurtleGraphic(corner), ShapeComparison())
@@ -32,6 +32,12 @@ class ProgramFormsSpec extends FunSuite {
       assertEquals(comparison, Right(TurtleDrawingScenes.assess(TurtleGraphic(corner), TurtleGraphic(corner), ShapeComparison()).toOption.get))
       assert(comparison.exists(_.verdict.isCorrect))
     }
+  }
+
+  test("a program draws what the inputs of its run give") {
+    val state = program("from turtle import *\n\nforward(int(input()))\n")
+    ProgramForms(ProgramFormCommands.execution).drawing(state, ProgramRunRequest(inputs = ModuleInputs(lines = Vector("50")))).map(drawing =>
+      assertEquals(drawing, Right(TurtleDrawingScenes.drawingScene(Seq(TurtleCommand.Forward(50.0))).toOption.get)))
   }
 
   test("a grader judges an answer by the comparison its preview shows, made once") {
@@ -43,7 +49,7 @@ class ProgramFormsSpec extends FunSuite {
     val context = new TestExecutionContext() {
       override lazy val programs: ProgramForms = ProgramForms(ExecutionClientChain(List(comparing, ProgramFormCommands.execution)))
     }
-    val state = program("forward(50)\n")
+    val state = program("from turtle import *\n\nforward(50)\n")
     for {
       shown <- context.programs.comparison(state, ProgramEntry.start, TurtleGraphic(corner), ShapeComparison())
       graded <- RecreateShapeGrader(ShapeTarget.Drawing(TurtleGraphic(corner)), GradingImportance.REQUIRED_TEST).resultFor(state, context)
@@ -56,7 +62,7 @@ class ProgramFormsSpec extends FunSuite {
 
   test("equal runs of a program that is no answer are one run") {
     val forms = ProgramForms(ProgramFormCommands.execution)
-    val state = program("forward(50)\n")
+    val state = program("from turtle import *\n\nforward(50)\n")
     for {
       run <- forms.run(state, ProgramRunRequest.graded())
       again = forms.run(state, ProgramRunRequest.graded())
@@ -73,7 +79,7 @@ class ProgramFormsSpec extends FunSuite {
 
   test("a program is shown in a language, and the same request again is answered without another job") {
     val forms = ProgramForms(ProgramFormCommands.execution)
-    val state = program("forward(50)\n")
+    val state = program("from turtle import *\n\nforward(50)\n")
     for {
       shown <- forms.code(state, SnapLanguage)
       again = forms.code(state, SnapLanguage)

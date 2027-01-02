@@ -1,8 +1,8 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.workbook.interactions.programming.{ProgramStructure, ProgrammingEditorConfig}
 
-import it.evadid.vm.code.defining.BeReference
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import munit.FunSuite
 
@@ -14,7 +14,7 @@ class ProgrammingPaletteSpec extends FunSuite {
     val config = ProgrammingEditorConfig(
       allowedDependencies = Seq(KnownDependencies.turtle),
       allowedStructures = Set(ProgramStructure.Repeat),
-      allowedCommands = Some(Set(BeReference.turtle("forward"), BeReference.turtle("right"))))
+      allowedCommands = Some(Set(TurtleOperations.reference("forward"), TurtleOperations.reference("right"))))
     assertEquals(selectors(config), Seq("receiveGo", "doRepeat", "forward", "turn"))
     val tab = SnapCodeEditorConfig.forProgramming(config).libraryTabs.head
     assert(!tab.includeMakeBlockButton)
@@ -53,7 +53,7 @@ class ProgrammingPaletteSpec extends FunSuite {
 
   test("the blocks of the commands and structures an exercise introduces are marked new, also when grouped") {
     val config = turtleExercise.copy(groupedPalette = true, allowedStructures = Set(ProgramStructure.Repeat, ProgramStructure.Conditional),
-      newCommands = Set(BeReference.turtle("right"), BeReference.turtle("goto")),
+      newCommands = Set(TurtleOperations.reference("right"), TurtleOperations.reference("goto")),
       newStructures = Set(ProgramStructure.Conditional, ProgramStructure.WhileLoop))
     val blocks = SnapCodeEditorConfig.forProgramming(config).groupedBy(_ => Some("other")).libraryTabs.flatMap(_.selectableElements)
     assertEquals(blocks.filter(_.isNew).map(_.id).toSet, Set("turn", "gotoXY", "doIf", "doIfElse"))

@@ -55,7 +55,7 @@ private[conversion] object ProjectCodec {
       format match {
         case ProgrammingProjectFormat.SingleFile(module) => Future(readSingle(copied, module))
         case ProgrammingProjectFormat.Archive(_) => archiveFiles(copied).map(readArchive)
-        case ProgrammingProjectFormat.BlueJ(_) => archiveFiles(copied).map(readBlueJ)
+        case ProgrammingProjectFormat.BlueJ(_) | ProgrammingProjectFormat.PythonFolder(_) => archiveFiles(copied).map(readFolder)
       }
     }.map[Either[ProjectError, RawProgram]](Right(_)).recover {
       case failure: ProjectError => Left(failure)
@@ -121,11 +121,13 @@ private[conversion] object ProjectCodec {
 
   private val blueJFiles = Set("package.bluej", "README.TXT")
   private val javaSource = ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source)
+  private val pythonSource = ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source)
 
-  /** A BlueJ project's classes: the files of its one folder (or of the archive's root) read as a manifest-free archive,
-    * without BlueJ's `package.bluej` and `README.TXT`. Library classes are ordinary modules here.
+  /** A project folder's modules, a BlueJ project's classes or a Python folder's files: the files of the archive's one
+    * folder (or of its root) read as a manifest-free archive, without BlueJ's `package.bluej` and `README.TXT`. Libraries'
+    * files are ordinary modules here.
     */
-  def readBlueJ(files: Vector[(ModuleIdPathBased, Array[Byte])]): RawProgram = {
+  def readFolder(files: Vector[(ModuleIdPathBased, Array[Byte])]): RawProgram = {
     val folders = files.map(_._1.path.takeWhile(_ != '/')).distinct
     val inFolder = if folders.size == 1 && files.forall(_._1.path.contains('/')) then
       files.map((id, bytes) => ModuleIdPathBased(id.path.substring(id.path.indexOf('/') + 1)) -> bytes) else files
@@ -157,6 +159,8 @@ private[conversion] object ProjectCodec {
       zipped((ManifestPath -> bounded(ProjectText.encode(JsonText.write(manifest)))) +:
         raw.modules.zip(paths).map((module, path) => path -> moduleBytes(module, module.format, Set.empty)), modified)
     case ProgrammingProjectFormat.BlueJ(title) => blueJ(raw, title, modified)
+    case ProgrammingProjectFormat.PythonFolder(title) =>
+      folder(title, raw.modules.map(module => module.id.fileName(SourceKind.PythonModule) -> moduleBytes(module, pythonSource, Set.empty)), modified)
   }
 
   private def zipped(files: Vector[(String, Array[Byte])], modified: Instant): Array[Byte] = {
@@ -169,7 +173,13 @@ private[conversion] object ProjectCodec {
     result
   }
 
-  /** The folder `title` names ([[InfoUtil.fileNameSafe]]) with the classes, `package.bluej` (each class a target, in
+  /** The folder `title` names ([[InfoUtil.fileNameSafe]]) with `files`. */
+  private def folder(title: String, files: Vector[(String, Array[Byte])], modified: Instant): Array[Byte] = {
+    val name = InfoUtil.fileNameSafe(title)
+    zipped((s"$name/" -> Array.emptyByteArray) +: files.map((path, bytes) => s"$name/$path" -> bytes), modified)
+  }
+
+  /** The [[folder]] with the classes, `package.bluej` (each class a target, in
     * module order) and `README.TXT`, which names the classes of the program's dependencies: BlueJ keeps libraries as
     * their classes only.
     */
@@ -180,11 +190,9 @@ private[conversion] object ProjectCodec {
     val classes = paths.map(_.stripSuffix(".java"))
     val libraryClasses = raw.dependencies.toVector.map(KnownDependencies.javaClass(_).filter(classes.contains))
     check(libraryClasses.forall(_.nonEmpty), "A BlueJ project keeps libraries only as their classes.")
-    val folder = InfoUtil.fileNameSafe(title)
-    zipped((s"$folder/" -> Array.emptyByteArray) +:
-      (raw.modules.zip(paths).map((module, path) => s"$folder/$path" -> moduleBytes(module, javaSource, Set.empty)) ++ Vector(
-        s"$folder/package.bluej" -> ProjectText.encode(packageFile(classes)),
-        s"$folder/README.TXT" -> ProjectText.encode(readme(title, classes.filter(libraryClasses.flatten.contains))))), modified)
+    folder(title, raw.modules.zip(paths).map((module, path) => path -> moduleBytes(module, javaSource, Set.empty)) ++ Vector(
+      "package.bluej" -> ProjectText.encode(packageFile(classes)),
+      "README.TXT" -> ProjectText.encode(readme(title, classes.filter(libraryClasses.flatten.contains)))), modified)
   }
 
   /** BlueJ's project file: the classes as targets in a grid. */

@@ -2,7 +2,6 @@ package it.evadid.vm.conversion.views
 
 import it.evadid.vm.conversion.layer.*
 
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.uml.*
 import it.evadid.vm.naming.BeEntityName
 
@@ -31,7 +30,7 @@ private[conversion] object JavaUmlClasses {
   def apply(read: Declared): UmlClassDiagram = {
     val classes = read.declarations.classes
     val paths = StructurePath.definitions(read.declarations, AppLanguage.Java)
-    UmlClassDiagram(classes.map(box(read.source, _, paths)), classes.filterNot(_.library).flatMap(relations).distinct)
+    UmlClassDiagram(classes.map(box(read.source, _, paths)), classes.flatMap(relations).distinct)
   }
 
   private def label(member: MemberDeclaration): Option[(UmlEntityKind, String, String, DeclarationModifiers)] = member match {
@@ -57,8 +56,8 @@ private[conversion] object JavaUmlClasses {
   private def box(source: String, owner: ClassDeclaration, paths: Vector[StructurePath.Defined]): UmlClass =
     UmlClass(BeEntityName.fromCodeString(owner.name), owner.name, owner.span.text(source).trim, owner.modifiers.isAbstract,
       keyed(owner.name, owner.members, UmlEntityKind.Attribute, paths), keyed(owner.name, owner.members, UmlEntityKind.Function, paths),
-      if owner.library then UmlClassOrigin.Library(KnownDependencies.ofJavaClass(owner.name).toSet) else UmlClassOrigin.Program(None),
-      owner.isInterface, Option.when(!owner.library)(StructurePath.find(paths, StructureType.Class, owner.name, owner.span)).flatten)
+      UmlClassOrigin.Program(None),
+      owner.isInterface, StructurePath.find(paths, StructureType.Class, owner.name, owner.span))
 
   /** The box `name`, stored as `key`, of a `.jsh` module's module code `code` read as `declarations` with `paths` (its
     * module code's, [[StructurePath.moduleCode]]): its methods and static fields outside classes.

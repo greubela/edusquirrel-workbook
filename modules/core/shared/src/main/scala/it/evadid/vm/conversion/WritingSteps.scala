@@ -56,9 +56,7 @@ private[conversion] object WritingSteps {
     LanguageProfile.of(language).flatMap(_.syntax).map(syntax => step(s"be-to-${PipelineSteps.languagePrefix(language)}-fragment",
       PipelineLayer.Writing, Some(Messages("Step-fragment", Messages.code(language.name))))(syntax.fragment(_, humanLanguage)))
 
-  /** A program as one Python module as execution runs it, startup as it is ([[BeToPython.script]]), its turtle calls
-    * going to the recording stubs ([[ExecutionRecording]]).
-    */
+  /** A program as one Python module as execution runs it, startup as it is ([[BeToPython.script]]). */
   val pythonForExecution: SyncPipeline[BeExpression, String] =
-    step("be-to-python-script", PipelineLayer.Writing)(BeToPython.script(_, English, Some(ExecutionRecording.module)))
+    step("be-to-python-script", PipelineLayer.Writing)(BeToPython.script(_, English))
 }

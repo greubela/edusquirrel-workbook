@@ -25,7 +25,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
   private val repeated = "for _ in range(4):\n    forward(100)\n    left(90)\n"
 
   private def grades(task: ProgrammingExercise, code: String) = {
-    val state = ProgrammingState.fromRaw(code, Python, task.defaultValue.availableDependencies)
+    val state = ProgrammingState.fromRaw(s"from turtle import *\n$code", Python, task.defaultValue.availableDependencies)
     Future.traverse(task.gradingElements)(_.resultFor(state, ExecutionContextInformation.default)).map(_.map(_.verdict))
   }
 
@@ -58,7 +58,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
 
   test("the second task requires a loop as well as a complete square, consistently in Snap, Python and Java") {
     val task = tasks(1)
-    val program = ProgrammingState.fromRaw(repeated, Python, task.defaultValue.availableDependencies)
+    val program = ProgrammingState.fromRaw(s"from turtle import *\n$repeated", Python, task.defaultValue.availableDependencies)
     val states = Seq(program, program.toSnapStructured, program.toJavaState)
     for {
       correct <- Future.traverse(states)(state => Future.traverse(task.gradingElements)(
@@ -114,7 +114,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
   test("the flower accepts a solution in Python, Snap and Java and rejects it without its stem and its start") {
     val task = this.task("embroidery-square-flower")
     val solution = "setheading(-45)\nfor _ in range(6):\n    for _ in range(4):\n        forward(100)\n        right(90)\n    right(60)\nsetheading(-90)\nforward(250)\n"
-    val source = ProgrammingState.fromRaw(solution, Python, task.defaultValue.availableDependencies)
+    val source = ProgrammingState.fromRaw(s"from turtle import *\n$solution", Python, task.defaultValue.availableDependencies)
     for {
       correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
         Future.traverse(task.gradingElements)(_.resultFor(state, ExecutionContextInformation.default)))
@@ -171,7 +171,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
   sectionSolutions.foreach { (id, solution) =>
     test(s"$id accepts a solution in Python, Snap and Java and rejects its starting program") {
       val exercise = task(id)
-      val source = ProgrammingState.fromRaw(solution, Python, exercise.defaultValue.availableDependencies)
+      val source = ProgrammingState.fromRaw(s"from turtle import *\n$solution", Python, exercise.defaultValue.availableDependencies)
       assert(TurtleGraphic(drawing(source)).renderLines.nonEmpty)
       for {
         correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
@@ -217,7 +217,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     ("embroidery-star-square" -> starSquare)).foreach { (id, solution) =>
     test(s"$id accepts a solution in Python, Snap and Java and rejects its starting program") {
       val exercise = task(id)
-      val source = ProgrammingState.fromRaw(solution, Python, exercise.defaultValue.availableDependencies)
+      val source = ProgrammingState.fromRaw(s"from turtle import *\n$solution", Python, exercise.defaultValue.availableDependencies)
       for {
         correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
           Future.traverse(exercise.gradingElements)(_.resultFor(state, ExecutionContextInformation.default)))

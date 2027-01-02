@@ -3,6 +3,7 @@ package it.evadid.vm.conversion.snapcode
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.usage.BeFunctionCall
+import it.evadid.vm.conversion.intrinsics.SharedOperations
 import it.evadid.vm.state.snap.SnapNodes.*
 import it.evadid.vm.state.snap.SnapScalaModel.{Node, SnapElement}
 
@@ -117,6 +118,11 @@ private[snapcode] object SnapIntrinsicBlocks {
     BeIntrinsic.ListSlice -> slice, BeIntrinsic.TextSlice -> textSlice, BeIntrinsic.Pi -> pi, BeIntrinsic.ToNumber -> float)
 
   def owns(spec: String): Boolean = reporters.values.exists(_.spec == spec)
+
+  /** The path the neutral layer calls a library block by, whose function is named `name`: its operation's (`math.pi`). */
+  def path(name: String): Option[Seq[String]] = reporters.collectFirst {
+    case (intrinsic, reporter) if SnapCustomBlockRules.functionName(reporter.spec) == name => SharedOperations.of(intrinsic).flatMap(_.path)
+  }.flatten
 
   def definitions(program: BeExpression): Vector[Node] = program.subtree.collect {
     case call: BeFunctionCall if call.arguments.exists(SnapControlFlow.shownWidening(call, _)) => Some(float)

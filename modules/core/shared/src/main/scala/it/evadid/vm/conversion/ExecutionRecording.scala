@@ -1,12 +1,11 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.naming.SourceNames
-import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.layer.{AppliedPattern, Pipeline, PipelineLayer, PipelineStepInfo, PatternInfo, StepResult, SyncPipeline}
-import it.evadid.vm.conversion.pythoncode.PythonModuleWriter
+import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.conversion.dependencies.{KnownDependencies, LibraryFilesUsed}
+import it.evadid.vm.conversion.intrinsics.SharedOperations
 import it.evadid.vm.execution.ProgramFile
 import it.evadid.vm.execution.python.PythonRuntime
 import it.evadid.vm.execution.turtle.{TurtleOperation, TurtleOperations, TurtlePathBuilder}
@@ -22,29 +21,24 @@ import upickle.default.ReadWriter
   */
 final case class ExecutionModule(prelude: String, files: Vector[ProgramFile]) derives ReadWriter
 
-/** Execution Python: the program's code written so that each call of a predefined module goes to a recording stub,
-  * the pattern `execution-recording`. The stubs (the module [[module]], generated from the turtle's operation table,
-  * [[TurtleOperations]]) report each call to `_eva_record(name, args, kwargs)`, which the runtime that runs the program
-  * defines and which returns the call's JSON ([[it.evadid.vm.execution.python.PythonModuleStubs.Recorded]]); they draw
-  * nothing. A query of the turtle ([[TurtleOperation.query]]) reports nothing, as in the interpreter: it answers from
-  * the position the stubs keep ([[turtleMoves]]). Output needs no stub: the streams see every way a program writes.
+/** Execution Python: the program's files after a prelude in which each library that answers only in the workbook is a
+  * recording stub, the pattern `execution-recording`. The files keep their texts, those of Python as written ([[written]])
+  * and the one module a converted program is ([[converted]]): a program reaches every library by the import its text
+  * holds, in the workbook as elsewhere, whatever name it gives it (`from turtle import *`, `t = turtle`).
   *
-  *   - A converted program's turtle calls are written as calls of the stubs, e.g. `turtle.forward(100)` as
-  *     `_eva_turtle.forward(100)` ([[converted]]).
-  *   - Python as written keeps its files' texts, as rewriting its call sites could not follow aliases
-  *     (`from turtle import *`, `t = turtle`); its prelude also binds the stubs as the module `turtle` and as the
-  *     program's globals ([[written]]).
-  *
-  * Every prelude also binds the Arduino library as the class `Arduino` ([[arduino]]), which a converted program calls
-  * instead of the class its download adds: its commands and reads report to `_eva_record` as `Arduino.<name>`, a
-  * read answering its pin's next value from `_eva_inputs` ([[inputs]], as [[it.evadid.vm.execution.ModuleInputs]]
-  * answers) with the value as the keyword `answered`; `millis` answers the delays so far.
+  *   - `turtle`, generated from the turtle's operation table ([[TurtleOperations]]), reports each call to
+  *     `_eva_record(name, args, kwargs)`, which the runtime that runs the program defines and which returns the call's
+  *     JSON ([[it.evadid.vm.execution.python.PythonModuleStubs.Recorded]]), and draws nothing. A query of the turtle
+  *     ([[TurtleOperation.query]]) reports nothing, as in the interpreter: it answers from the position the stubs keep
+  *     ([[turtleMoves]]). Output needs no stub: the streams see every way a program writes.
+  *   - `arduino` holds the class `Arduino` ([[arduino]]): its commands and reads report as `Arduino.<name>`, a read
+  *     answering its pin's next value from `_eva_inputs` ([[inputs]], as [[it.evadid.vm.execution.ModuleInputs]]
+  *     answers) with the value as the keyword `answered`; `millis` answers the delays so far. `robot` holds the class
+  *     `Robot` alike ([[robot]]).
+  *   - Every other library a program takes along is its file ([[libraries]]).
   */
 object ExecutionRecording {
   val id = "execution-recording"
-
-  /** The recording stub module calls go to. */
-  val module = "_eva_turtle"
 
   /** The function the stubs report a call to, `_eva_record(name, args, kwargs)`: the runtime's. */
   val record = "_eva_record"
@@ -58,9 +52,11 @@ object ExecutionRecording {
   /** What the Arduino stubs report a call as: `Arduino.pinMode`. */
   def arduinoCall(operation: String): String = s"${ArduinoFunctionality.moduleName}.$operation"
 
-  /** The stubs' functions: every Python spelling of each turtle operation. */
-  val turtleNames: Seq[String] = TurtleOperations.operations.flatMap(operation => operation.name +: (operation.aliases ++ operation.pythonName))
-    .distinct.filter(name => SourceNames.validName(name, Python)).sorted
+  /** The recording functions of the stub module `turtle`: every Python spelling of each turtle operation. */
+  val pythonNames: Seq[String] = TurtleOperations.operations.flatMap(_.pythonNames).distinct.sorted
+
+  /** The stub module's functions that do nothing: Python's names of the program's end ([[BeIntrinsic.TurtleDone]]). */
+  private val endNames: Seq[String] = SharedOperations.of(BeIntrinsic.TurtleDone).toSeq.flatMap(_.forms(Python)).flatMap(_.path).map(_.last)
 
   /** The Python function `moved(turtle, operation, numbers)`: the turtle's x, y (pointing up) and heading after a call of
     * `operation` (its canonical name) with the recorded `numbers`; a call that fits no operation moves nothing, as it
@@ -114,27 +110,23 @@ object ExecutionRecording {
        |            case "arc_right", radius, extent: return arc(-1, radius, extent)
        |        return turtle""".stripMargin
 
-  /** Python that binds [[module]] (also as the module `turtle`, so `import turtle` reaches the stubs); with
-    * `globals`, also each stub as a global of the program, as Python as written calls them unqualified.
-    */
-  def prelude(globals: Boolean): String = {
-    val names = ujson.Arr.from(turtleNames).render()
-    val operations = turtleNames.flatMap(name => TurtleOperations.named(name).map(name -> _))
+  /** Python that makes the libraries' modules for a run of a program of `texts`: the stubs, and the files it uses. */
+  def prelude(texts: Seq[String]): String = stubs + libraries(texts)
+
+  private lazy val stubs: String = turtle + arduino + robot
+
+  /** The runtime's function `(name, members)` that makes the module `name` for the run and returns it. */
+  val library = "_eva_library"
+
+  /** Python that makes the module `turtle` of the recording stubs. */
+  private lazy val turtle: String = {
+    val operations = pythonNames.flatMap(name => TurtleOperations.named(name).map(name -> _))
     val canonical = ujson.Obj.from(operations.map((name, operation) => name -> ujson.Str(operation.name))).render()
     val queries = ujson.Obj.from(operations.flatMap((name, operation) =>
       operation.query.map(query => name -> ujson.Num(query.ordinal)))).render()
-    val bound = if globals then
-      s"""for _eva_name in $module.__all__:
-         |    globals().setdefault(_eva_name, getattr($module, _eva_name))
-         |del _eva_name
-         |""".stripMargin
-    else ""
-    s"""def _eva_stubs():
+    s"""def _eva_turtle():
        |    import json
        |    import math
-       |    import sys
-       |    import types
-       |    stubs = types.ModuleType("turtle")
        |$turtleMoves
        |    turtle = (0.0, 0.0, 0.0)
        |    canonical = $canonical
@@ -146,30 +138,36 @@ object ExecutionRecording {
        |    def query(index):
        |        return lambda: turtle[index]
        |    queries = $queries
-       |    stubs.__all__ = $names
-       |    for name in stubs.__all__:
-       |        setattr(stubs, name, query(queries[name]) if name in queries else stub(name))
-       |    sys.modules["turtle"] = stubs
-       |    return stubs
-       |$module = _eva_stubs()
-       |del _eva_stubs
-       |""".stripMargin + bound + arduino + robot
+       |    recording = {name: query(queries[name]) if name in queries else stub(name) for name in canonical}
+       |    return recording | dict.fromkeys(${ujson.Arr.from(endNames).render()}, lambda: None)
+       |$library("turtle", _eva_turtle())
+       |del _eva_turtle
+       |""".stripMargin
   }
 
-  /** Python that binds the class `Arduino`, the stubs of the Arduino library, generated from its table
+  /** Python that makes the modules of the libraries' files a program of `texts` takes along ([[LibraryFile.Origin.Delivered]]) that
+    * run as they are, without a stub.
+    */
+  private def libraries(texts: Seq[String]): String = {
+    val stubbed = Set(KnownDependencies.arduino, KnownDependencies.robot).flatMap(_.delivered(Python))
+    LibraryFilesUsed.delivered(texts, Python).filterNot(stubbed).map(file =>
+      s"exec(${ujson.Str(file.text).render()}, $library(${ujson.Str(file.name).render()}, {}).__dict__)\n").mkString
+  }
+
+  /** Python that makes the module `arduino` with the class `Arduino`, the stubs of the Arduino library, generated from its table
     * ([[ArduinoFunctionality.operations]]): constants as fields, commands and reads as static methods that report each
     * call, `millis` the delays so far. A read counts the reads of its operation and pin since the namespace was made,
     * as the interpreter does.
     */
   private[vm] lazy val arduino: String = {
     val name = ArduinoFunctionality.moduleName
-    val constants = ArduinoFunctionality.operations.collect { case Operation(constant, _, _, Kind.Constant(value)) => s"    $constant = $value" }
+    val constants = ArduinoFunctionality.operations.collect { case Operation(constant, _, Kind.Constant(value)) => s"    $constant = $value" }
     val pins = ujson.Obj.from(ArduinoFunctionality.operations.collect {
-      case Operation(pin, _, _, Kind.Constant(value)) if pin.matches("A[0-9]") => value.toString -> ujson.Str(pin)
+      case Operation(pin, _, Kind.Constant(value)) if pin.matches("A[0-9]") => value.toString -> ujson.Str(pin)
     }).render()
     val methods = ArduinoFunctionality.operations.filterNot(_.isConstant).map { operation =>
-      val parameters = operation.parameters.mkString(", ")
-      val arguments = operation.parameters.map(_ + ", ").mkString
+      val parameters = ArduinoFunctionality.method(operation).inputs.map(_.name.universalInterpretation())
+      val arguments = parameters.map(_ + ", ").mkString
       val body = operation.kind match {
         case Kind.Command if operation.name == "delay" =>
           s"""$record("${arduinoCall(operation.name)}", ($arguments), {})
@@ -177,12 +175,12 @@ object ExecutionRecording {
         case Kind.Command => s"""$record("${arduinoCall(operation.name)}", ($arguments), {})"""
         case Kind.Clock => "return state[\"clock\"]"
         case _ =>
-          s"""value = read("${operation.name}", ${operation.parameters.head})
+          s"""value = read("${operation.name}", ${parameters.head})
              |        $record("${arduinoCall(operation.name)}", ($arguments), {"answered": value})
              |        return value""".stripMargin
       }
       s"""    @staticmethod
-         |    def ${operation.name}($parameters):
+         |    def ${operation.name}(${parameters.mkString(", ")}):
          |        $body""".stripMargin
     }
     s"""def _eva_arduino():
@@ -202,7 +200,7 @@ object ExecutionRecording {
        |${(constants ++ methods.flatMap(Seq("", _))).mkString("\n").linesIterator.map(line => if line.isEmpty then line else "    " + line).mkString("\n")}
        |
        |    return $name
-       |$name = _eva_arduino()
+       |$library("arduino", {"$name": _eva_arduino()})
        |del _eva_arduino
        |""".stripMargin
   }
@@ -210,7 +208,7 @@ object ExecutionRecording {
   /** What the robot stubs report a call as: `Robot.turn_left`. */
   def robotCall(operation: String): String = s"${RobotFunctionality.moduleName}.$operation"
 
-  /** Python that binds the class `Robot`, the stubs of the robot library, generated from its table
+  /** Python that makes the module `robot` with the class `Robot`, the stubs of the robot library, generated from its table
     * ([[RobotFunctionality.operations]]): each spelling of an operation is a static method that applies the operation to
     * the run's world through the worker's bridge ([[RobotBridge]], the module `_eva_robot`), which holds the world's
     * rules, and reports the call, a query with its answer as 1 or 0. The world starts as the run's input
@@ -246,31 +244,21 @@ object ExecutionRecording {
        |    for spelling, name, reported in $spellings:
        |        setattr(${RobotFunctionality.moduleName}, spelling, operation(name, reported))
        |    return ${RobotFunctionality.moduleName}
-       |${RobotFunctionality.moduleName} = _eva_robot()
+       |$library("robot", {"${RobotFunctionality.moduleName}": _eva_robot()})
        |del _eva_robot
        |""".stripMargin
   }
 
-  /** Python as written as execution Python: its files, after the prelude that binds the stubs as `turtle` and globals. */
+  /** Python files as execution Python. */
   val written: SyncPipeline[Vector[ProgramFile], ExecutionModule] = Pipeline.syncFromFunction(stepInfo) { (files: Vector[ProgramFile]) =>
-    StepResult.Succeeded(ExecutionModule(prelude(globals = true), files), Vector(applied))
+    StepResult.Succeeded(ExecutionModule(prelude(files.map(_.text)), files), Vector(AppliedPattern.unlocated(info, info.description)))
   }
 
-  /** A converted program as execution Python: written as one module ([[PythonModuleWriter]] with the recording stubs),
-    * each part Python cannot run raising where a run reaches it ([[RunnableSource]]).
+  /** A program of another language as execution Python: written as one module, each part Python cannot run raising where a
+    * run reaches it ([[RunnableSource]]).
     */
-  def converted(program: ProgrammingStateBeExpression): SyncPipeline[Unit, ExecutionModule] = {
-    val writer = PythonModuleWriter(Some(module), PipelineStepInfo("be-to-execution-python", PipelineLayer.Writing))
-    Pipeline.syncFromFunction(stepInfo)((_: Unit) => StepResult.Succeeded(RunnableSource.prepared(program), Vector.empty))
-      .andThen(RunnableSource.module(writer).map(text => ExecutionModule(prelude(globals = false), Vector(ProgramFile(PythonRuntime.programFile, text)))))
-  }
-
-  /** The report of the recording stubs a converted `expression` calls: one, where it calls the turtle at all. */
-  private[conversion] def recordedCalls(expression: BeExpression): Vector[Diagnostic] =
-    Option.when(expression.subtree.exists {
-      case call: BeFunctionCall => TurtleOperations.isTurtleMethod(call.signature)
-      case _ => false
-    })(applied).toVector
-
-  private def applied: Diagnostic = AppliedPattern.unlocated(info, info.description)
+  val converted: SyncPipeline[ProgrammingStateBeExpression, ExecutionModule] =
+    Pipeline.syncFromFunction(PipelineStepInfo("runnable-source", PipelineLayer.Writing))((program: ProgrammingStateBeExpression) =>
+      StepResult.Succeeded(RunnableSource.prepared(program), Vector.empty))
+      .andThen(RunnableSource.module.map(text => Vector(ProgramFile(PythonRuntime.programFile, text)))).andThen(written)
 }

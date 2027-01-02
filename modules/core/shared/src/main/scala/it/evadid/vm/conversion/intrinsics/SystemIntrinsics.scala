@@ -10,10 +10,12 @@ import it.evadid.vm.types.BeDataType
 /** Console output ([[it.evadid.vm.modules.SystemFunctionality]]), the shared `print` and `print_to_err`, and `print_inline`
   * and `print_inline_to_err`, which print without ending the line. Python writes all four as its `print`, whose
   * `file=sys.stderr` is a reading pattern and whose `end=…` is read when lowering
-  * ([[it.evadid.vm.conversion.pythoncode.PythonToNeutral]]). The binder reads console output by name ([[named]]), with its
-  * aliases in any language; it is a built-in, not a library.
+  * ([[it.evadid.vm.conversion.pythoncode.PythonToNeutral]]). Java also reads its calls qualified by `java.lang`.
+  * Console output is a built-in, not a library.
   */
-private[vm] object SystemIntrinsics extends NamedIntrinsicTheme {
+private[vm] object SystemIntrinsics extends IntrinsicTheme {
+  import IntrinsicTheme.reading
+
   /** A console output ([[SystemFunctionality.outputs]]) as conversion names it: its shared name and the calls it is in
     * Java, Arduino C and Snap.
     */
@@ -21,15 +23,6 @@ private[vm] object SystemIntrinsics extends NamedIntrinsicTheme {
     val output: SystemFunctionality.Output = SystemFunctionality.output(intrinsic)
 
     val name: BeEntityName = BeEntityName.fromUniversalNameInParts(shared)
-
-    /** What a program may write to call it, in lower case: its shared name, Java's call (also qualified by `java.lang`),
-      * Arduino C's call and the library's method (as Java and as Python spell it).
-      */
-    def aliases: Seq[String] = {
-      val javaPath = java.mkString(".").toLowerCase
-      Seq(shared, javaPath, s"java.lang.$javaPath", s"systemfunctionality.${output.method.toLowerCase}",
-        s"system_functionality.${output.method.replaceAll("([A-Z])", "_$1").toLowerCase}") ++ arduino.map(_.mkString(".").toLowerCase)
-    }
 
     /** Writes its values' text, separated by spaces and, unless it prints inline, ending the line. */
     private val prints: Behaviour = Behaviour.InWorld { call =>
@@ -40,7 +33,7 @@ private[vm] object SystemIntrinsics extends NamedIntrinsicTheme {
     def operation: SharedOperation = SharedOperation(SharedFunction.BuiltIn(intrinsic), OperationSignature.Variadic(
       BeFunctionSignature.function(name, List(BeDefineVariable(BeEntityName.fromUniversalNameInParts("value"), BeDataType.AnyType)),
         Some(BeDefineVariable(BeEntityName.fromUniversalNameInParts("result"), BeDataType.Unit)), Some(intrinsic))),
-      Map(Java -> IntrinsicTheme.call(java *), Python -> IntrinsicTheme.call("print")) ++
+      Map(Java -> IntrinsicTheme.call(java *).reading(SourceForm.Call(Seq("java", "lang") ++ java)), Python -> IntrinsicTheme.call("print")) ++
         arduino.map(path => ArduinoC -> IntrinsicTheme.call(path *)) ++ snap.map(selector => SnapLanguage -> IntrinsicTheme.call(selector)), prints)
   }
 
@@ -65,21 +58,6 @@ private[vm] object SystemIntrinsics extends NamedIntrinsicTheme {
   /** The shared name of the output that prints as the output named `shared`, which ends the line, does without ending it. */
   def inlined(shared: String): Option[String] = spelled.find(output => output.shared == shared && !output.output.inline)
     .flatMap(output => SystemFunctionality.inlined(output.intrinsic)).map(sharedName)
-
-  /** `println`, which the binder reads as `print` in any language, as Java's and Arduino C's console calls end in it. */
-  private val printlnAlias = "println"
-
-  private val byAlias: Map[String, NamedIntrinsic] = spelled.flatMap { output =>
-    val named = NamedIntrinsic(output.name, Some(output.intrinsic), None)
-    output.aliases.map(_ -> named)
-  }.toMap + (printlnAlias -> NamedIntrinsic(print, Some(BeIntrinsic.Print), None))
-
-  /** The names console output takes in every language: its shared names and [[printlnAlias]]
-    * ([[SharedOperations.reservedNames]]).
-    */
-  val names: Set[String] = spelled.map(_.shared).toSet + printlnAlias
-
-  override def named(written: String): Option[NamedIntrinsic] = byAlias.get(written.trim.toLowerCase)
 
   override val unsupported: Seq[UnsupportedCall] =
     Seq(Seq("System", "out", "printf"), Seq("System", "err", "printf")).map(UnsupportedCall(Java, _))

@@ -146,11 +146,11 @@ class EvaEditorSpec extends EditorDomSuite {
   test("startup follows each state representation independently of tab order") {
     val sources = Seq[ProgrammingState](
       ProgrammingState.fromRaw("unfinished(", Python),
-      ProgrammingStateTextBased.fromRaw("forward(1)", Python),
+      ProgrammingStateTextBased.fromRaw("from turtle import *\n\nforward(1)", Python),
       ProgrammingState.fromRaw("class Unfinished {", Java),
       ProgrammingStateTextBased.fromRaw("class Drawing {}", Java),
       ProgrammingStateSnapStructured.mini,
-      ProgrammingState.fromRaw("forward(1)", Python).toBeExpression)
+      ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", Python).toBeExpression)
     sources.foreach { source =>
       val f = new Fixture(source, List(Java, EvaLanguage, Python, SnapLanguage))
       try {
@@ -190,7 +190,7 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   test("a missing native tab leaves the answer intact until an external entity selects one") {
-    val source = ProgrammingStateTextBased.fromRaw("forward(1)", Python)
+    val source = ProgrammingStateTextBased.fromRaw("from turtle import *\n\nforward(1)", Python)
     val f = new Fixture(source, List(Java))
     assertEquals(f.state.now(), source)
     assertEquals(f.created.now(), Vector.empty)
@@ -203,7 +203,7 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   test("switching converts the central answer and replaces the editor; returning creates a fresh one") {
-    val source = ProgrammingState.fromRaw("forward(12)", Python)
+    val source = ProgrammingState.fromRaw("from turtle import *\n\nforward(12)", Python)
     val f = new Fixture(source)
     f.editor.setActiveTab(Java).flatMap { _ =>
       assertEquals(f.state.now(), source.toJavaState)
@@ -217,7 +217,7 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
   test("switching tabs keeps a program built from reporters: Snap blocks, Java methods and back to Python") {
-    val source = ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 5\n\nif big(double(3)):\n    forward(double(5))\n", Python,
+    val source = ProgrammingState.fromRaw("from turtle import *\n\ndef double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 5\n\nif big(double(3)):\n    forward(double(5))\n", Python,
       KnownDependencies.libraries)
 
     val expected = drawing(source)
@@ -245,7 +245,7 @@ class EvaEditorSpec extends EditorDomSuite {
 
   test("a Java answer edited to public class Main keeps it through Python and back") {
     def main(modifier: String) = ProgrammingState.fromRaw(
-      s"${modifier}class Main {\n  public static void main(String[] args) {\n    forward(1);\n  }\n}", Java,
+      s"${modifier}class Main {\n  public static void main(String[] args) {\n    Turtle.forward(1);\n  }\n}", Java,
       KnownDependencies.libraries)
 
     val f = new Fixture(main(""), List(Java, Python))
@@ -260,12 +260,12 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   test("all central changes are observed without an editor-specific edit channel") {
-    val f = new Fixture(ProgrammingState.fromRaw("forward(1)", Python))
+    val f = new Fixture(ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", Python))
     try {
-      f.state.set(ProgrammingState.fromRaw("forward(2)", Python))
-      f.state.set(ProgrammingState.fromRaw("forward(3)", Python))
-      assertEquals(f.observed.now().map(_._2), Vector(ProgrammingState.fromRaw("forward(1)", Python),
-        ProgrammingState.fromRaw("forward(2)", Python), ProgrammingState.fromRaw("forward(3)", Python)))
+      f.state.set(ProgrammingState.fromRaw("from turtle import *\n\nforward(2)", Python))
+      f.state.set(ProgrammingState.fromRaw("from turtle import *\n\nforward(3)", Python))
+      assertEquals(f.observed.now().map(_._2), Vector(ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", Python),
+        ProgrammingState.fromRaw("from turtle import *\n\nforward(2)", Python), ProgrammingState.fromRaw("from turtle import *\n\nforward(3)", Python)))
     } finally f.close()
   }
   test("failed conversion retains the draft and mounted editor") {
@@ -279,7 +279,7 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
   test("external language restores replace the active editor and release its subscription") {
-    val f = new Fixture(ProgrammingState.fromRaw("forward(1)", Python))
+    val f = new Fixture(ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", Python))
     try {
       f.state.set(ProgrammingState.fromRaw("unfinished class", Java))
       val count = f.observed.now().count(_._1 == Python)
@@ -290,7 +290,7 @@ class EvaEditorSpec extends EditorDomSuite {
     } finally f.close()
   }
   test("the latest requested conversion wins") {
-    val f = new Fixture(ProgrammingState.fromRaw("forward(1)", Python))
+    val f = new Fixture(ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", Python))
     val first = f.editor.setActiveTab(Java)
     val last = f.editor.setActiveTab(SnapLanguage)
     Future.sequence(List(first, last)).map { _ =>
@@ -299,10 +299,10 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
   test("state changes and unmount cancel pending conversions, including A-to-B-to-A") {
-    val original = ProgrammingState.fromRaw("forward(1)", Python)
+    val original = ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", Python)
     val f = new Fixture(original)
     val pending = f.editor.setActiveTab(Java)
-    f.state.set(ProgrammingState.fromRaw("forward(2)", Python))
+    f.state.set(ProgrammingState.fromRaw("from turtle import *\n\nforward(2)", Python))
     f.state.set(original)
     pending.flatMap { _ =>
       assertEquals(f.created.now(), Vector(Python))
@@ -352,7 +352,7 @@ class EvaEditorSpec extends EditorDomSuite {
       """class Main {
         |  static void draw(int size) {
         |    size += 2;
-        |    forward(size);
+        |    Turtle.forward(size);
         |  }
         |}""".stripMargin, Java)
     val f = new Fixture(source, List(Java, Python), forms = LocalWorker.programForms())
@@ -372,7 +372,7 @@ class EvaEditorSpec extends EditorDomSuite {
       """class Main {
         |  static void draw(int size) {
         |    size += 2;
-        |    forward(size);
+        |    Turtle.forward(size);
         |  }
         |}""".stripMargin, Java)
     val workbook = Var[ProgrammingLanguage](Python)
@@ -393,7 +393,7 @@ class EvaEditorSpec extends EditorDomSuite {
       click(button(".eva-state-dialog__convert"))
       pollUntil(f.state.now().associatedLanguage == Python && dialog.isEmpty, "converting answers the question", attempts = 1000)
     }.flatMap { _ =>
-      f.state.set(ProgrammingState.fromRaw("forward(12)", Python))
+      f.state.set(ProgrammingState.fromRaw("import turtle\n\nturtle.forward(12)", Python, KnownDependencies.libraries))
       workbook.set(Java)
       pollUntil(f.state.now().associatedLanguage == Java, "a conversion without changes needs no question", attempts = 1000)
     }.andThen { case _ => f.close() }
@@ -406,7 +406,7 @@ class EvaEditorSpec extends EditorDomSuite {
     import it.evadid.workbook.reports.InteractionReport
     import it.evadid.workbook.sync.UpdateImportance
 
-    val exercise = ProgrammingExercise.free(ElementId("unanswered-start")).copy(initProgram = ProgrammingState.fromRaw("forward(12)", Python))
+    val exercise = ProgrammingExercise.free(ElementId("unanswered-start")).copy(initProgram = ProgrammingState.fromRaw("import turtle\n\nturtle.forward(12)", Python))
     val workbook = Var[ProgrammingLanguage](Java)
     val languages = List(Java, Python)
     inOpenWorkbookAsync(exercise) {
@@ -432,8 +432,8 @@ class EvaEditorSpec extends EditorDomSuite {
     // Python defines one function per name, so the switch reports the overload it renames.
     val source = ProgrammingState.fromRaw(
       """class Main {
-        |  static void draw(double size) { forward(size); }
-        |  static void draw(double size, double angle) { right(angle); forward(size); }
+        |  static void draw(double size) { Turtle.forward(size); }
+        |  static void draw(double size, double angle) { Turtle.turnRight(angle); Turtle.forward(size); }
         |}""".stripMargin, Java)
     val f = new Fixture(source, List(Java, Python), forms = LocalWorker.programForms())
 
@@ -570,9 +570,9 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   test("every re-analysis disables the other tabs; a click meanwhile switches once analysed") {
-    val first = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(1);\n  }\n}\n", Java,
+    val first = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    Turtle.forward(1);\n  }\n}\n", Java,
       KnownDependencies.libraries)
-    val committed = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(2);\n  }\n}\n", Java,
+    val committed = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    Turtle.forward(2);\n  }\n}\n", Java,
       KnownDependencies.libraries)
     val f = new Fixture(first, List(Java, Python), forms = LocalWorker.programForms())
     pollUntil(tab("Python").getAttribute("aria-disabled") == "false", "the first analysis enables Python", attempts = 1000).flatMap { _ =>
@@ -613,7 +613,7 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   test("arrow keys move focus between tabs without switching the draft") {
-    val source = ProgrammingState.fromRaw("forward(1)", Python)
+    val source = ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", Python)
     val f = new Fixture(source)
     try {
       val current = tab("Python")

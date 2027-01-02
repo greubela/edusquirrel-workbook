@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.Messages
 import it.evadid.vm.conversion.layer.PipelineSteps
-import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralFunctionKind, NeutralProgram, NeutralTree}
+import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralFunctionKind, NeutralProgram, NeutralStatement, NeutralTree}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.layer.SameTypePattern
@@ -17,8 +17,8 @@ import it.evadid.vm.naming.{ErrorNames, SourceNames}
   * constants written as names or fields ([[SharedOperations.constant]]: `Math.PI`, `HIGH`) become calls without arguments, and the
   * classes of its errors ([[ErrorNames.classesOf]]: `ValueError`) the shared ones. Names a
   * built-in takes ([[SharedOperations.reservedNames]]) are the built-in's alone: a function, class or variable the
-  * program defines so at module level is renamed with a trailing underscore wherever it stands (a function `len` and
-  * its calls become `len_`), as writers keep such names apart ([[SourceNames.identifier]]). A method or field keeps
+  * program defines so at module level is renamed with a trailing underscore wherever it stands (a function `str` and
+  * its calls become `str_`), as writers keep such names apart ([[SourceNames.identifier]]). A method or field keeps
   * its name, as it is reached through its class or instance. Only a library the program holds as its own
   * definitions (Java's `WorkbookHelper`) shadows the calls of it ([[SharedOperations.meaning]]).
   */
@@ -62,13 +62,17 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
     ErrorNames.classesOf(language).view.mapValues(_.className.universalInterpretation()).toMap
 
   /** `program` with each name it defines at module level that a built-in takes renamed, wherever it stands: kept apart
-    * ([[SourceNames.apart]]) as often as it takes to differ from the program's other names (`len_`, or `len__` beside
-    * the program's own `len_`). A name defined only inside a function (a parameter `max`) hides the built-in there
-    * alone, which the binder's scopes decide, so it keeps its name.
+    * ([[SourceNames.apart]]) as often as it takes to differ from the program's other names (`str_`, or `str__` beside
+    * the program's own `str_`). A name defined only inside a function (a parameter `str`) hides the built-in there
+    * alone, which the binder's scopes decide, so it keeps its name. One named like a library's module
+    * ([[SharedOperations.reservedModules]]: Java's `double random`) is renamed wherever it is defined.
     */
   private def keptApart(program: NeutralProgram): NeutralProgram = {
-    val reserved = SharedOperations.reservedNames(language)
-    val clashing = program.statements.flatMap(NeutralTree.defined).filter(reserved).toSet
+    val clashing = program.statements.flatMap(NeutralTree.defined).filter(SharedOperations.reservedNames).toSet ++ program.subtree.toSeq.flatMap {
+      case definition: S.FunctionDef => NeutralTree.defined(definition) ++ definition.parameters.map(_.name)
+      case statement: NeutralStatement => NeutralTree.defined(statement)
+      case _ => Nil
+    }.filter(SharedOperations.reservedModules)
     if clashing.isEmpty then program
     else {
       val taken = program.statements.flatMap(NeutralTree.names).toSet ++ program.subtree.collect {

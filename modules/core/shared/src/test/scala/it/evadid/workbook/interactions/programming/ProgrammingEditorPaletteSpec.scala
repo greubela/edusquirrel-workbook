@@ -73,7 +73,7 @@ class ProgrammingEditorPaletteSpec extends FunSuite {
   test("semantic editor configurations roundtrip inside programming exercises through both definition formats") {
     Seq(ProgrammingEditorConfig.beginnerTurtle, ProgrammingEditorConfig.embroidery,
       ProgrammingEditorConfig.allLibraries, ProgrammingEditorConfig(allowedStructures = Set.empty)).foreach { config =>
-      val original = ProgrammingExercise.recreateTurtleShape(ElementId("custom-shape"), ProgrammingState.fromRaw("forward(10)", Python),
+      val original = ProgrammingExercise.recreateTurtleShape(ElementId("custom-shape"), ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python),
         ShapeTarget.Drawing(TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")), editorConfig = config)
       val restored = Seq(
         WorkbookElementFactory.serializerRefBasedJson.deserialize(WorkbookElementFactory.serializerRefBasedJson.serialize(original)),

@@ -2,8 +2,6 @@ package it.evadid.vm.conversion.javacode
 
 import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.CodeLocation
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{PatternInfo}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.SameTypePattern
@@ -13,8 +11,7 @@ import it.evadid.vm.conversion.layer.SameTypePattern
   * order), and references to them through the class (`Main.count`, `Main.helper()`) lose the qualifier. Instance
   * members move along and have no shared form there. Running a program runs the first global script's `main`.
   *
-  * Library classes (the generated `Turtle`, …) are their dependencies' and are left alone ([[JavaLibraryClasses]]). Read
-  * module by module, references name the classes with a start of the program's other modules too (`elsewhere`, from
+  * Read module by module, references name the classes with a start of the program's other modules too (`elsewhere`, from
   * their summaries, [[MoveMainMethodsToGlobalCode.entryNames]]).
   */
 private[conversion] final case class MoveMainMethodsToGlobalCode[P](elsewhere: Set[String] = Set.empty) extends SameTypePattern[Program[JavaCompilationUnit[P]]] {
@@ -25,7 +22,7 @@ private[conversion] final case class MoveMainMethodsToGlobalCode[P](elsewhere: S
   /** The classes holding a program start, in source order. */
   def entryClasses(program: Program[JavaCompilationUnit[P]]): Vector[JavaClassDef[P]] =
     program.classDefinitions.flatMap(unit => unit.statements.collect {
-      case owner: JavaClassDef[P] if !isLibrary(owner) && owner.members.exists {
+      case owner: JavaClassDef[P] if owner.members.exists {
         case method: JavaMethodDef[P] => MoveMainMethodsToGlobalCode.isEntryPoint(method)
         case _ => false
       } => owner
@@ -53,10 +50,15 @@ private[conversion] final case class MoveMainMethodsToGlobalCode[P](elsewhere: S
   override protected def astWithReplacement(in: Program[JavaCompilationUnit[P]]): Program[JavaCompilationUnit[P]] = {
     val entries = entryClasses(in)
     val names = entries.map(_.name).toSet ++ elsewhere
-    val move = entries.map(owner => owner -> owner.members.filter(MoveMainMethodsToGlobalCode.movesToGlobalCode)).toMap
+    // The comments before the class stay before its first member.
+    val commented = in.classDefinitions.flatMap(unit => MoveMainMethodsToGlobalCode.commentsBefore(unit.statements))
+    val move = entries.map(owner => owner -> (commented.collectFirst { case (`owner`, comments) => comments }.getOrElse(Vector.empty) ++
+      owner.members.filter(MoveMainMethodsToGlobalCode.movesToGlobalCode))).toMap
+    val moved = move.values.flatten.toSet
     // Nested classes become classes next to their outer class, which becomes global code.
     val classes = in.classDefinitions.map(unit => unit.copy(statements = unit.statements.flatMap {
       case owner: JavaClassDef[P] if move.contains(owner) => owner.members.collect { case nested: JavaClassDef[P] => nested }
+      case comment: JavaComment[P] if moved(comment) => Vector.empty
       case other => Vector(other)
     }))
     val global = entries.map(owner => JavaCompilationUnit(owner.origin.replacedBy(MoveMainMethodsToGlobalCode.info.id), move(owner)))
@@ -79,8 +81,6 @@ private[conversion] final case class MoveMainMethodsToGlobalCode[P](elsewhere: S
 
     Program(classes.map(rewritten), in.globalCode ++ global.map(rewritten), in.unusedCode)
   }
-
-  private def isLibrary(owner: JavaClassDef[P]): Boolean = JavaLibraryClasses.isLibrary(owner)
 }
 
 private[conversion] object MoveMainMethodsToGlobalCode {
@@ -89,6 +89,13 @@ private[conversion] object MoveMainMethodsToGlobalCode {
     * are not kept).
     */
   val info: PatternInfo = PatternInfo("java-move-main-methods-to-global-code", relevant = false)
+
+  /** Each of `statements` that is no comment with the comments before it. */
+  private def commentsBefore[P](statements: Vector[JavaStatement[P]]): Vector[(JavaStatement[P], Vector[JavaStatement[P]])] =
+    statements.foldLeft((Vector.empty[(JavaStatement[P], Vector[JavaStatement[P]])], Vector.empty[JavaStatement[P]])) {
+      case ((done, comments), comment: JavaComment[P]) => (done, comments :+ comment)
+      case ((done, comments), other) => (done :+ (other -> comments), Vector.empty)
+    }._1
 
   /** The names of the classes with a start that `program` (a module) defines, which its global scripts come from. */
   def entryNames[P](program: Program[JavaCompilationUnit[P]]): Set[String] =

@@ -24,7 +24,7 @@ class TypedSnapExecutionSpec extends FunSuite {
 
   test("a Snap state runs as its one reading to the shared tree, variables and custom blocks included") {
     val program = ProgrammingState.fromRaw(
-      "def square(n):\n    for i in range(4):\n        forward(n)\n        left(90)\n\nsize = 30\nsquare(size)\n",
+      "from turtle import *\n\ndef square(n):\n    for i in range(4):\n        forward(n)\n        left(90)\n\nsize = 30\nsquare(size)\n",
       AppLanguage.Python, Set(KnownDependencies.turtle))
     val snap = program.toSnapStructured
     val run = RunnableProgram.of(snap).testModule(shared = false)

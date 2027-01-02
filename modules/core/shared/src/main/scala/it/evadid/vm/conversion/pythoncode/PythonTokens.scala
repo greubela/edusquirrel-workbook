@@ -48,6 +48,49 @@ private[conversion] object PythonTokens {
     from(0, Vector.empty)
   }
 
+  /** A name as `text` writes it, with the words or symbols beside it. */
+  final case class Word(name: String, before: Option[String], after: Option[String])
+
+  /** The names `text` writes other than after a dot, those in the fields of its f-strings included. */
+  def words(text: String): Vector[Word] = {
+    val tokens = scan(text)
+    tokens.indices.toVector.flatMap { index =>
+      val token = tokens(index)
+      val before = tokens.lift(index - 1).map(_.text(text))
+      if token.kind == TokenKind.Literal then fields(token.text(text)).flatMap(words)
+      else Option.when(token.kind == TokenKind.Word && !before.contains("."))(Word(token.text(text), before, tokens.lift(index + 1).map(_.text(text))))
+    }
+  }
+
+  /** The expressions in the replacement fields of an f-string as written, without conversion and format but with the
+    * fields in those (`f"{total:{width}.2f}"` has `total` and `width`); none for other strings.
+    */
+  def fields(raw: String): Vector[String] = {
+    @tailrec
+    def from(offset: Int, found: Vector[String]): Vector[String] = raw.indexOf('{', offset) match {
+      case -1 => found
+      case open if raw.startsWith("{{", open) => from(open + 2, found)
+      case open =>
+        val rest = raw.substring(open + 1)
+        val end = fieldEnd(rest)
+        from(open + 1 + end, found :+ rest.substring(0, end))
+    }
+
+    if raw.takeWhile(_.isLetter).toLowerCase.contains('f') then from(0, Vector.empty) else Vector.empty
+  }
+
+  /** Where the expression `text` starts with ends: at the `}`, `!` or `:` outside its own brackets. */
+  private def fieldEnd(text: String): Int = {
+    @tailrec
+    def from(tokens: Vector[SourceToken], depth: Int): Int = tokens.headOption match {
+      case None => text.length
+      case Some(token) if depth == 0 && (token.kind == TokenKind.Close || Set("!", ":", ":=")(token.text(text))) => token.start
+      case Some(token) => from(tokens.tail, depth + (if token.kind == TokenKind.Open then 1 else if token.kind == TokenKind.Close then -1 else 0))
+    }
+
+    from(scan(text), 0)
+  }
+
   /** Where the string whose quote is at `quote` ends: after its closing delimiter, at the line break that ends an
     * unclosed one-line string, or at the end of the text. A backslash escapes the next character.
     */

@@ -30,9 +30,7 @@ function logEvent({at, entry}) {
 }
 // Recording stubs as execution Python binds them (ExecutionRecording, checked in sbt by PythonConsoleProgramSpec): each
 // call reaches the runtime's `_eva_record(name, args, kwargs)`.
-const stubs = "import sys, types\n_eva_turtle = types.ModuleType('turtle')\n_eva_turtle.__all__ = ['forward', 'fd', 'left']\n" +
-  "for _eva_name in _eva_turtle.__all__:\n    setattr(_eva_turtle, _eva_name, (lambda name: lambda *args, **kwargs: _eva_record(name, args, kwargs))(_eva_name))\n" +
-  "    globals().setdefault(_eva_name, getattr(_eva_turtle, _eva_name))\ndel _eva_name\nsys.modules['turtle'] = _eva_turtle\n";
+const stubs = "_eva_library('turtle', {name: (lambda name: lambda *args, **kwargs: _eva_record(name, args, kwargs))(name) for name in ['forward', 'fd', 'left']})\nfrom turtle import *\n";
 const progressOf = id => page.evaluate(id => progress[id].flat(), id).then(events => events.map(logEvent));
 function result(reply) {
   const found = commandResult(reply.response.result);
@@ -235,7 +233,7 @@ test('the unit-test runner script runs in Pyodide and publishes the failed invoc
   const runnerSource = await fs.readFile(path.join(root, 'modules/core/shared/src/main/scala/it/evadid/vm/execution/unittest/ProgrammingTestRunner.scala'), 'utf8');
   // The script binds the shared Python runtime where it says RUNTIME (PythonRuntime.bound, with the names it defines).
   const runtimeSource = await fs.readFile(path.join(root, 'modules/core/shared/src/main/scala/it/evadid/vm/execution/python/PythonRuntime.scala'), 'utf8');
-  const names = {PROGRAM: '<workbook>', TESTS: '<workbook-tests>', PRELUDE: '<eva-prelude>', RECORD: '_eva_record',
+  const names = {PROGRAM: '<workbook>', TESTS: '<workbook-tests>', PRELUDE: '<eva-prelude>', RECORD: '_eva_record', LIBRARY: '_eva_library',
     INPUTS: '_eva_inputs', LINES: '_lines', END_OF_INPUT: 'EOF when reading a line', MAX_ENTRIES: 2000, MAX_ITEMS: 50, MAX_ITEM_DEPTH: 3, MAX_VALUE_LENGTH: 200};
   const runtime = ['runtime = __import__("types").ModuleType("_eva_runtime")', `runtime.__dict__.update(${JSON.stringify(names)})`,
     `exec(compile(${JSON.stringify(runtimeSource.match(/private val source: String =\s*"""([\s\S]*?\n)"""/)[1])}, "<eva-runtime>", "exec"), runtime.__dict__)`]

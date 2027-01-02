@@ -50,7 +50,8 @@ class PythonTypeHintConversionSpec extends FunSuite {
 
   test("typed parameters and local variables survive nested control flow and Java round trips") {
     val python = converted(
-      """def advance(distance: float, enabled: bool) -> None:
+      """from turtle import *
+        |def advance(distance: float, enabled: bool) -> None:
         |    remaining: float = distance
         |    if enabled:
         |        while remaining > 0:
@@ -113,7 +114,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
   }
 
   test("annotation imports are accepted by Snap but unrelated imports remain unsupported") {
-    val python = converted("def line(length):\n    forward(length)\nline(10)")
+    val python = converted("from turtle import *\ndef line(length):\n    forward(length)\nline(10)")
     assert(snapOf(python.toPythonCode).isRight, clue = python.toPythonCode)
     assert(snapOf("from typing import cast\nforward(10)").isLeft)
     assert(snapOf("import os\nforward(10)").isLeft)
@@ -191,7 +192,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
   }
 
   test("Python int hints convert without a warning and stay whole numbers in Java and through Snap") {
-    val hinted = ProgramFixtures.python("def side(length: int) -> int:\n    forward(length)\n    return length\n\nprint(side(10))\n")
+    val hinted = ProgramFixtures.python("from turtle import *\n\ndef side(length: int) -> int:\n    forward(length)\n    return length\n\nprint(side(10))\n")
     Seq(Java, SnapLanguage).foreach(target => ProgramFixtures.converted(hinted, target))
     assert(hinted.toJavaState.toString.contains("static int side(int length)"), hinted.toJavaState.toString)
     val viaSnap = hinted.toSnapStructured.toPythonState.toString
@@ -199,7 +200,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
   }
 
   test("unannotated parameters take the type their uses agree on and round trip to Snap") {
-    val converted = ProgramFixtures.python("def line(length):\n    forward(length)\nline(10)").toBeExpression.toPythonState
+    val converted = ProgramFixtures.python("from turtle import *\n\ndef line(length):\n    forward(length)\nline(10)").toBeExpression.toPythonState
     assert(converted.toPythonCode.contains("def line(length: int):"), clue = converted.toPythonCode)
     assert(snapOf(converted.toPythonCode).isRight, clue = converted.toPythonCode)
     assertEquals(converted.toBeExpression.toPythonCode.trim, converted.toPythonCode.trim)

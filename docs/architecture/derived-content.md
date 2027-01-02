@@ -10,7 +10,7 @@ or sorting item, a choice option, a programming exercise's line or Eva's side pa
 | --- | --- |
 | `ProgramSource` | `Fixed(state)`, `Localized(id)` (code from the language map), `OwnAnswer`, `AnswerOf(elementId)` |
 | `DrawingSource` | `Fixed(graphic)`, `Localized(id)` (an image or SVG), `TargetOf(elementId, testId)`, `DrawnBy(program)` |
-| `WorldSource` | `StartOf(elementId, testId)`, `TargetOf(elementId, testId)` (a recreate-world grader's worlds) |
+| `WorldSource` | `StartOf(elementId, testId)`, `TargetOf(elementId, testId)` (a recreate-world grader's worlds), `RunStart(elementId)` (the world that exercise's own runs start in) |
 
 | View | Shows |
 | --- | --- |
@@ -22,7 +22,7 @@ or sorting item, a choice option, a programming exercise's line or Eva's side pa
 | `Data(program, view)` | the list or sudoku the program leaves |
 | `DataSteps(program, view)` | how the program changes the number list of the view's call, one list operation per step |
 | `World(source)` | a robot world |
-| `WorldSteps(program, start)` | how the program changes the start world, one robot command per step, ending with its grader's verdict |
+| `WorldSteps(program, start)` | how the program changes the start world, one robot command per step: a grader's start world up to its verdict, the exercise's own opened at the world left |
 | `Neighbours(example, k)` | how k-nearest neighbours assigns a new point for one k; the example's points are in the workbook, so it has no source |
 
 Rules:

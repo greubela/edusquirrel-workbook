@@ -27,7 +27,7 @@ import java.util.UUID
   */
 class ProgrammingStateSerializationSpec extends FunSuite {
   private val serializer = ProgrammingState.serializer
-  private val python = ProgramFixtures.python("forward(1)\nprint(2)")
+  private val python = ProgramFixtures.python("from turtle import *\n\nforward(1)\nprint(2)")
   private val rawJava = ProgrammingStateTextBased.fromRaw("class Main { public static void main(String[] args) { Turtle.forward(1); } }", Java, Set(KnownDependencies.turtle))
   private val moduleJava = rawJava
   private val states: Seq[ProgrammingState] = Seq(rawJava, moduleJava, python, python.toBeExpression, python.toSnapStructured)
@@ -40,8 +40,8 @@ class ProgrammingStateSerializationSpec extends FunSuite {
   }
 
   test("Java and Python states persist their Layer 0 program by explicit names, never their trees") {
-    assertEquals(serializer.serialize(ProgrammingState.fromRaw("forward(1)", Python, Set(KnownDependencies.turtle))),
-      """{"$type":"TextBased","value":{"modules":[{"id":{"$type":"PathBased","path":"main.py"},"kind":"python-module","text":"forward(1)"}],"dependencies":["Turtle"]}}""")
+    assertEquals(serializer.serialize(ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", Python, Set(KnownDependencies.turtle))),
+      """{"$type":"TextBased","value":{"modules":[{"id":{"$type":"PathBased","path":"main.py"},"kind":"python-module","text":"from turtle import *\n\nforward(1)"}],"dependencies":["Turtle"]}}""")
     assertEquals(serializer.serialize(rawJava),
       """{"$type":"TextBased","value":{"modules":[{"id":{"$type":"PathBased","path":"main.java"},"kind":"java-compilation-unit","text":"class Main { public static void main(String[] args) { Turtle.forward(1); } }"}],"dependencies":["Turtle"]}}""")
     import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdUuidBased, SourceKind, TextBasedProgramModule}
@@ -104,8 +104,8 @@ class ProgrammingStateSerializationSpec extends FunSuite {
         }
       case other => fail(s"expected a deployed answer, read $other")
     }
-    val read = serializer.deserialize("""{"$type":"PythonStructured","value":{"$type":"ProgrammingStatePythonStructured","definedClasses":[],"mainScript":"forward(1)","usesDependencies":["Turtle"]}}""")
-    assertEquals(ProgrammingState.readable(read), ProgrammingState.fromRaw("forward(1)", Python, Set(KnownDependencies.turtle)))
+    val read = serializer.deserialize("""{"$type":"PythonStructured","value":{"$type":"ProgrammingStatePythonStructured","definedClasses":[],"mainScript":"from turtle import *\n\nforward(1)","usesDependencies":["Turtle"]}}""")
+    assertEquals(ProgrammingState.readable(read), ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", Python, Set(KnownDependencies.turtle)))
   }
 
   // Exercises supply a program's libraries, so a name the registry no longer holds is left out; feedback recorded for

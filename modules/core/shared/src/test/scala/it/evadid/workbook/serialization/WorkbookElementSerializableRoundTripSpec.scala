@@ -89,7 +89,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   }
 
   test("turtle definitions default to exact matching without changing their saved source") {
-    val source = ProgrammingState.fromRaw(" \r\nforward(10)\n\t ", Python)
+    val source = ProgrammingState.fromRaw("from turtle import *\n\n \r\nforward(10)\n\t ", Python)
     val original = ProgrammingExercise.recreateTurtleShape(ElementId("turtle-default-policy"), source, ShapeTarget.Drawing(lineGraphic), editorConfig = turtleConfig)
     val serialized = original.toSerialized
     val legacy = serialized.copy(allConstructorFields = serialized.allConstructorFields - "comparison")
@@ -171,7 +171,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   }
 
   test("invalid turtle definition comparisons do not fall back to the default") {
-    val original = ProgrammingExercise.recreateTurtleShape(ElementId("turtle-invalid-policy"), ProgrammingState.fromRaw("forward(10)", Python), ShapeTarget.Drawing(lineGraphic))
+    val original = ProgrammingExercise.recreateTurtleShape(ElementId("turtle-invalid-policy"), ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python), ShapeTarget.Drawing(lineGraphic))
     List[ujson.Value](ujson.Str("Other"), ujson.Null, ujson.Num(1), ujson.Bool(true), ujson.Obj("matching" -> ujson.Str("Other"))).foreach { policy =>
       val group = upickle.default.writeJs(original.graders)
       val checks = group("availableGraders").arr.toVector

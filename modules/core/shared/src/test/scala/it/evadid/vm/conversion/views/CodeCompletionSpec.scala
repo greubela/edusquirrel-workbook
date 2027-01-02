@@ -121,7 +121,7 @@ class CodeCompletionSpec extends FunSuite {
         |for item in [1, 2]:
         |    total = total + it«module_code»em
         |""".stripMargin
-    val found = offered(Python, program, Set(KnownDependencies.squareRoot))
+    val found = offered(Python, program, Set(KnownDependencies.math))
     assertEquals(failing(found, Map(
       "self" -> including("name", "rename"),
       "hinted" -> including("name", "rename"),
@@ -137,5 +137,15 @@ class CodeCompletionSpec extends FunSuite {
     )), Map.empty[String, Set[String]])
     // A method's signature leaves out self.
     assertEquals(found("hinted").find(_.name == "rename").map(_.detail), Some("(name: str): None"))
+  }
+
+  test("an operation of several names is offered by the one writers write, and its box takes calls by all of them") {
+    Map(Java -> ("class Main { void run() { Robot.«robot»} }", "turnLeft", "linksDrehen"),
+      Python -> ("from robot import Robot\nRobot.«robot»", "turn_left", "links_drehen")).foreach { case (language, (program, written, further)) =>
+      val names = offered(language, program, Set(KnownDependencies.robot))("robot").map(_.name)
+      assert(names.contains(written) && !names.contains(further), names)
+      val turn = LibraryUmlClasses(language, KnownDependencies.robot).flatMap(_.members).filter(member => Set(written, further)(member.name))
+      assertEquals(turn.map(member => member.name -> member.paths), Vector(written -> Set(Seq("Robot", written), Seq("Robot", further))))
+    }
   }
 }

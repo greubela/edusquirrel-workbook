@@ -7,7 +7,6 @@ import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.vm.conversion.project.{ModuleId, SourceKind}
 import it.evadid.vm.conversion.pythoncode.*
-import it.evadid.vm.naming.SourceNames
 
 /** [[PythonSourceFacts]] read from a Python text's Parsed tree as the learner wrote it: the grammar step, cached per
   * text ([[PythonProgramParser.parseModuleStep]]). The pipeline's parse reads the same tree but blanks library code such
@@ -140,30 +139,11 @@ private[vm] object PythonSourceFactsReading {
   }
 
   /** The names `node` uses, each with where: its name nodes, and the names mentioned in the parts the grammar keeps as
-    * text (decorators, type hints, f-string fields, unreadable lines).
+    * text ([[PythonKeptText]]).
     */
   private def names(text: String, node: GenericAstElement): Vector[(String, SourceSpan)] = node.subtree.toVector.flatMap {
     case PythonName(origin, name) => Vector(name -> origin.span)
-    case function: PythonFunctionDef[?] => mentioned(function.span, function.decorators ++ function.returnType.map(_.spelling))
-    case owner: PythonClassDef[?] => mentioned(owner.span, owner.decorators)
-    case parameter: PythonParameter[?] => mentioned(parameter.span, parameter.typeHint.map(_.spelling).toSeq)
-    case assignment: PythonAssignment[?] => mentioned(assignment.span, assignment.typeHint.map(_.spelling).toSeq)
-    case PythonLiteral(origin, PythonLiteralKind.PrefixedText, raw) => mentioned(origin.span, formatted(raw).toSeq)
-    case PythonAdjacentStrings(origin, pieces) => mentioned(origin.span, pieces.flatMap(formatted))
-    case unreadable: PythonUnparsable[?] => mentioned(unreadable.span, Seq(unreadable.span.text(text)))
+    case node: PythonAstElement[?] => PythonKeptText.names(text, node).toVector.map(_ -> node.span)
     case _ => Vector.empty
   }
-
-  private def mentioned(span: SourceSpan, texts: Seq[String]): Vector[(String, SourceSpan)] =
-    texts.toVector.flatMap(identifiers).map(_ -> span)
-
-  /** The replacement fields of an f-string as written (`f"{total:.2f}"` → `total:.2f`); none for other strings. */
-  private def formatted(raw: String): Option[String] =
-    Option.when(raw.takeWhile(_.isLetter).exists(prefix => prefix == 'f' || prefix == 'F'))(
-      FormatField.findAllMatchIn(raw.replace("{{", "").replace("}}", "")).map(_.group(1)).mkString(" "))
-
-  private val FormatField = """\{([^{}]*)\}""".r
-
-  /** The identifiers a part kept as text mentions: the one scan of such parts. */
-  private def identifiers(code: String): Iterator[String] = SourceNames.namesIn(code)
 }

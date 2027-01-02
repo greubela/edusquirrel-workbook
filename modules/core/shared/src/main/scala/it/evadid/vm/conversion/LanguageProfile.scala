@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.pythoncode.PythonProfile
 import it.evadid.vm.conversion.snapcode.SnapProfile
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SyncPipeline}
-import it.evadid.vm.conversion.project.ProgrammingProjectFormat
+import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, TextBasedProgramModule}
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 
@@ -38,10 +38,10 @@ trait LanguageProfile {
     */
   def charted: Boolean
 
-  /** The format a program in the language is downloaded in, the project named `title`; none for a language without
-    * a download.
+  /** The format a program is downloaded in, by the program in this language and the project's title
+    * ([[ProgramDownload]]); none for a language without a download.
     */
-  def download(title: String): Option[ProgrammingProjectFormat]
+  def download: Option[(ProgrammingState, String) => ProgrammingProjectFormat]
 
   /** The writers of the language's source kinds; the first writes a whole program as one text
     * ([[it.evadid.vm.conversion.project.SourceKind.ofText]]). None for a language without a written form (Eva's state is
@@ -61,6 +61,9 @@ trait LanguageProfile {
     * document, or the shared tree itself.
     */
   private[conversion] def stateWriting: SyncPipeline[ProgrammingStateBeExpression, ProgrammingState]
+
+  /** How the modules of a program in the language see each other's definitions. */
+  private[conversion] def moduleScope: ModuleScope = ModuleScope.Shared
 
   /** How the language's source writes a statement or value, and the source an unsupported part keeps; none for a
     * language whose programs are not text (Eva's state is the shared tree itself).
@@ -85,6 +88,11 @@ trait ReadLanguageProfile extends LanguageProfile {
     * ([[it.evadid.vm.conversion.binding.WrittenForms]]).
     */
   private[conversion] def writtenForms: WrittenForms
+
+  /** Whether a variable hides a function of its name, as `g(2)` of a parameter `g` calls its value: Java and Snap tell the
+    * two apart.
+    */
+  private[conversion] def variablesHideFunctions: Boolean
 
   /** What reading reports where a source of the language writes a negative position in a list or text
     * ([[it.evadid.vm.code.usage.BeFunctionCall.positionFromEnd]]), which counts from the end in the shared tree; none
@@ -119,6 +127,18 @@ trait SourceSyntax {
 
   /** The head of a handler of errors of the class `caught`. */
   def handlerHead(caught: String): String
+}
+
+/** How a program's modules see each other's definitions, which decides how each is written by itself
+  * ([[ModuleConversion.rewriting]]).
+  */
+private[conversion] enum ModuleScope {
+  /** All modules are one scope: a definition has the same name in each (Java's classes). */
+  case Shared
+  /** Each module has its own and imports the others' definitions: `connected` gives the modules written each by itself,
+    * one for each module of the source, their imports; none where no import gives a module what it uses.
+    */
+  case Own(connected: (Vector[TextBasedProgramModule], Vector[TextBasedProgramModule]) => Option[Vector[TextBasedProgramModule]])
 }
 
 /** The mark of a language's tabs and choices, which the client draws as an icon. */
