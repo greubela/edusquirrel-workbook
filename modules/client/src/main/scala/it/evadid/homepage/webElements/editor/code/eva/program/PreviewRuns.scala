@@ -58,20 +58,24 @@ object PreviewRuns {
     case _ => Right(run)
   }
 
-  /** Why the shown run `outcome` is incomplete, in page words: a failure after `ProgramData-Failed` ([[problem]]) or an
-    * exceeded limit; nothing for a completed run. A run that cannot start is never shown ([[outcome]]), and a static run
-    * has no time limit. Not [[it.evadid.vm.execution.ProgramExecutionRecord.failure]]: a preview names the call it ran
+  /** Why the shown run `outcome` is incomplete, in page words: a failure after the heading `failed` ([[problem]]) or, as
+    * `limit`, an exceeded limit, of steps or of time; nothing for a completed run. A run that cannot start is never shown
+    * ([[outcome]]). Not [[it.evadid.vm.execution.ProgramExecutionRecord.failure]]: a preview names the call it ran
     * (`main()`) and suggests the likely cause (an endless loop), which a console's generic reason cannot.
     */
-  def incomplete(outcome: ExecutionOutcome, text: LanguageMapContentId => Signal[String]): Option[Signal[String]] = outcome match {
-    case ExecutionOutcome.Failed(message) => Some(problem(InteractionEditorLabel.ProgramData("Failed"), message, text))
-    case ExecutionOutcome.LimitExceeded => Some(text(InteractionEditorLabel.ProgramData("Limit")))
+  def incomplete(outcome: ExecutionOutcome, text: LanguageMapContentId => Signal[String],
+      failed: LanguageMapContentId = InteractionEditorLabel.ProgramData("Failed"),
+      limit: LanguageMapContentId = InteractionEditorLabel.ProgramData("Limit")): Option[Signal[String]] = outcome match {
+    case ExecutionOutcome.Failed(message) => Some(problem(failed, message, text))
+    case ExecutionOutcome.LimitExceeded | ExecutionOutcome.TimedOut(_) => Some(text(limit))
     case _ => None
   }
 
   /** Why the run a step panel shows is incomplete ([[incomplete]]), below the panel; nothing for a complete run. */
-  def problemLine(latest: Signal[LatestResult[?, ProgramRunRecord]], text: LanguageMapContentId => Signal[String]): Modifier[HtmlElement] =
-    child.maybe <-- latest.map(_.value.flatMap(shown => incomplete(shown.outcome, text))).distinct
+  def problemLine(latest: Signal[LatestResult[?, ProgramRunRecord]], text: LanguageMapContentId => Signal[String],
+      failed: LanguageMapContentId = InteractionEditorLabel.ProgramData("Failed"),
+      limit: LanguageMapContentId = InteractionEditorLabel.ProgramData("Limit")): Modifier[HtmlElement] =
+    child.maybe <-- latest.map(_.value.flatMap(shown => incomplete(shown.outcome, text, failed, limit))).distinct
       .map(_.map(problem => p(cls := "step-panel__problem", child.text <-- problem)))
 
   /** Why a preview shows no complete run, in page words: a run stopped at a part that cannot run as the console words

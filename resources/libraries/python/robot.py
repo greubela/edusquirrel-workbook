@@ -123,7 +123,10 @@ class Robot:
 
     @staticmethod
     def __call(command):
-        before = Robot.__world or _World.of(Robot.__START)
+        if Robot.__world is None:
+            Robot.__world = _World.of(Robot.__START)
+            _Window.show(Robot.__world, True)
+        before = Robot.__world
         Robot.__world = before.after(command)
         _Window.show(Robot.__world, Robot.__world is not before)
         return Robot.__world
@@ -232,19 +235,27 @@ class _World:
 class _Window:
     """A window with a picture of the robot's world.
     It repeats the workbook's picture (RobotWorldScene), as a downloaded program runs without it."""
-    # How long the window shows the world after a command that changes it, in milliseconds.
+    # How long the window shows the start world and each change, in milliseconds.
     _pause = 300
     _canvas = None
+    _gone = False
 
     @staticmethod
     def show(world, changed):
-        if _Window._canvas is None:
-            _Window._open()
-        _Window._canvas.delete("all")
-        _Window._draw(world)
-        _Window._canvas.update()
-        if changed:
-            _Window._canvas.after(_Window._pause)
+        import tkinter
+        if _Window._gone:
+            return
+        try:
+            if _Window._canvas is None:
+                _Window._open()
+            _Window._canvas.delete("all")
+            _Window._draw(world)
+            _Window._canvas.update()
+            if changed:
+                _Window._canvas.after(_Window._pause)
+        except tkinter.TclError:
+            # There is no screen, or someone closed the window: the program runs on without it.
+            _Window._gone = True
 
     @staticmethod
     def _open():

@@ -54,7 +54,7 @@ final class RobotStepPanel(state: Signal[ProgrammingState], start: RobotWorld, r
     p(cls := "step-panel__caption", aria.live := "polite", child.text <-- commands.combineWith(navigator.step).flatMapSwitch { (commands, step) =>
       if step == 0 then text(InteractionEditorLabel.RobotWorld("Start")) else Val(commands.lift(step - 1).fold("")(_.call))
     }),
-    Option.when(test.isEmpty)(PreviewRuns.problemLine(latest, text)),
+    Option.when(test.isEmpty)(PreviewRuns.problemLine(latest, text, InteractionEditorLabel.RobotWorld("Stopped"), InteractionEditorLabel.RobotWorld("Limit"))),
     child.maybe <-- assessed.map {
       case Some((ExecutionOutcome.Failed(reason), _, Some(message))) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(message, reason, text)))
       case Some((_, Verdict.Correct, _)) => Some(p(cls := "step-panel__stats", child.text <-- text(InteractionEditorLabel.RobotWorld("Matches"))))
