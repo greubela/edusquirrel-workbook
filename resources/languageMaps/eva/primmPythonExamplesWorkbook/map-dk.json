@@ -23,7 +23,7 @@
   },
   "caesarImage": {
     "image": "primmPythonExamples/caesar-chatgpt.jpg",
-    "caption": "Kejser Cæsar giver en budbringer en krypteret besked (egen bearbejdning)",
+    "caption": "Kejser Cæsar giver en budbringer en krypteret besked",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
@@ -414,7 +414,7 @@
   },
   "caesarT5S0Image": {
     "image": "primmPythonExamples/vigenere-chatgpt.jpg",
-    "caption": "Abbeden Blaise de Vigenère viser sin krypteringstabel (egen bearbejdning)",
+    "caption": "Abbeden Blaise de Vigenère viser sin krypteringstabel",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
@@ -431,7 +431,7 @@
   },
   "notenImage": {
     "image": "primmPythonExamples/zeugnis_bearbeitet.jpg",
-    "caption": "Et tysk karakterblad med forskellige karakterer fra meget godt til tilfredsstillende (egen bearbejdning)",
+    "caption": "Et tysk karakterblad med forskellige karakterer fra meget godt til tilfredsstillende",
     "copyright": {
       "licence": "third-party",
       "author": "iStock/Bildungsministerium NRW",

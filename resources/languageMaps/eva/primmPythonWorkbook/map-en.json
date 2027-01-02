@@ -58,7 +58,7 @@
   },
   "einstiegImage": {
     "image": "primmPython/01_python_maschinencode.jpg",
-    "caption": "Assembly code that performs an addition (edited)",
+    "caption": "Assembly code that performs an addition",
     "copyright": {
       "licence": "cc-by-sa-2.0",
       "author": "Pablo BD/Flickr",

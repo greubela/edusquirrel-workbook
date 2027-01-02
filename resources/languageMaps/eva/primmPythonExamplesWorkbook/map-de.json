@@ -23,7 +23,7 @@
   },
   "caesarImage": {
     "image": "primmPythonExamples/caesar-chatgpt.jpg",
-    "caption": "Kaiser Caesar übergibt einem Boten eine verschlüsselte Nachricht (eigene Bearbeitung)",
+    "caption": "Kaiser Caesar übergibt einem Boten eine verschlüsselte Nachricht",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
@@ -414,7 +414,7 @@
   },
   "caesarT5S0Image": {
     "image": "primmPythonExamples/vigenere-chatgpt.jpg",
-    "caption": "Der Abt Blaise de Vigenère zeigt seine Verschlüsselungstabelle (eigene Bearbeitung)",
+    "caption": "Der Abt Blaise de Vigenère zeigt seine Verschlüsselungstabelle",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
@@ -431,7 +431,7 @@
   },
   "notenImage": {
     "image": "primmPythonExamples/zeugnis_bearbeitet.jpg",
-    "caption": "Ein Zeugnis mit verschiedenen Schulnoten von sehr gut bis befriedigend (eigene Bearbeitung)",
+    "caption": "Ein Zeugnis mit verschiedenen Schulnoten von sehr gut bis befriedigend",
     "copyright": {
       "licence": "third-party",
       "author": "iStock/Bildungsministerium NRW",

@@ -23,7 +23,7 @@
   },
   "caesarImage": {
     "image": "primmPythonExamples/caesar-chatgpt.jpg",
-    "caption": "Emperor Caesar hands an encrypted message to a messenger (edited)",
+    "caption": "Emperor Caesar hands an encrypted message to a messenger",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
@@ -414,7 +414,7 @@
   },
   "caesarT5S0Image": {
     "image": "primmPythonExamples/vigenere-chatgpt.jpg",
-    "caption": "Abbot Blaise de Vigenère shows his encryption table (edited)",
+    "caption": "Abbot Blaise de Vigenère shows his encryption table",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
@@ -431,7 +431,7 @@
   },
   "notenImage": {
     "image": "primmPythonExamples/zeugnis_bearbeitet.jpg",
-    "caption": "A school report with various grades from very good to satisfactory (edited)",
+    "caption": "A school report with various grades from very good to satisfactory",
     "copyright": {
       "licence": "third-party",
       "author": "iStock/Bildungsministerium NRW",

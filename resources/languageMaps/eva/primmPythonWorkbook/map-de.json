@@ -58,7 +58,7 @@
   },
   "einstiegImage": {
     "image": "primmPython/01_python_maschinencode.jpg",
-    "caption": "Ein Assembler-Code, der eine Addition durchführt (eigene Bearbeitung)",
+    "caption": "Ein Assembler-Code, der eine Addition durchführt",
     "copyright": {
       "licence": "cc-by-sa-2.0",
       "author": "Pablo BD/Flickr",
