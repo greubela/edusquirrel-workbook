@@ -5,7 +5,9 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.*
+import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import scala.concurrent.ExecutionContext
 
 class CodeViewSpec extends EditorDomSuite {
@@ -26,5 +28,13 @@ class CodeViewSpec extends EditorDomSuite {
     }.map { _ =>
       assertEquals(view.ref.querySelectorAll("[role=tab]").length, 0)
     }.andThen(_ => close())
+  }
+
+  test("a program that cannot be made says why") {
+    val view = CodeView.selectedProgram(Val(python), Val(Java), Val(Seq[ProgrammingLanguage](Java)), Val(English), Val(false),
+      forms = ProgramForms(ExecutionClient(Nil)))
+    val close = mount(view)
+    pollUntil(Option(view.ref.querySelector("[role=status]")).exists(_.textContent.contains("no handler")), "the reason is shown")
+      .andThen(_ => close())
   }
 }

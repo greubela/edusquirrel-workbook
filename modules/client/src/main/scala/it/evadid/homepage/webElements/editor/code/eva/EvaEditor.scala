@@ -292,10 +292,10 @@ final case class EvaEditor(
           mainRuns.emit(main)
       }),
       language.map(_.chosen.signal.distinct --> (follow(_))),
-      // Converting changes nothing: no question. An untouched starting program stays no answer of the student's.
+      // Converting changes nothing: no question, and a starting program stays no answer of the student's.
       differing --> {
         case Some((tab, Loadable.Ready(Consequence.Unchanged))) =>
-          conversion.switchTo(tab, environment.temporaryAnswer.filter(_ => environment.startingAnswer.contains(answer.now())).getOrElse(answer))
+          conversion.switchTo(tab, environment.convertedAnswer.getOrElse(answer))
         case _ => ()
       },
       selected.changes --> (_ => view.set(EditorView.Edit)),

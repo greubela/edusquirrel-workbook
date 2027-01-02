@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.code.eva
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
 import it.evadid.facades.CodeMirror
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.snap.{BlockPicking, SnapBlockPicker, SnapCodeEditorConfig, SnapMorphicSession, SnapPreviewEditor}
@@ -17,15 +18,16 @@ object CodeView {
 
   /** `state` in the chosen language when `offered` includes it, otherwise in the first offered language. The
     * language is chosen elsewhere, such as in the workbook's navigation; the view offers no choice itself. The
-    * previous view stays until the next one is ready ([[ProgramForms.code]]).
+    * previous view stays until the next one is ready ([[ProgramForms.code]]); one that cannot be made says why.
     */
   def selectedProgram(state: Signal[ProgrammingState], choice: Signal[ProgrammingLanguage], offered: Signal[Seq[ProgrammingLanguage]],
       humanLanguage: Signal[HumanLanguage], flowchart: Signal[Boolean], snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig(),
       fullProject: Boolean = false, forms: ProgramForms = PageWorkers.programForms): Element = {
-    val shown = state.combineWith(shownLanguage(choice, offered)).distinct.flatMapSwitch { (current, target) =>
-      EventStream.fromFuture(forms.code(current, target, whole = fullProject))
-    }.map(Option(_)).toSignal(None)
-    apply(shown, humanLanguage, flowchart, snapConfig)
+    val latest = state.combineWith(shownLanguage(choice, offered)).distinct.flatMapSwitch((current, target) =>
+      LoadableSignals.fromFuture(forms.code(current, target, whole = fullProject)))
+      .scanLeft(identity)((previous, next) => if next == Loadable.Pending then previous else next)
+    apply(latest.map { case Loadable.Ready(code) => Some(code); case _ => None }, humanLanguage, flowchart, snapConfig)
+      .amend(child.maybe <-- latest.map { case failed: Loadable.Failed => Some(p(role := "status", failed.message)); case _ => None })
   }
 
   /** The language [[selectedProgram]] shows for `choice` among `offered`: the chosen one when it is offered and

@@ -72,7 +72,7 @@ Its `overview` for reviewers ([look](../lookandfeel/class-overview.md)) uses the
 language does not show it.
 
 The Snap tab shows the marked project in a [`SnapBlockPicker`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/snap/SnapBlockPicker.scala)
-instead of the plain preview: `SnapPreviewRenderer.renderBlocks` opens it in a temporary Snap world, as previews do, adds
+instead of the plain preview: `SnapPreviewRenderer.numberedImage` opens it in the Snap world all previews share, adds
 each custom block's definition under its prototype hat below the scripts (as Snap's block editor shows it), reads each
 block's number from its comment, takes the marks off and draws the image with each numbered block's bounds as fractions
 of it. The picker marks the hovered and the chosen block with an absolutely placed background over the image, so

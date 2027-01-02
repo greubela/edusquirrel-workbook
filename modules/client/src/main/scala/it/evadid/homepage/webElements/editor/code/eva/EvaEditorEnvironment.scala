@@ -25,8 +25,9 @@ import scala.concurrent.Future
   * on (without it, the current answer's). Editors that keep drafts ([[EvaCommitControls]]) write commits leaving drafts to
   * `partialAnswer` (the answer as a MINOR change; Eva's answer without one) and commit everything on
   * `commitRequests` (before grading or running). An opened Python answer whose module code sits on both sides of a
-  * class is saved once in definition order as `temporaryAnswer` (a TEMPORARY change; without one it is not reordered); so is a
-  * starting program converted to the workbook's language as Eva opens, which the student has not answered yet.
+  * class is saved once in definition order as `temporaryAnswer` (a TEMPORARY change; without one it is not reordered). A conversion
+  * that changes nothing but the language, as when Eva opens in the workbook's, is written to `convertedAnswer` (without
+  * one, as the student's own change), which keeps a program the student has not answered yet unanswered.
   * The structure editors observe and change `structureEditorConfig`: in the workbook a view of the user's configuration
   * ([[it.evadid.workbook.session.user.UserConfig]]), so their settings and view stay across exercises; standalone
   * Eva's own. `openSettings` shows the user's settings page, to which a failed run links for how to run; without it
@@ -41,6 +42,7 @@ final case class EvaEditorEnvironment(logger: Logger, labels: EvaEditorLabels, h
     startingAnswer: Option[ProgrammingState] = None,
     partialAnswer: Option[Var[ProgrammingState]] = None,
     temporaryAnswer: Option[Var[ProgrammingState]] = None,
+    convertedAnswer: Option[Var[ProgrammingState]] = None,
     commitRequests: EventStream[Unit] = EventStream.empty,
     structureEditorConfig: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default),
     openSettings: Option[Observer[Unit]] = None)

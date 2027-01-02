@@ -48,7 +48,7 @@ and the latest results are kept (`EvaDataCache`).
   verdict. Crossing lines make it slow: 1,600 lines of a spiral over each other took 20 s in a development build. Its
   answer, 610 KB of JSON, takes about 50 ms to write in the worker and 30 ms to read on the page.
 - **The jobs are written once** (`ProgramFormCommands.execution`): the worker runs them, and the page itself where the
-  environment has no `Worker`. The forms of one program share its analysis there.
+  worker does not answer, as when it cannot be loaded; a job that ran out of time there is not repeated. The forms of one program share its analysis there.
 - The page has one worker for them
   ([`PageWorkers.programForms`](../../modules/client/src/main/scala/it/evadid/homepage/control/singletons/PageWorkers.scala));
   a stopped worker is replaced on the next request. Results for outdated states are ignored (`LoadableSignals`).

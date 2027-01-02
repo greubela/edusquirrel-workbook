@@ -399,23 +399,33 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
 
-  test("a starting program follows the workbook's language without becoming an answer of the student's") {
-    val start = ProgrammingState.fromRaw("forward(12)", Python)
-    val answer = Var[ProgrammingState](start)
-    val own = Var(Vector.empty[ProgrammingState])
-    val temporary = Var(Vector.empty[ProgrammingState])
-    def writing(log: Var[Vector[ProgrammingState]]): Var[ProgrammingState] =
-      answer.zoomLazy(identity) { (_, next) => log.update(_ :+ next); next }
+  test("a starting program follows the workbook's language, each time, without becoming an answer of the student's") {
+    import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.WorkbookEvaEditor
+    import it.evadid.workbook.control.InteractionSignals.*
+    import it.evadid.workbook.interactions.programming.ProgrammingExercise
+    import it.evadid.workbook.reports.InteractionReport
+    import it.evadid.workbook.sync.UpdateImportance
+
+    val exercise = ProgrammingExercise.free(ElementId("unanswered-start")).copy(initProgram = ProgrammingState.fromRaw("forward(12)", Python))
+    val workbook = Var[ProgrammingLanguage](Java)
     val languages = List(Java, Python)
-    val editor = EvaEditor(writing(own), Var(EvaEditorConfig(enabledLanguages = languages)),
-      EvaTestContext.environment(EvaEditorLabels.fromContent(_ => Val("_"), Val(InteractionEditorTexts.messagesIn(English))))
-        .copy(startingAnswer = Some(start), temporaryAnswer = Some(writing(temporary))),
-      language = Some(WorkbookLanguage(Var(Java), Val(languages))), forms = LocalWorker.programForms())
-    val close = mount(editor.getDomElement())
-    pollUntil(answer.now().associatedLanguage == Java, "the starting program is converted", attempts = 1000).map { _ =>
-      assertEquals(own.now(), Vector.empty)
-      assertEquals(temporary.now().headOption.map(_.associatedLanguage), Some(Java))
-    }.andThen(_ => close())
+    inOpenWorkbookAsync(exercise) {
+      val editor = EvaEditor(pageInfo.interactions.boundVar(exercise, UpdateImportance.MAJOR), Var(EvaEditorConfig(enabledLanguages = languages)),
+        WorkbookEvaEditor.environment(pageInfo, exercise).copy(labels = specLabels),
+        language = Some(WorkbookLanguage(workbook, Val(languages))), forms = LocalWorker.programForms())
+      val close = mount(editor.getDomElement())
+
+      def shown = pageInfo.interactions.currentValue(exercise).associatedLanguage
+      def report = InteractionReport.of(exercise, pageInfo.interactions.currentHistory(exercise))
+
+      pollUntil(shown == Java, "the starting program is converted", attempts = 1000).flatMap { _ =>
+        assert(!report.interacted, "opening answers nothing")
+        workbook.set(Python)
+        pollUntil(shown == Python, "it follows again", attempts = 1000)
+      }.map { _ =>
+        assert(!report.interacted && pageInfo.interactions.currentHistory(exercise).latestGiven.isEmpty, "following again answers nothing")
+      }.andThen(_ => close())
+    }
   }
 
   test("a switch's changes are one expandable line that can be closed") {

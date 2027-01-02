@@ -16,6 +16,7 @@ import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.history.InteractionHistory
 import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
 import it.evadid.homepage.webElements.editor.code.eva.debug.SteppedRuns
@@ -50,6 +51,9 @@ object WorkbookEvaEditor {
       Some(programs(exercise.defaultValue)),
       partialAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.MINOR))),
       temporaryAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY))),
+      // The exercise's own program stays the exercise's in any language; a given answer changes like any other.
+      convertedAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, change =>
+        if InteractionHistory.isGiven(change.lastState.updateImportance) then UpdateImportance.MAJOR else UpdateImportance.DEFAULT))),
       commitRequests = fullInfo.interactions.commitRequests(exercise),
       structureEditorConfig = fullInfo.homepage.structureEditorConfig,
       openSettings = Some(Observer(_ => fullInfo.displayControl.showSettings(true))))

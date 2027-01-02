@@ -39,11 +39,12 @@ final class PageWorkers {
   }
 
   /** Programs in the forms the page's editors, previews and graders use, made by a worker of their own, and their runs on
-    * the workers above. They do not depend on the user. Where the environment has no `Worker`, the page makes them itself,
-    * as they are the same.
+    * the workers above. They do not depend on the user. Where the worker does not answer (the environment has none, it
+    * cannot be loaded), the page makes them itself, as they are the same, but not one that ran out of time there.
     */
   lazy val programForms: ProgramForms = ProgramForms(
-    if PageWorkers.available then SharedWorkerExecutionClient(() => PageWorkers.create(timeoutMilliseconds = 30000)) else ProgramFormCommands.execution,
+    ExecutionClient(Option.when(PageWorkers.available)(SharedWorkerExecutionClient(() => PageWorkers.create(timeoutMilliseconds = 30000))).toList
+      :+ ProgramFormCommands.execution),
     ProgramWorkers(ExecutionClient(execution.toList), isolated))
 }
 
