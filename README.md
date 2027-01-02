@@ -197,3 +197,19 @@ workbook content), [workflow](docs/workflow/) (instructions such as [tests](docs
 explains the structure.
 
 Markdown under bundled third-party libraries documents those distributions. Imported teaching projects retain their conceptual and historical documents; their upstream setup/team instructions do not describe the EduSquirrel repository workflow. MathWorld's README and deployment guide explain its integration here.
+
+## Licences
+
+Full licence information for everything in this repository is to follow. Until then: the following bundled packages
+are provided under the GNU Affero General Public License, version 3 or (at your option) any later version
+(AGPL-3.0-or-later), as the notices in their files state.
+
+| Package | Location | Source |
+| --- | --- | --- |
+| Snap! 12.4.6, by Jens Mönig and contributors (authors in each file's header) | `resources/programs/20260212TurtleStitch/turtlestitchsrc/`, except `sha512.js`, `ypr.js` and `FileSaver.min.js` below | [snap.berkeley.edu](https://snap.berkeley.edu), [github.com/jmoenig/Snap](https://github.com/jmoenig/Snap) |
+| TurtleStitch's embroidery extension, by Michael Aschauer and Jens Mönig | `resources/programs/20260212TurtleStitch/turtlestitchsrc/embroider.js` | [turtlestitch.org](https://www.turtlestitch.org) |
+| Snap!'s translations, modified: TurtleStitch's labels merged in (December 2026, January 2027) | `resources/programs/20260212TurtleStitch/locale/` | as above |
+
+The files Snap! ships from other projects keep their own licences: `sha512.js` (derived from CryptoJS by Jeff Mott,
+BSD-style), `ypr.js` (Nathan Dinsmore, MIT) and `FileSaver.min.js` (Eli Grey, MIT). EduSquirrel does not edit the
+bundled Snap! files; the client adapts Snap! at runtime ([Snap editor](docs/architecture/snap-editor.md)).
