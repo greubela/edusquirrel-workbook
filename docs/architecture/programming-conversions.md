@@ -79,7 +79,9 @@ It fails, and the program stays as typed, where the modules are not one program 
 - modules import each other.
 
 A Python program also stays as typed, in one module too, where the written text would use a name that its imports no
-longer give it. Names from the libraries are written in full in the source that is kept as well
+longer give it. That holds where such a name stands in a part the grammar
+keeps as text (`PythonKeptText`: type hints, f-strings with a format), or where the program uses an imported name and then gives it
+a value of its own (`pi = round(pi, 2)`). Names from the libraries are written in full in the source that is kept as well
 (`from math import sqrt` with `[sqrt(x) for x in …]` becomes `[math.sqrt(x) for x in …]`), and `from math import *` gives every
 name of Python's own module (`PythonLibraryModule.all`).
 
