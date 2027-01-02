@@ -111,7 +111,8 @@ library's file, `.ino`, Snap `.xml`.
 - **In its own language** the program is normalized, as the editor's Normalize does it; running never normalizes. Several
   modules are written as one program (`mergeModules`), since they use each other's names and only read together. The lines this leaves out of each module
   are named as for one. A program
-  that does not read is saved as typed, and a Snap project as it is.
+  with a syntax error (`ProgrammingStateConverter.unreadable`) is not saved. Valid code that has no shared form is saved as
+  typed, and a Snap project as it is.
 - **Into another language** it is converted as a language switch converts it (`convertToLanguage`), so a download fails
   where the switch is blocked, for the same reason.
 - **The button says beforehand** what changes (`ProgramDownload.consequence`), with the sign and tooltip of a language

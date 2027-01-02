@@ -56,7 +56,7 @@ class ProgramDownloadSpec extends FunSuite {
   private def module(name: String, text: String) =
     TextBasedProgramModule(ModuleIdPathBased(name), ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source), text)
 
-  test("a program of several modules is downloaded as one normalized program, as typed while it does not read") {
+  test("a program of several modules is downloaded as one normalized program, as typed while it cannot be merged") {
     val circle = Vector(
       module("main.py", "from kreis import Kreis, zeichneKreis\n\nk = Kreis(3)\nk.radius += 1\nzeichneKreis(k)\n"),
       module("kreis.py", "from turtle import *\n\n\nclass Kreis:\n    def __init__(self, radius: int):\n        self.radius = radius\n\n\ndef zeichneKreis(k: Kreis):\n    fd(k.radius)\n"))

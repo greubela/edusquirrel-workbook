@@ -70,7 +70,7 @@ object ProgrammingStateConverter {
     */
   def parse(state: ProgrammingStateTextBased): PipelineResult[ParsedProgram] = Pipelines.parse(state.raw)
 
-  private val stateInfo = PipelineStepInfo("state-language", PipelineLayer.Raw)
+  private[conversion] val stateInfo = PipelineStepInfo("state-language", PipelineLayer.Raw)
 
   /** Converter 1, the one route from text to a state, keeping the reading's diagnostics
     * ([[it.evadid.vm.state.ProgrammingState.fromRaw]] throws its failure). Java and
@@ -224,7 +224,7 @@ object ProgrammingStateConverter {
       }.toMap,
       reading.flatMap(_.toOption).fold(Vector.empty)(ConversionAnalysis.intrinsicLines(_, definitions)),
       if normalize then text.flatMap(normalization) else None,
-      reading.fold(Vector.empty)(found => ConversionAnalysis.differences(found.warnings, definitions)))
+      reading.fold(Vector.empty)(found => ConversionAnalysis.differences(found.warnings, definitions)), unreadable(state))
   }
 
   /** What converting `state` did, given the conversion's `result` ([[Consequence]]), as [[conversionAnalysis]] tells it
@@ -392,6 +392,15 @@ object ProgrammingStateConverter {
     * unsupported part where it fails, if it names a place.
     */
   def unsupported(state: ProgrammingStateTextBased): Vector[Diagnostic] = UnsupportedCode.of(state.raw)
+
+  /** The parts of `state`'s text that cannot be read, its syntax errors, in each of its modules ([[unsupported]]); none
+    * for a program that is no text.
+    */
+  def unreadable(state: ProgrammingState): Vector[Diagnostic] = ProgrammingState.readable(state) match {
+    case text: ProgrammingStateTextBased =>
+      text.singleModules.toVector.flatMap(module => unsupported(module.state)).filter(_.kind == DiagnosticKind.Unreadable)
+    case _ => Vector.empty
+  }
 
   /** The classes of a Java state, or the module code and classes of a Python state, as a UML class diagram, each box
     * keyed by the owner that stores it.

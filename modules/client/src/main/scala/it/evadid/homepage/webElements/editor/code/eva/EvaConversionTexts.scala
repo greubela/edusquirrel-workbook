@@ -13,14 +13,14 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
   * the failures, the heading of a switch's changes (`warnings`), what a language tab says while its conversion is
   * analysed (`pending`), the heading of the changes it lists (`changes`), of what running changes (`runChanges`), of what
   * downloading changes (`downloadChanges`) and of
-  * the errors blocking a switch (`blocked`), the summary of a switch done with changes (`switched`: the language, then
+  * the errors blocking a switch (`blocked`) or a download (`downloadBlocked`), the summary of a switch done with changes (`switched`: the language, then
   * how many), and how the converter's messages read in that language (`message`). Every list of
   * [messages](../../../../../../../../../../docs/lookandfeel/messages.md#wording) is formatted here: [[lines]] for changes,
   * [[errors]] for errors.
   */
 final case class EvaConversionTexts(unparsable: String, unsupported: String, line: String, warnings: String, pending: String,
     changes: String, runChanges: String, message: MessageText => String, blocked: String = "", switched: String = "", normalized: String = "",
-    downloadChanges: String = "") {
+    downloadChanges: String = "", downloadBlocked: String = "") {
   /** E.g. "This construct cannot be converted (line 3): while-else", with the converter's message. */
   def describe(failure: Diagnostic): String = {
     val summary = if failure.kind == DiagnosticKind.Unreadable then unparsable else unsupported
@@ -34,25 +34,25 @@ final case class EvaConversionTexts(unparsable: String, unsupported: String, lin
     * analysis (no worker), the tab is available and a switch reports its own failure.
     */
   def availability(target: Loadable[Consequence],
-      code: ConversionChange => Option[String] = _ => None): Availability = available(target, listed(_, code))
+      code: ConversionChange => Option[String] = _ => None): Availability = available(target, listed(_, code), blocked)
 
   /** A download that does `target` ([[it.evadid.vm.conversion.ProgramDownload.consequence]]): disabled when blocked, warned
-    * with its changes, available while pending (it downloads as it is).
+    * with its changes, available while pending (a click tries it, and it reports its own failure).
     */
   def download(target: Loadable[Consequence]): Availability = target match {
     case Loadable.Pending => Availability.Available
-    case known => available(known, listedUnder(downloadChanges, _, _ => None))
+    case known => available(known, listedUnder(downloadChanges, _, _ => None), downloadBlocked)
   }
 
-  private def available(target: Loadable[Consequence], changed: Seq[ConversionChange] => String): Availability = target match {
+  private def available(target: Loadable[Consequence], changed: Seq[ConversionChange] => String, heading: String): Availability = target match {
     case Loadable.Pending => Availability.Pending(pending)
     case Loadable.Failed(_) | Loadable.Ready(Consequence.Unchanged) => Availability.Available
-    case Loadable.Ready(Consequence.Blocked(found)) => Availability.Disabled(blockedBy(found))
+    case Loadable.Ready(Consequence.Blocked(found)) => Availability.Disabled(blockedBy(found, heading))
     case Loadable.Ready(Consequence.Changes(found)) => Availability.Warned(changed(found))
   }
 
-  /** The errors `found` that block a switch, under the `blocked` heading, one line each as [[errors]] lists them. */
-  def blockedBy(found: Seq[Diagnostic]): String = (blocked +: errors(found).map("• " + _)).mkString("\n")
+  /** The errors `found` that block a switch (another action with its own `heading`), under the `blocked` heading, one line each as [[errors]] lists them. */
+  def blockedBy(found: Seq[Diagnostic], heading: String = blocked): String = (heading +: errors(found).map("• " + _)).mkString("\n")
 
   /** One line per error of `found`: its line where it has a place, then what it says:
     * `line 4: “int y = = ;” cannot be read: …`.
@@ -99,8 +99,8 @@ object EvaConversionTexts {
         text(InteractionEditorLabel.EvaEditor("ConversionWarnings")), text(InteractionEditorLabel.EvaEditor("ConversionPending")),
         text(InteractionEditorLabel.EvaEditor("ConversionChanges")), text(InteractionEditorLabel.EvaEditor("RunChanges")), messages,
         text(InteractionEditorLabel.EvaEditor("ConversionBlocked")).combineWith(text(InteractionEditorLabel.EvaEditor("Switched")),
-          text(InteractionEditorLabel.EvaEditor("Normalized")), text(InteractionEditorLabel.EvaEditor("DownloadChanges"))))
-      .map { case (unparsable, unsupported, line, warnings, pending, changes, runChanges, message, (blocked, switched, normalized, downloadChanges)) =>
-        EvaConversionTexts(unparsable, unsupported, line, warnings, pending, changes, runChanges, message, blocked, switched, normalized, downloadChanges)
+          text(InteractionEditorLabel.EvaEditor("Normalized")), text(InteractionEditorLabel.EvaEditor("DownloadChanges")), text(InteractionEditorLabel.EvaEditor("DownloadFailed"))))
+      .map { case (unparsable, unsupported, line, warnings, pending, changes, runChanges, message, (blocked, switched, normalized, downloadChanges, downloadFailed)) =>
+        EvaConversionTexts(unparsable, unsupported, line, warnings, pending, changes, runChanges, message, blocked, switched, normalized, downloadChanges, s"$downloadFailed:")
       }
 }
