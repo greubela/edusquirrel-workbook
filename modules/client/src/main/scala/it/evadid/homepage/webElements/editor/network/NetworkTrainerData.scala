@@ -22,7 +22,10 @@ final class NetworkTrainerData(fullInfo: FullInfo, interaction: NetworkTrainingI
     */
   val free: Boolean = interaction.minimumPercent.isEmpty && !interaction.thresholds
 
-  val source: Var[Source] = Var(Source.BuiltIn((interaction.dataset +: NetworkDataset.values.toSeq).find(set => free && set.fits(network))
+  /** The built-in sets to choose from. */
+  val offered: Seq[NetworkDataset] = NetworkDataset.values.toSeq.filter(_.trains)
+
+  val source: Var[Source] = Var(Source.BuiltIn((interaction.dataset +: offered).find(set => free && set.fits(network))
     .getOrElse(interaction.dataset)))
 
   private val loaded = Var[Loadable[NetworkImages]](Loadable.Pending)

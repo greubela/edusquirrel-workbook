@@ -180,8 +180,8 @@ class NeuralNetworkSpec extends FunSuite {
   /** The digits' network as the task gives it, with the left, right and bottom detectors and the outputs of 8, 7, 4 and 1. */
   private def solved(task: NetworkTrainingInteraction): NeuralNetwork = {
     def set(network: NeuralNetwork, layer: Int, to: Int, weights: Seq[Double], threshold: Double) =
-      (weights.zipWithIndex.map((weight, from) => NeuralNetwork.Connection(layer - 1, from, to) -> weight) :+ (network.bias(layer, to) -> -threshold))
-        .foldLeft(network) { case (changed, (connection, weight)) => changed.withWeight(connection, weight) }
+      weights.zipWithIndex.map((weight, from) => NeuralNetwork.Connection(layer - 1, from, to) -> weight)
+        .foldLeft(network.withThreshold(layer, to, threshold)) { case (changed, (connection, weight)) => changed.withWeight(connection, weight) }
     def pixels(on: (Int, Int) => Boolean) = for (row <- 0 until 5; column <- 0 until 3) yield if on(row, column) then 1.0 else 0.0
     val detectors = Seq(pixels((_, column) => column == 0) -> 5.0, pixels((_, column) => column == 2) -> 5.0, pixels((row, _) => row == 4) -> 3.0)
       .zipWithIndex.foldLeft(task.defaultValue.network) { case (network, ((weights, threshold), i)) => set(network, 1, 2 + i, weights, threshold) }
@@ -200,7 +200,12 @@ class NeuralNetworkSpec extends FunSuite {
     val digits = images(NetworkDataset.Digits3x5)
     assertEquals(NetworkRuns.test(digitTask.defaultValue.network, digits).map(_.correct), Some(0))
     assertEquals(NetworkRuns.test(solved(digitTask), digits).map(_.chosen), Some(Seq.tabulate(10)(digit => Option.when(Seq(1, 4, 7, 8).contains(digit))(digit))))
-    assertEquals(NeuralNetwork.highest(Seq(1, 0, 1)), None)
+    assertEquals(Seq(Seq(1.0, 0, 1), Seq(Double.NaN, 1), Seq(1.0, Double.NaN), Nil, Seq(0.5, 2)).map(NeuralNetwork.highest), Seq(None, None, None, None, Some(1)))
+  }
+
+  test("Training that grows beyond all numbers ends without an error") {
+    val start = NeuralNetwork(Seq(4, 2, 3), Activation.ReLU, Seq(Seq.fill(5, 2)(1e200), Seq.fill(3, 3)(1e200)))
+    assert(NetworkRuns.train(start, images(NetworkDataset.Grayscale2x2), 50, 0.1, seed = 2).diverged)
   }
 
   test("A task of thresholds takes only such networks for its images, and cannot be trained; others take none") {
@@ -212,6 +217,11 @@ class NeuralNetworkSpec extends FunSuite {
     assert(!digitTask.accepts(network.copy(activation = Activation.Tanh)))
     assert(!NetworkTrainingInteraction(ElementId("free")).accepts(network))
     intercept[IllegalArgumentException](digitTask.copy(modes = NetworkTrainerMode.values.toSeq))
+  }
+
+  test("the layout of thresholds drops a choice the network lacks") {
+    val layout = ThresholdNetworkLayout(Seq(15, 10), 3, 5)
+    assertEquals(Seq(NetworkChoice.Neuron(1, 9), NetworkChoice.Neuron(1, 10), NetworkChoice.Neuron(2, 0), NetworkChoice.Neuron(0, 0)).flatMap(layout.chosen), Seq(NetworkChoice.Neuron(1, 9)))
   }
 
   test("the layout of thresholds keeps cards, pixels and fields inside and apart") {

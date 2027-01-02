@@ -68,7 +68,7 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
       case NetworkTrainerMode.Weights => div(cls := "network-trainer",
         p(cls := "network-trainer__hint", text <-- t(if interaction.thresholds then InteractionEditorLabel.NetworkEditor("ThresholdsHint")
           else InteractionEditorLabel.NetworkEditor("WeightsHint"))),
-        NetworkDrawing.of(fullInfo, interaction, network, values, classes, Some(NetworkDrawing.Editing(choice, weightField(1), weightField(-1), toggle))))
+        NetworkDrawing.of(fullInfo, interaction, network, values, classes, Some(NetworkDrawing.Editing(choice, weightField, thresholdField, toggle))))
       case NetworkTrainerMode.Train => mode(trainingControls)
       case NetworkTrainerMode.Test => mode(testControls)
     }
@@ -78,16 +78,21 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
 
   /* Weights */
 
-  /** The field of a connection's weight times `sign`: a threshold is its bias with the other sign. */
-  private def weightField(sign: Int)(connection: NeuralNetwork.Connection, name: Signal[String]): HtmlElement =
-    // Adding 0 makes -0 a 0.
-    NumberField(fullInfo, TextDraft.ofValue[NetworkAnswer, Double](answer, _.network.weight(connection).getOrElse(0.0) * sign + 0.0,
-      (current, shown) => current.copy(network = current.network.withWeight(connection, shown * sign + 0.0)),
+  private def weightField(connection: NeuralNetwork.Connection, name: Signal[String]): HtmlElement =
+    numberField(_.weight(connection), _.withWeight(connection, _), name)
+
+  private def thresholdField(neuron: NetworkChoice.Neuron, name: Signal[String]): HtmlElement =
+    numberField(_.threshold(neuron.layer, neuron.index), _.withThreshold(neuron.layer, neuron.index, _), name)
+
+  /** The field of a number of the network. */
+  private def numberField(read: NeuralNetwork => Option[Double], write: (NeuralNetwork, Double) => NeuralNetwork, name: Signal[String]): HtmlElement =
+    NumberField(fullInfo, TextDraft.ofValue[NetworkAnswer, Double](answer, current => read(current.network).getOrElse(0.0),
+      (current, number) => current.copy(network = write(current.network, number)),
       DecimalText(_),
       NumberMode.Decimal.read(_).map(_.value.toDouble).filter(_.isFinite)), NumberMode.Decimal, Some(name))
 
-  private def toggle(connection: NeuralNetwork.Connection): Unit = answer.update(current => current.copy(network =
-    current.network.withWeight(connection, if current.network.weight(connection).contains(0.0) then 1 else 0)))
+  private def toggle(connection: NeuralNetwork.Connection): Unit = 
+    answer.update(current => current.copy(network = current.network.toggled(connection)))
 
   /* Training */
 
@@ -116,7 +121,7 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
         SideTabControls.choiceGroup(t(InteractionEditorLabel.NetworkEditor("Images")),
           SideTabControls.Choices.named(NetworkTrainerEditor.amounts, amountText, amount.signal, amount.set)),
         SideTabControls.tools(SideTabControls.iconButton(UiIcon.Run, fullInfo.signals.textSignal(InteractionEditorLabel.NetworkEditor("Train"), count.map(number => Seq(number.toString))),
-          disabled <-- fitting.map(_.isEmpty), onClick --> (_ => train())))),
+          disabled <-- fitting.map(_.forall(_.training.isEmpty)), onClick --> (_ => train())))),
       tabs.imagesStatus,
       p(role := "status", child.text <-- currentStep.combineWith(classes, t(InteractionEditorLabel.NetworkEditor("StepResult")), t(InteractionEditorLabel.NetworkEditor("Diverged"))).map {
         case (Some(step), _, _, message) if step.diverged => message
@@ -150,7 +155,7 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
       template.filledIn(Seq(expected, found.getOrElse(""))))
     button(typ := "button", cls := "network-test", cls("network-test--wrong") <-- chosen.map(_.exists(!_.contains(image.label))),
       title <-- named, aria.label <-- named, aria.pressed <-- shownImage.signal.map(_.exists(_ eq image).toString),
-      if interaction.thresholds then PixelGrid.small(BinaryPixelImage(set.height, set.width, image.input.map(_ >= 0.5))) else NetworkTrainerEditor.picture(set, image),
+      if interaction.thresholds then PixelGrid.small(BinaryPixelImage(set.height, set.width, image.on)) else NetworkTrainerEditor.picture(set, image),
       span(child.text <-- recognized.map(_.getOrElse(""))),
       onClick --> (_ => shownImage.set(Some(image))))
   }

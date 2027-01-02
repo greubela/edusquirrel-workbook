@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.number.DecimalText
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.network.NeuralNetwork.Connection
-import it.evadid.workbook.interactions.network.{NetworkChoice, NetworkDataset, NeuralNetwork, ThresholdNetworkLayout}
+import it.evadid.workbook.interactions.network.{NetworkChoice, NetworkDataset, NetworkImage, NeuralNetwork, ThresholdNetworkLayout}
 
 /** A network of thresholds over the small images of `dataset` ([[ThresholdNetworkLayout]]): a neuron of the first layer
   * is a card with the image's pixels, those it is connected to marked, and every neuron names its threshold. `values`
@@ -21,9 +21,9 @@ final class ThresholdNetworkDrawing(fullInfo: FullInfo, dataset: NetworkDataset,
 
   private val layout: Signal[ThresholdNetworkLayout] = network.map(_.layers).distinct.map(ThresholdNetworkLayout(_, dataset.width, dataset.height))
 
-  /** The neuron whose weights are changed. */
+  /** The neuron whose weights are changed, while the network has it. */
   private val chosen: Signal[Option[NetworkChoice.Neuron]] = editing.fold[Signal[Option[NetworkChoice.Neuron]]](Val(None))(
-    _.choice.signal.map(_.collect { case neuron: NetworkChoice.Neuron => neuron }).distinct)
+    _.choice.signal.combineWith(layout).map((choice, at) => choice.flatMap(at.chosen)).distinct)
 
   private val thresholdName = text(InteractionEditorLabel.NetworkEditor("Threshold"))
 
@@ -37,7 +37,7 @@ final class ThresholdNetworkDrawing(fullInfo: FullInfo, dataset: NetworkDataset,
 
   def element: HtmlElement = NetworkDrawing.frame(layout.map(at => (at.width, at.height)), editing,
     child <-- layout.map(drawing),
-    editing.map(edit => children <-- chosen.combineWith(layout).distinct.map((choice, at) => choice.toSeq.flatMap(fields(edit, at, _)))))
+    editing.map(edit => children <-- chosen.combineWith(layout).distinct.map((choice, at) => choice.flatMap(at.chosen).toSeq.flatMap(fields(edit, at, _)))))
 
   /** The fields of the chosen neuron: its weights on their connections, where it is none of the cards, and its threshold. */
   private def fields(edit: NetworkDrawing.Editing, layout: ThresholdNetworkLayout, choice: NetworkChoice.Neuron): Seq[HtmlElement] = {
@@ -46,10 +46,9 @@ final class ThresholdNetworkDrawing(fullInfo: FullInfo, dataset: NetworkDataset,
     val weights = if layer == 1 then Nil else layout.connections(layer).filter(_.to == index).map(connection =>
       div(cls := "network-weight", NetworkDrawing.place(layout.field(connection), layout.width, layout.height),
         edit.field(connection, name(layout.layers, connection.layer, connection.from).combineWith(own).map((from, to) => s"$from → $to"))))
-    val bias = Connection(layer - 1, layout.layers(layer - 1), index)
     val at = if layer == 1 then layout.cardThreshold(index) else layout.threshold(layer, index)
     weights :+ div(cls := "network-weight network-weight--threshold", NetworkDrawing.place(at, layout.width, layout.height),
-      edit.threshold(bias, thresholdName.combineWith(own).map((threshold, neuron) => s"$neuron: $threshold")))
+      edit.threshold(choice, thresholdName.combineWith(own).map((threshold, neuron) => s"$neuron: $threshold")))
   }
 
   private def drawing(layout: ThresholdNetworkLayout): Element = {
@@ -74,7 +73,7 @@ final class ThresholdNetworkDrawing(fullInfo: FullInfo, dataset: NetworkDataset,
       }),
       svg.g(children <-- lines),
       svg.g(layout.image.zipWithIndex.map((cell, pixel) => box(cell, "network-pixel",
-        svg.cls("network-pixel--on") <-- values.map(_.flatMap(_.headOption).flatMap(_.lift(pixel)).exists(_ >= 0.5))))),
+        svg.cls("network-pixel--on") <-- values.map(_.flatMap(_.headOption).flatMap(_.lift(pixel)).exists(NetworkImage.isOn))))),
       (0 until layout.layers(1)).map(card(layout, _)),
       layout.neuronLayers.flatMap(layer => (0 until layout.layers(layer)).map(neuron(layout, layer, _))))
   }
@@ -85,7 +84,7 @@ final class ThresholdNetworkDrawing(fullInfo: FullInfo, dataset: NetworkDataset,
 
   /** The threshold of a neuron as text. */
   private def threshold(layer: Int, index: Int, at: Point[Double]): SvgElement = svg.text(svg.cls := "network-neuron__threshold",
-    svg.x := at.x.toString, svg.y := at.y.toString, child.text <-- network.map(current => current.weight(current.bias(layer, index)).fold("")(bias => DecimalText(-bias + 0.0)))
+    svg.x := at.x.toString, svg.y := at.y.toString, child.text <-- network.map(current => current.threshold(layer, index).fold("")(DecimalText(_)))
       .combineWith(thresholdName).map((value, name) => s"$name $value"))
 
   private def choosable(layout: ThresholdNetworkLayout, layer: Int, index: Int): Modifier[SvgElement] =

@@ -1213,6 +1213,7 @@
   "NetworkEditor-Origin": "After NetVisard by Daniela Andres (CC BY-NC-SA 4.0)",
   "NetworkEditor-File": "NetVisard file",
   "NetworkEditor-FileHint": "The network as a text file, as NetVisard reads and writes it.",
+  "NetworkEditor-FileHintThresholds": "The network as a text file. NetVisard itself cannot read it, as it knows no thresholds.",
   "NetworkEditor-FileDownload": "Download",
   "NetworkEditor-FileUpload": "Upload",
   "NetworkEditor-FileInvalid": {"template": "The file is no NetVisard network for this data set, or it has more than _ hidden layers or _ neurons per hidden layer."}

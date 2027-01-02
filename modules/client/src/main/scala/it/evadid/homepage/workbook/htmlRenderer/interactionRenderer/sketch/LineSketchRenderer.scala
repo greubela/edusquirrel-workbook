@@ -114,7 +114,7 @@ case object LineSketchRenderer extends AnswerView.Factory[LineSketchInteractionF
       onPointerLeave --> (_ => pointed.set(None)),
       onPointerDown.filter(_.button == 0) --> (event => press(place(event))),
       // A stroke ends its line where the pointer is let go; a click leaves it begun.
-      onPointerUp --> { event =>
+      onPointerUp.filter(_.button == 0) --> { event =>
         val end = e.nearest(place(event))
         start.now().filter(_ != end).foreach(finish(_, end))
       },

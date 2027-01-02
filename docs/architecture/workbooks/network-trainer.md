@@ -19,7 +19,8 @@ how many images trained it. Training makes a new answer; how it was reached is o
 - **Thresholds.** A network whose initial activation is `Activation.Threshold` is built by hand, never trained: a neuron
   is 1 once its sum reaches its threshold, which is stored as the bias with the other sign. Its first weights are 0 or 1.
   Which activations an answer may have follows from the task (`NetworkTrainingInteraction.activations`, `accepts`), so an
-  import cannot turn one kind into the other. NetVisard has no number for it, so it cannot read these files.
+  import cannot turn one kind into the other. NetVisard has no number for it, so it cannot read these files. The digits have no images to
+  train with (`NetworkDataset.trains`), so the free trainer does not offer them.
 - **No class.** Where several outputs share the highest value, the network recognises nothing (`NeuralNetwork.classify`).
 - **Runs.** `NetworkRuns` trains and tests without the browser; a step's image order comes from its seed. Weights that
   grow beyond all numbers make no answer (`NeuralNetwork.isValid`): the editor keeps the network and says so.

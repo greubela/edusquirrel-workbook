@@ -23,6 +23,9 @@ enum NetworkDataset(val file: String, val width: Int, val height: Int, val class
 
   def pixels: Int = width * height
 
+  /** Whether it has images to train with: the digits are for networks built by hand. */
+  def trains: Boolean = this != Digits3x5
+
   /** The ZIP file's path below the site's `resources` folder. */
   def resourcePath: String = s"workbookresources/networkTraining/$file"
 
@@ -38,6 +41,14 @@ final case class NetworkImage(label: Int, colors: Seq[RGBColor]) {
   /** What the network reads: each pixel's brightness from 0 to 1, weighted as NetVisard (and the eye) weighs colours. */
   def input: Seq[Double] =
     colors.map(color => (0.2126 * color.red + 0.7152 * color.green + 0.0722 * color.blue) / 255)
+
+  /** Which pixels a drawing in two colours shows as on. */
+  def on: Seq[Boolean] = input.map(NetworkImage.isOn)
+}
+
+object NetworkImage {
+  /** Whether a pixel the network reads as `value` is on rather than off. */
+  def isOn(value: Double): Boolean = value >= 0.5
 }
 
 /** A data set's images: their size, the class names (`labels`, an output neuron each, in this order) and the images to

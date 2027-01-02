@@ -79,7 +79,7 @@ final class NetworkTrainerTabs(fullInfo: FullInfo, interaction: NetworkTrainingI
       SideTabControls.card(fullInfo, InteractionEditorLabel.NetworkEditor("TabDataset"),
         data.source.signal.changes --> (_ => invalid.set(false)),
         if data.free then SideTabControls.fields(t(InteractionEditorLabel.NetworkEditor("BuiltIn")) -> SideTabControls.Choices.named[Source](
-          NetworkDataset.values.toSeq.map(Source.BuiltIn(_)), sourceName, data.source.signal, data.source.set).copy(layout = SideTabControls.stacked))
+          data.offered.map(Source.BuiltIn(_)), sourceName, data.source.signal, data.source.set).copy(layout = SideTabControls.stacked))
         else p(text <-- data.source.signal.flatMapSwitch(sourceName)),
         p(text <-- data.images.combineWith(t(InteractionEditorLabel.NetworkEditor("DatasetInfo"))).map((found, template) => found.toOption.fold("")(set =>
           template.filledIn(Seq(set.training.size.toString, set.test.size.toString, set.labels.mkString(", ")))))),
@@ -120,7 +120,7 @@ final class NetworkTrainerTabs(fullInfo: FullInfo, interaction: NetworkTrainingI
 
     val choice = FileChoice(".txt,text/plain", multiple = false, _.headOption.foreach(open), hidden = true)
     SideTabControls.panel(SideTabControls.card(fullInfo, InteractionEditorLabel.NetworkEditor("File"),
-      p(text <-- t(InteractionEditorLabel.NetworkEditor("FileHint"))),
+      p(text <-- t(if interaction.thresholds then InteractionEditorLabel.NetworkEditor("FileHintThresholds") else InteractionEditorLabel.NetworkEditor("FileHint"))),
       SideTabControls.tools(choice.input,
         SideTabControls.iconButton(UiIcon.Download, t(InteractionEditorLabel.NetworkEditor("FileDownload")),
           onClick --> (_ => fullInfo.contentControl.downloadToDisc.downloadFile(fileName, NetVisardFormat.write(answer.now())))),

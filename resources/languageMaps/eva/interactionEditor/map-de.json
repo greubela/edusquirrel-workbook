@@ -1213,6 +1213,7 @@
   "NetworkEditor-Origin": "Nach NetVisard von Daniela Andres (CC BY-NC-SA 4.0)",
   "NetworkEditor-File": "NetVisard-Datei",
   "NetworkEditor-FileHint": "Das Netz als Textdatei, wie NetVisard sie liest und schreibt.",
+  "NetworkEditor-FileHintThresholds": "Das Netz als Textdatei. NetVisard selbst kann sie nicht lesen, weil es keine Schwellenwerte kennt.",
   "NetworkEditor-FileDownload": "Herunterladen",
   "NetworkEditor-FileUpload": "Hochladen",
   "NetworkEditor-FileInvalid": {"template": "Die Datei ist kein NetVisard-Netz für diesen Datensatz oder hat mehr als _ innere Schichten oder _ Neuronen je innerer Schicht."}

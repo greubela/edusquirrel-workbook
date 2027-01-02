@@ -55,8 +55,15 @@ final case class NeuralNetwork(layers: Seq[Int], activation: Activation, weights
       row.lazyZip(deltas(k)).map((weight, delta) => weight - learningRate * source * delta))))
   }
 
-  /** The connection from the bias to neuron `to` of `layer`. */
-  def bias(layer: Int, to: Int): Connection = Connection(layer - 1, layers(layer - 1), to)
+  /** The threshold of neuron `to` of `layer`: the weight of its bias with the other sign. None where this network lacks it. */
+  def threshold(layer: Int, to: Int): Option[Double] = layers.lift(layer - 1).flatMap(bias => weight(Connection(layer - 1, bias, to))).map(NeuralNetwork.negated)
+
+  /** This network with that threshold; unchanged where it lacks the neuron. */
+  def withThreshold(layer: Int, to: Int, threshold: Double): NeuralNetwork =
+    layers.lift(layer - 1).fold(this)(bias => withWeight(Connection(layer - 1, bias, to), NeuralNetwork.negated(threshold)))
+
+  /** This network with `connection` cut (weight 0), or made with weight 1 where it is cut. */
+  def toggled(connection: Connection): NeuralNetwork = withWeight(connection, if weight(connection).contains(0.0) then 1 else 0)
 
   /** The weight of `connection`; none where this network does not have it. */
   def weight(connection: Connection): Option[Double] =
@@ -128,9 +135,13 @@ object NeuralNetwork {
       empty.copy(weights = empty.weights.map(matrix => matrix.init :+ matrix.last.map(_ => -1.0)))
     }
 
-  /** The index of the highest of `values`; none where several share it. */
+  /** The index of the highest of `values`; none where several share it, or where training that diverged left no numbers. */
   def highest(values: Seq[Double]): Option[Int] =
-    values.maxOption.map(values.indexOf(_)).filter(best => values.lastIndexOf(values(best)) == best)
+    Option.when(!values.exists(_.isNaN))(values).flatMap(_.maxOption).map(highest => values.indices.filter(values(_) == highest))
+      .collect { case Seq(only) => only }
+
+  /** `value` with the other sign, a 0 always without one. */
+  private def negated(value: Double): Double = 0.0 - value
 
   private def round(weight: Double): Double =
     if weight == 0 || !weight.isFinite then weight else BigDecimal(weight).round(new java.math.MathContext(6)).toDouble

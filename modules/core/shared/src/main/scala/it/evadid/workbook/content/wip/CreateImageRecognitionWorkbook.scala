@@ -249,7 +249,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
     val dataset = NetworkDataset.Digits3x5
     val empty = NeuralNetwork.untrained(Seq(dataset.pixels, 5, dataset.classes), Activation.Threshold, seed = 0)
     val prepared = List(topRow, middleRow).zipWithIndex.foldLeft(empty) { case (network, (detector, neuron)) =>
-      detector.cells.foldLeft(network.withWeight(network.bias(1, neuron), -detector.threshold))((connected, cell) =>
+      detector.cells.foldLeft(network.withThreshold(1, neuron, detector.threshold))((connected, cell) =>
         connected.withWeight(NeuralNetwork.Connection(0, cell.row * dataset.width + cell.column, neuron), 1))
     }
     NetworkTrainingInteraction(ElementId("image-binary-pixels-digit-network"), dataset, initial = Some(NetworkAnswer(prepared, 0)),

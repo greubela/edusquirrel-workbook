@@ -57,11 +57,6 @@ object PredictRunInteraction {
       hintCards: Seq[LanguageMapContentId] = Nil): PredictRunInteraction =
     PredictRunInteraction(elementId, program, drawing(InteractionEditorLabel.PredictRun("Result"), program), TextInteraction(predictionId, hintCards = hintCards))
 
-  /** As [[withTextPrediction]], with the learner sketching what `program` draws instead of describing it. */
-  def withSketchPrediction(elementId: ElementId, program: ProgrammingState, predictionId: ElementId,
-      hintCards: Seq[LanguageMapContentId] = Nil): PredictRunInteraction =
-    PredictRunInteraction(elementId, program, drawing(InteractionEditorLabel.PredictRun("Result"), program), LineSketchInteraction(predictionId, hintCards = hintCards))
-
   /** The learner picks what `program` draws among what each of `programs` draws, `program` among them, then runs it. The
     * choice is saved as the answer `predictionId`; `hintCards` help with it.
     */

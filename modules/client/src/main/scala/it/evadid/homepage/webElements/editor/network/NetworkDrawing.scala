@@ -117,10 +117,10 @@ final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], v
 
 object NetworkDrawing {
   /** Changing the network in the drawing: what is chosen, the field of a connection's weight, named for screen readers,
-    * the one of the threshold that a bias connection holds, and connecting or cutting a connection of weight 1 or 0.
+    * the one of a neuron's threshold, and connecting or cutting a connection of weight 1 or 0.
     */
   final case class Editing(choice: Var[Option[NetworkChoice]], field: (Connection, Signal[String]) => HtmlElement,
-      threshold: (Connection, Signal[String]) => HtmlElement, toggle: Connection => Unit)
+      threshold: (NetworkChoice.Neuron, Signal[String]) => HtmlElement, toggle: Connection => Unit)
 
   /** How close to a connection, in screen pixels, the pointer has to be. */
   private val pointerReach = 6.0

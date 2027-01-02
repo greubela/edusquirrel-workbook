@@ -1,12 +1,20 @@
 package it.evadid.workbook.interactions.pixel
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.abstractions.ElementId
 import munit.FunSuite
 
 class PixelGuessingInteractionSpec extends FunSuite {
   private val game = PixelGuessingInteraction(ElementId("guess"), Seq("100", "110", "011").map(row =>
     PixelPreset(LanguageMapContentId(s"spec/$row"), BinaryPixelImage.fromRows(Seq(row)))), secrets = Seq(1, 2))
+
+  test("a stored game reads back") {
+    val text = """{"rounds":[{"opened":[{"row":0,"column":2}],"guesses":[0,1]},{}]}"""
+    val answer = PixelGuessingAnswer(Seq(GuessingRound(Seq(PixelPosition(0, 2)), Seq(0, 1)), GuessingRound(Nil, Nil)))
+    assertEquals(JsonText.read[PixelGuessingAnswer](text), answer)
+    assertEquals(JsonText.write(answer), text)
+  }
 
   test("open fields and wrong guesses rule pictures out, and the right guess ends the round") {
     val first = game.play(game.defaultValue, 0, _.open(PixelPosition(0, 0)))

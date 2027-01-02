@@ -127,7 +127,7 @@ Predicting what a program does before running it is one interaction, `PredictRun
 reference. So every kind of question exists once, with its own answer, format and editor. The kinds allowed are one
 union type, `PredictRunInteraction.Prediction` (text, number, choice, places in a picture, sketch), and ungraded, as a check
 would tell the result (`asPrediction`); the companion has a factory method for each kind in use (`withTextPrediction`,
-`withSketchPrediction`, `withDrawingChoice`). The run holds the `program` and its `result` as [derived content](derived-content.md), rendered
+`withDrawingChoice`). The run holds the `program` and its `result` as [derived content](derived-content.md), rendered
 only once it is there. The result is not saved, as it follows from the program.
 
 Its own answer is only whether the program ran. Whether there is a prediction is not saved with it, as it follows from

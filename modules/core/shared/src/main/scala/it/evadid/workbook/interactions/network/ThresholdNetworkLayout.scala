@@ -54,6 +54,12 @@ final case class ThresholdNetworkLayout(layers: Seq[Int], columns: Int, rows: In
   def connections(layer: Int): Seq[Connection] =
     for (from <- 0 until layers(layer - 1); to <- 0 until layers(layer)) yield Connection(layer - 1, from, to)
 
+  /** The neuron `choice` names; none where it names a weight or a network with these layers lacks the neuron. */
+  def chosen(choice: NetworkChoice): Option[NetworkChoice.Neuron] = choice match {
+    case neuron @ NetworkChoice.Neuron(layer, index) => Option.when(layer >= 1 && layers.lift(layer).exists(index < _))(neuron)
+    case NetworkChoice.Weight(_) => None
+  }
+
   def start(connection: Connection): Point[Double] =
     if connection.layer == 1 then Point(card(connection.from).endX, card(connection.from).centerY) else position(connection.layer, connection.from)
 

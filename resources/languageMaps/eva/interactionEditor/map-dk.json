@@ -1213,6 +1213,7 @@
   "NetworkEditor-Origin": "Efter NetVisard af Daniela Andres (CC BY-NC-SA 4.0)",
   "NetworkEditor-File": "NetVisard-fil",
   "NetworkEditor-FileHint": "Netværket som tekstfil, som NetVisard læser og skriver den.",
+  "NetworkEditor-FileHintThresholds": "Netværket som tekstfil. NetVisard selv kan ikke læse den, da det ikke kender tærskelværdier.",
   "NetworkEditor-FileDownload": "Download",
   "NetworkEditor-FileUpload": "Upload",
   "NetworkEditor-FileInvalid": {"template": "Filen er ikke et NetVisard-netværk til dette datasæt, eller den har mere end _ skjulte lag eller _ neuroner pr. skjult lag."}
