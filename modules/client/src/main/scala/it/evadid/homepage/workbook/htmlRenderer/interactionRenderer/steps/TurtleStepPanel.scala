@@ -1,5 +1,8 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import it.evadid.core.datastructures.state.LoadableSignals
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -12,7 +15,7 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.{LineResult, RenderedAngle, RenderedLine}
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.ProgramRunRequest
@@ -27,11 +30,11 @@ import scala.concurrent.duration.FiniteDuration
   * run `run` asks for, from the program's start or a call such as a shape test makes.
   */
 final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapContentId => Signal[String],
-    status: LatestResultStatus.Labels, delay: FiniteDuration = ProgramAnalyzer.restingDelay,
-    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, target: Option[TurtleGraphic] = None,
+    status: LatestResultStatus.Labels, delay: FiniteDuration = PreviewRuns.restingDelay,
+    forms: ProgramForms = PageWorkers.programForms, target: Option[TurtleGraphic] = None,
     run: ProgramRunRequest = ProgramRunRequest()) extends HtmlAppElement {
   // The shared analysis worker runs the program once the answer has rested; step navigation stays immediate.
-  private val latest = analyzer.latestOf(source, run, delay.toMillis.toInt)(_.drawingRun)
+  private val latest = LoadableSignals.latestResultOf(source, delay.toMillis.toInt)(forms.analysis(_, run).map(_.previewRun))
 
   private val shown = latest.map(Some(_))
 

@@ -54,7 +54,7 @@ class WorkbookReadingOrderSpec extends FunSuite {
     assertEquals(workbook.taskNumbers, Map(ElementId("first") -> "0.1", ElementId("later-container") -> "1.1"))
   }
 
-  test("sections depending on more than their predecessor form a graph in rows by depth; a plain chain or none is linear") {
+  test("sections depending on more than their predecessor form a graph; a plain chain or none is linear") {
     def section(id: String, required: WorkbookSection*) = WorkbookSection(ElementId(id), WorkbookSectionMetadata(title(id), required), Seq.empty)
 
     val a = section("a")
@@ -64,7 +64,6 @@ class WorkbookReadingOrderSpec extends FunSuite {
     val e = section("e", d)
     val graph = SectionDependencies(Seq(a, b, c, d, e))
     assert(!graph.isLinear)
-    assertEquals(graph.rows.map(_.map(_.sectionId)), Seq(Seq(ElementId("a")), Seq(ElementId("b"), ElementId("c")), Seq(ElementId("d")), Seq(ElementId("e"))))
     assertEquals(graph.edges.filterNot(_.required), Seq(SectionDependencies.Edge(ElementId("a"), ElementId("c"), required = false)))
 
     val chain = Seq(section("x"), section("y", section("x")), section("z", section("y")))

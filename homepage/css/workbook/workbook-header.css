@@ -55,13 +55,16 @@
    rail's section menu. Each section an oval with one point per task (coloured like the menu's, below), below it the
    section's number, for the current section followed by as much of its title as fits under the oval; the whole title
    appears below on hover or keyboard focus without moving anything. Each oval is a framed choice (generic/controls.css),
-   the current section's framed in the text colour. Columns follow the sections' dependencies, each centred vertically.
+   the current section's framed in the text colour. Where the sections'
+   dependencies branch, arrows show them.
    A small chevron below collapses the path; it points up to collapse and down to expand. */
 
 .section-path-area {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    /* A path wider than the page starts at its left edge, where scrolling reaches it. */
+    align-items: safe center;
+    max-width: 100%;
     gap: var(--space-sm);
     margin-bottom: calc(-1 * var(--space-md));
 }
@@ -77,11 +80,15 @@
     display: none;
 }
 
-.section-path__column {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: var(--space-sm);
+/* With arrows between the ovals, only these are the graph's boxes; their labels hang below. */
+.section-path .graph-pane {
+    width: var(--graph-width);
+    margin-bottom: var(--space-lg);
+    color: var(--color-text-secondary);
+}
+
+.section-path .graph-pane .section-path__slot {
+    height: 1.5rem;
 }
 
 .section-path__slot {
@@ -98,6 +105,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-xs);
+    flex: none;
     min-width: 3.5rem;
     height: 1.5rem;
     padding: 0 var(--space-sm);
@@ -647,7 +655,7 @@ label.settings-page__row { cursor: pointer; }
     color: var(--color-background-neutral);
 }
 
-.section-graph__line--done {
+.section-line--done {
     color: var(--color-background-colored-correct);
 }
 

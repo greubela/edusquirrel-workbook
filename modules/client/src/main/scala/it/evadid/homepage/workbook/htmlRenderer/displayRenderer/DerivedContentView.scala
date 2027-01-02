@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
+import it.evadid.homepage.control.singletons.PageWorkers
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource, WorldSource}
@@ -12,19 +13,19 @@ import it.evadid.homepage.webElements.editor.code.eva.CodeView
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorLabels
 import it.evadid.vm.conversion.Consequence
 import it.evadid.homepage.webElements.editor.code.eva.program.{PreviewRuns, ProgramRunState, ProgramTraceSource, ProgrammingExecutionPanel}
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.clustering.NeighbourFigure
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{RobotStepPanel, SortStepPanel, TurtleStepPanel}
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{CompareShapePreview, StaticTurtleDrawing, TurtleDrawingScenes, TurtleJsxGraphRenderer}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{CompareShapePreview, StaticTurtleDrawing, TurtleJsxGraphRenderer}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel}
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeComparison
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ShapeComparison, TurtleDrawingScenes}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.execution.{ModuleInputs, ProgramEntry, ProgramRunRequest}
 
@@ -56,10 +57,10 @@ object DerivedContentView {
   /** Resolves sources for content shown in the line or editor of `own`, a programming exercise showing `ownAnswer`
     * (the bound answer, or a submitted one on the grading page), or outside any exercise. References name exercises of
     * the open workbook ([[it.evadid.workbook.elements.structure.ContentReferences]]), which checked them on loading; a
-    * source that cannot be resolved (no workbook open) shows nothing. Programs are analysed by `analyzer`.
+    * source that cannot be resolved (no workbook open) shows nothing. Programs are analysed by `forms`.
     */
   final case class Sources(fullInfo: FullInfo, own: Option[(ProgrammingExercise, Signal[ProgrammingState])] = None,
-      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) {
+      forms: ProgramForms = PageWorkers.programForms) {
     private[DerivedContentView] def exercise(elementId: ElementId): Option[ProgrammingExercise] =
       fullInfo.current.workbookInfo.flatMap(_.loadedWorkbook.contentReferences.exercise(elementId))
 
@@ -112,20 +113,20 @@ object DerivedContentView {
       case ContentView.Drawing(source, markedLine) => sources.drawing(source).map {
         case ResolvedDrawing.Graphic(graphic, _, _) => known(graphic)(board(_, markedLine, name, fullInfo.signals.textSignal(TurtleJsxGraphRenderer.ResetViewLabel)))
         case ResolvedDrawing.Image(image) => HtmlImageElement(fullInfo, image).getDomElement()
-        case ResolvedDrawing.Drawn(program) => StaticTurtleDrawing(program.state, fullInfo.signals.messages, sources.analyzer, program.run).getDomElement()
+        case ResolvedDrawing.Drawn(program) => StaticTurtleDrawing(program.state, fullInfo.signals.messages, program.run, sources.forms).getDomElement()
       }
       case ContentView.Comparison(actual, target) => for {
         program <- sources.program(actual)
         target <- sources.graphic(target)
-      } yield known(target.graphic)(CompareShapePreview(fullInfo, program.state, _, target.comparison, analyzer = sources.analyzer,
+      } yield known(target.graphic)(CompareShapePreview(fullInfo, program.state, _, target.comparison, forms = sources.forms,
         entry = target.entry).getDomElement())
       case ContentView.Steps(program, frame) => sources.program(program).map { resolved =>
         def panel(target: Option[TurtleGraphic], run: ProgramRunRequest) = new TurtleStepPanel(resolved.state, id => fullInfo.signals.textSignal(id), status,
-          analyzer = sources.analyzer, target = target, run = run).getDomElement()
+          forms = sources.forms, target = target, run = run).getDomElement()
         frame.flatMap(sources.graphic).fold(panel(None, resolved.run))(target => known(target.graphic)(graphic => panel(Some(graphic), ProgramRunRequest(target.entry))))
       }
       case ContentView.Console(program) => sources.program(program).flatMap(resolved =>
-        resolved.exercise.map(exercise => console(fullInfo, exercise, resolved.state, sources.analyzer)))
+        resolved.exercise.map(exercise => console(fullInfo, exercise, resolved.state, sources.forms)))
       case ContentView.Data(program, dataView) => sources.program(program).map(resolved =>
         new ProgramDataPreview(resolved.state, dataView, sources.runs(resolved), id => fullInfo.signals.textSignal(id), status).getDomElement())
       case ContentView.DataSteps(program, dataView) => for {
@@ -171,9 +172,9 @@ object DerivedContentView {
       TurtleDrawingScenes.highlightedLineScene(graphic, _)).toOption.map(TurtleJsxGraphRenderer.render(_, name, resetText)))
 
   /** The console of `exercise`'s run, which Eva's program output tab shares: what Run executes is `answer` itself. */
-  private def console(fullInfo: FullInfo, exercise: ProgrammingExercise, answer: Signal[ProgrammingState], analyzer: ProgramAnalyzer): Element = {
+  private def console(fullInfo: FullInfo, exercise: ProgrammingExercise, answer: Signal[ProgrammingState], forms: ProgramForms): Element = {
     val labels = EvaEditorLabels.fromContent(fullInfo.signals.textSignal, fullInfo.signals.messages)
-    val run = ProgramRunState.shown(ProgramRunState.of(answer, Val(Some(Seq.empty[StructurePath])), Val(Consequence.Unchanged), analyzer), labels)
+    val run = ProgramRunState.shown(ProgramRunState.of(answer, Val(Some(Seq.empty[StructurePath])), Val(Consequence.Unchanged), forms), labels)
     // Eva's colours, without its shell.
     div(cls := "editor-appearance", ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger,
       fullInfo.homepage.structureEditorConfig.runnerVar).map(ProgrammingExecutionPanel(run, labels.execution, _).getDomElement()))

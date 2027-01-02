@@ -75,6 +75,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     "workbookImageRecognition" -> "image-everyday-find-cats-marks",
     "workbookFaceRecognition" -> "face-s3-count-groups",
     "workbookImageRecognition" -> "image-pixel-experiment",
+    "workbookImageRecognition" -> "image-binary-pixels-guessing-game-rounds",
     "workbookImageRecognition" -> "image-pool-neuron",
     "EmbroideryWorkbook" -> "embroidery-explore-counting",
     "EmbroideryWorkbook" -> "embroidery-condition-run",

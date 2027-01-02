@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 
+import it.evadid.workbook.interactions.programming.forms.ShownCode
 import it.evadid.homepage.webElements.editor.EditorShell
 import it.evadid.workbook.elements.WorkbookContent
 
@@ -71,7 +72,7 @@ object ProgrammingExerciseLine {
     val exercise = part.interaction
     InteractionRow("code", InteractionRow.Entry(Val(UiIcon.Source), WorkbookLabel.InteractionRow("Code"),
       fullInfo.signals.textSignal(WorkbookLabel.InteractionRow("CodeTooltip"))), () => InteractionRow.Columns(
-      div(cls := "code-transfers", EvaProjectControls.lineTransfers(answer, config.enabledLanguages.filter(CodeView.previewLanguages.contains),
+      div(cls := "code-transfers", EvaProjectControls.lineTransfers(answer, config.enabledLanguages.filter(ShownCode.languages.contains),
         WorkbookEvaEditor.environment(fullInfo, exercise), Val(config),
         fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs")), offersDrawing,
         ProgramRunRequest(inputs = ProgramRunAnnotator.inputsOf(exercise)))),

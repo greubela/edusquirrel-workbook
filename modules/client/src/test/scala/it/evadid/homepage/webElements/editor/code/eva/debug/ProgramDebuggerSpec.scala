@@ -80,7 +80,7 @@ class ProgramDebuggerSpec extends EditorDomSuite {
 
   test("the debugger shows each recorded step: the line that runs next, the calls' variables and the output so far, then the final state") {
     val recorded = Recorded()
-    val debugger = ProgramDebugger(recorded.annotation, LocalWorker.analyzer(), labels.debugger, labels.execution, Val(false), div())
+    val debugger = ProgramDebugger(recorded.annotation, LocalWorker.programForms(), labels.debugger, labels.execution, Val(false), div())
     val element = debugger.getDomElement()
     val close = mount(element)
     val root = element.ref
@@ -123,7 +123,7 @@ class ProgramDebuggerSpec extends EditorDomSuite {
     val view = Var(EditorView.Edit)
     val config = Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Class))
     val context = EvaTestContext(labels).copy(views = EvaEditorContext.Views(view.signal, view.set, Some(recorded.annotation)),
-      analyzer = LocalWorker.analyzer())
+      forms = LocalWorker.programForms())
     val views = PythonComponentLanguage.forEvaTab.content(EvaEditorTab.Binding(Var(program), config, context)) match {
       case found: EditorViews => found
       case other => fail(s"Python's tab shows no debugger: $other")
@@ -147,7 +147,7 @@ class ProgramDebuggerSpec extends EditorDomSuite {
 
   test("a program of several files shows the running file at each step, a tab or a call shows its file until the next step") {
     val recorded = Recorded(filesSteps, files)
-    val debugger = ProgramDebugger(recorded.annotation, LocalWorker.analyzer(), labels.debugger, labels.execution, Val(false), div())
+    val debugger = ProgramDebugger(recorded.annotation, LocalWorker.programForms(), labels.debugger, labels.execution, Val(false), div())
     val element = debugger.getDomElement()
     val close = mount(element)
     val root = element.ref

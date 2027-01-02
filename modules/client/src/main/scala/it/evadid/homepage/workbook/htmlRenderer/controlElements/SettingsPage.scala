@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.workbook.interactions.programming.forms.ShownCode
 import it.evadid.workbook.elements.structure.WorkbookLevel
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.ElementCard
@@ -8,7 +9,6 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId
 import it.evadid.vm.execution.ProgramEngine
 import it.evadid.workbook.session.user.UserConfig
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.editor.code.eva.CodeView
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionLabels
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{flowchartShownVar, privateMembersShownVar, runnerVar, silentWarningsShownVar, structureButtonsShownVar}
 import it.evadid.evacuation.core.graphic.spritemap.SpriteMapResourceIdentifier
@@ -88,7 +88,7 @@ final case class SettingsPage(fullInfo: FullInfo) {
         none(human, preferHuman) +: AppLanguage.humanLanguages.map(language =>
           LanguageSelectionLine.flagChoice(language, human.map(_.contains(language)), () => preferHuman(Some(language)))))),
       row(text(WorkbookLabel.Settings("PreferredProgrammingLanguage")), Some(text(WorkbookLabel.Settings("PreferredHint"))), div(cls := "select-programming-language-line",
-        none(programming, preferProgramming) +: CodeView.previewLanguages.map(language =>
+        none(programming, preferProgramming) +: ShownCode.languages.map(language =>
           ProgrammingLanguageSelectionLine.choice(language, programming.map(_.contains(language)), () => preferProgramming(Some(language)))))),
       row(text(WorkbookLabel.Settings("PreferredLevel")), Some(text(WorkbookLabel.Settings("PreferredHint"))), div(cls := "select-level-line",
         none(level, preferLevel) +: WorkbookLevel.values.toSeq.map(choice =>

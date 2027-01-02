@@ -79,7 +79,7 @@ object CodeComponentEvaTab {
       if offered.isEmpty then edit
       else EditorViews(views.shown, {
         case EditorView.Edit => edit
-        case EditorView.Debug => views.steps.fold(edit)(ProgramDebugger(_, context.analyzer, context.labels.debugger, context.labels.execution,
+        case EditorView.Debug => views.steps.fold(edit)(ProgramDebugger(_, context.forms, context.labels.debugger, context.labels.execution,
           binding.fractionalConfig.signal.map(_.showFlowchartGutter).distinct, toolbar(EditorView.Debug)))
         case EditorView.Live => views.live.fold(edit)(LiveBench(view(binding.answer).signal, _, context.labels.live,
           componentLanguage(context).labels.uml, context.labels.messages, context.appearance, toolbar(EditorView.Live)))
@@ -91,7 +91,7 @@ object CodeComponentEvaTab {
       val environment = context.environment
       CodeComponentEditor(componentLanguage(context), context.logger, view(binding.answer), context.loading,
         appearance = Some(context.appearance), config = binding.fractionalConfig, conversionFailure = context.conversionFailure,
-        analyzer = context.analyzer, conversion = context.conversion,
+        forms = context.forms, conversion = context.conversion,
         humanLanguage = environment.humanLanguage,
         partialAnswer = environment.partialAnswer.map(view), temporaryAnswer = environment.temporaryAnswer.map(view),
         commitRequests = context.commitRequests,

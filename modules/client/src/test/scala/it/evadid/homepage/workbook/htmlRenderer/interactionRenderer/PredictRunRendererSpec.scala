@@ -30,7 +30,7 @@ class PredictRunRendererSpec extends UiDomSuite {
 
   test("the result is covered until the program runs after a prediction, which then can no longer be changed") {
     inOpenWorkbookAsync(run) {
-      mountedAsync(div(HtmlPredictRunRenderer(LocalWorker.analyzer()).render(pageInfo, run).getDomElement())) { root =>
+      mountedAsync(div(HtmlPredictRunRenderer(LocalWorker.programForms()).render(pageInfo, run).getDomElement())) { root =>
         def start = one(root, ".predict-run__cover button").asInstanceOf[dom.html.Button]
 
         def prediction = one(root, ".predict-run__prediction")
@@ -74,7 +74,7 @@ class PredictRunRendererSpec extends UiDomSuite {
         InteractionHistoryJson.fromHistory(interaction.interactionFormat, InteractionHistory[F](interaction.interactionFormat,
           InteractionEvents(Set(AnswerChangedEvent[F](answer, saved, UpdateImportance.MAJOR)))))
 
-      mounted(div(HtmlPredictRunRenderer(LocalWorker.analyzer()).render(pageInfo, run).getDomElement())) { root =>
+      mounted(div(HtmlPredictRunRenderer(LocalWorker.programForms()).render(pageInfo, run).getDomElement())) { root =>
         pageInfo.interactions.restoreHistory(BasicLogger(), guess, history(guess)("eine Linie"))
         pageInfo.interactions.restoreHistory(BasicLogger(), run, history(run)(true))
         assertEquals((all(root, ".static-turtle-drawing").size, all(root, ".predict-run__cover").size), (1, 0))

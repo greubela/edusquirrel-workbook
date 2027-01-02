@@ -53,7 +53,10 @@ final case class ProgrammingExercise(
     AllowedChanges.definitions(initProgram.toBeExpression.expression).exists(_.signature.reference == function),
     s"The starting program does not define ${AllowedChanges.label(function)}."))
   override val defaultValue = initProgram
-  override val gradingElements: Seq[ProgrammingTestGrader] =
+  /** Read from the starting program, hence only once something asks for the checks: building a workbook reads no program
+    * ([[AllowedChanges]] of named functions aside, which are looked up at once).
+    */
+  override lazy val gradingElements: Seq[ProgrammingTestGrader] =
     if editorConfig.readOnly then graders.availableGraders
     else graders.availableGraders ++ CommandUsageGrader.forLimits(elementId, editorConfig.maxCommandUsage) :+
       // Restricted language constructs guide the learner; a program using others still solves the task.
@@ -64,7 +67,7 @@ final case class ProgrammingExercise(
           keepGivenFunctions = editorConfig.keepGivenFunctions))
   override val annotationElements = ProgramTraceAnnotator.all(inputs)
   // Palette and protection diagnostics are not task-completion evidence: a valid program alone does not solve a task.
-  override val scaffoldingElements = graders.copy(availableGraders = gradingElements.filterNot {
+  override lazy val scaffoldingElements = graders.copy(availableGraders = gradingElements.filterNot {
     case _: ProgrammingPermissionsGrader | _: ProtectedFunctionsGrader => true
     case _ => false
   }).scaffoldersFor(defaultValue)
@@ -75,7 +78,7 @@ final case class ProgrammingExercise(
     * exercise's shape, which its line compares with. [[DrawingSource.TargetOf]] refers to one by its test ID. A free
     * drawing ([[ShapeTarget.AnyDrawing]]) has no target.
     */
-  lazy val shapeGraders: Seq[RecreateShapeGrader] = gradingElements.collect {
+  lazy val shapeGraders: Seq[RecreateShapeGrader] = graders.availableGraders.collect {
     case grader: RecreateShapeGrader if grader.target.hasDrawing => grader
   }
 
@@ -88,7 +91,7 @@ final case class ProgrammingExercise(
   /** The graders whose robot worlds the exercise's answer recreates, in order, one per start world. A [[it.evadid.workbook.elements.WorldSource]] refers to one by
     * its test ID.
     */
-  lazy val worldGraders: Seq[RecreateWorldGrader] = gradingElements.collect { case grader: RecreateWorldGrader => grader }
+  lazy val worldGraders: Seq[RecreateWorldGrader] = graders.availableGraders.collect { case grader: RecreateWorldGrader => grader }
 
   /** The world grader `testId` ([[worldGraders]]). */
   def worldGrader(testId: String): Option[RecreateWorldGrader] = worldGraders.find(_.testId == testId)

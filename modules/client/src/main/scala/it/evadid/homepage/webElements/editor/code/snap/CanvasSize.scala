@@ -14,11 +14,6 @@ private[snap] object CanvasSize:
 
   def height(canvas: dom.HTMLCanvasElement): Double = canvas.asInstanceOf[js.Dynamic].height.asInstanceOf[Double]
 
-  /** Whole pixels for the Int setters. */
-  def roundedWidth(canvas: dom.HTMLCanvasElement): Int = math.round(width(canvas)).toInt
-
-  def roundedHeight(canvas: dom.HTMLCanvasElement): Int = math.round(height(canvas)).toInt
-
   /** Whether the bitmap differs from `width` x `height`; retina rounding stays below one pixel. */
   def differs(canvas: dom.HTMLCanvasElement, width: Int, height: Int): Boolean =
     math.abs(this.width(canvas) - width) >= 1 || math.abs(this.height(canvas) - height) >= 1

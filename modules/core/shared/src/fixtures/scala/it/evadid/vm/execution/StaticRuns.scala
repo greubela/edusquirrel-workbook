@@ -8,7 +8,7 @@ import it.evadid.vm.state.ProgrammingStateBeExpression
 
 /** Runs of the static interpreter ([[BeProgramInterpreter.run]]) for specs of the interpreter and of what programs do.
   * Product code runs programs only through a request to an engine
-  * ([[it.evadid.workbook.abstractions.ExecutionContextInformation.run]]).
+  * ([[it.evadid.workbook.interactions.programming.forms.ProgramForms.run]]).
   */
 object StaticRuns {
 
