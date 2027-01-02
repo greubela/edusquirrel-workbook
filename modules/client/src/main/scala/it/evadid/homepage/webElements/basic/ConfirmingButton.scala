@@ -33,7 +33,7 @@ object ConfirmingButton {
   /** Copies `text` to the clipboard. */
   def copying(icon: UiIcon, text: () => String, labels: Labels, modifiers: Modifier[Button]*): Button =
     apply(icon, labels.copy, () => Try(dom.window.navigator.clipboard.writeText(text()).toFuture).fold(Future.failed, identity)
-      .map(_ => Outcome.Done(labels.copied)).recover(_ => Outcome.Failed(labels.failed)), modifiers*)
+      .map(_ => Outcome.Done(labels.copied)).recover(_ => Outcome.Failed(labels.failed)), modifiers *)
 
   def apply(icon: UiIcon, ready: Signal[String], act: () => Future[Outcome], modifiers: Modifier[Button]*): Button = {
     val shown = Var(Option.empty[Outcome])
@@ -49,7 +49,8 @@ object ConfirmingButton {
       title <-- tooltip, aria.label <-- tooltip,
       child <-- shown.signal.map(_.fold(icon) {
         case Outcome.Done(_) => UiIcon.Copied
-        case Outcome.Failed(_) | Outcome.Asking(_, _) => UiIcon.Warning
+        case Outcome.Failed(_) => UiIcon.Error
+        case Outcome.Asking(_, _) => UiIcon.Warning
       }).distinct.map(_.element),
       onClick --> (_ => shown.now() match {
         case Some(Outcome.Asking(_, confirmed)) => shown.set(Some(confirmed()))

@@ -133,13 +133,6 @@
     border-color: var(--control-accent);
     color: var(--control-accent);
 }
-/* Its icon warns, as Run's and the tabs' do, while committing would make relevant changes. */
-/* Run warns while committing the drafts first would make relevant changes: a small warning icon beside its own, as a
-   language tab shows it; its tooltip and description list the changes. */
-/* Run's warning icon has the size of Run's own; the tooltip lists what running changes. */
-.programming-execution__warning {
-    color: var(--editor-warning-ink, currentColor);
-}
 /* The console's actions: Run (or Stop, which takes its place) and Debug, side by side. */
 .programming-execution { container: eva-console / inline-size; }
 .programming-execution > .eva-editor__segments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -493,10 +486,10 @@ td:has(> .number-reading) { position: relative; }
     background: rgba(127, 127, 127, 0.16);
 }
 .edusquirrel-code-mirror .cm-edusquirrel-line-note {
-    color: rgb(var(--edusquirrel-diag-warning));
+    color: var(--color-sign-warning);
 }
 .edusquirrel-code-mirror .cm-edusquirrel-line-error {
-    color: rgb(var(--edusquirrel-diag-error));
+    color: var(--color-sign-error);
 }
 /* Information is no warning: drawn in the gutter's own (neutral) text colour. */
 .edusquirrel-code-mirror .cm-edusquirrel-line-info {

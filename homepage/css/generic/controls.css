@@ -116,15 +116,8 @@
     height: 17px;
     border-radius: 50%;
 }
-.availability-sign > .ui-icon { width: 11px; height: 11px; }
-.availability-sign--warning {
-    background: var(--editor-warning-border, var(--color-yellow-4));
-    color: var(--editor-warning-ink, var(--color-yellow-12));
-}
-.availability-sign--blocked {
-    background: var(--color-accent-error);
-    color: var(--color-surface-base);
-}
+.availability-sign > .ui-icon { width: 15px; height: 15px; }
+.availability-sign--pending > .ui-icon { width: 11px; height: 11px; }
 .availability-sign--pending { animation: html-tabs-analysing 1.6s ease-in-out infinite; }
 
 /* What a control explains or summarizes while hovered or focused (HoverBox): a popover in the top layer, placed by the
@@ -156,7 +149,8 @@
     box-shadow: none;
 }
 .hover-box--stack:popover-open { display: grid; gap: var(--space-xs); }
-.hover-box__part--error {
+.hover-box__part--error,
+.availability-explanation--blocked[popover] {
     --error: var(--editor-error, var(--color-accent-error));
     border-color: color-mix(in srgb, var(--error) 45%, transparent);
     background: color-mix(in srgb, var(--error) 8%, var(--editor-code-surface, var(--color-surface-base)));
@@ -165,7 +159,6 @@
 .hover-box--below { translate: 0 var(--space-xs); }
 .hover-box--above { translate: -100% calc(-100% - var(--space-xs)); }
 .hover-box--beside { translate: var(--space-xs) 0; }
-.availability-explanation--blocked { color: var(--color-accent-error); }
 /* Neutral: a box that explains without warning (a control waiting, a summary). */
 :is(.availability-explanation--pending[popover], .hover-box--neutral[popover], .hover-box__part--info) {
     border-color: var(--editor-border, var(--color-border-soft));
@@ -234,6 +227,10 @@
     -webkit-mask: var(--icon) center / contain no-repeat;
     mask: var(--icon) center / contain no-repeat;
 }
+
+/* The signs of warnings and errors: one color each, wherever they stand. */
+.ui-icon--warning { color: var(--color-sign-warning); }
+.ui-icon--error { color: var(--color-sign-error); }
 
 /* Logos keep their own colors. */
 .ui-icon--logo {

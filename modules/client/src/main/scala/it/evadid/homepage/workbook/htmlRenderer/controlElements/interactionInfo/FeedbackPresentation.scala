@@ -23,7 +23,7 @@ private[htmlRenderer] object FeedbackPresentation {
     case Partial extends Tone("partial", UiIcon.FeedbackPartial, WorkbookLabel.GradingStatus("PartiallyCorrect"))
     case Incorrect extends Tone("incorrect", UiIcon.FeedbackFailed, WorkbookLabel.GradingStatus("Incorrect"))
     case Pending extends Tone("pending", UiIcon.FeedbackPending, WorkbookLabel.GradingStatus("Pending"))
-    case Error extends Tone("error", UiIcon.FeedbackError, WorkbookLabel.GradingStatus("ExecutionError"))
+    case Error extends Tone("error", UiIcon.Error, WorkbookLabel.GradingStatus("ExecutionError"))
     case Neutral extends Tone("neutral", UiIcon.FeedbackNotRun, WorkbookLabel.GradingStatus("NotRequested"))
   }
 

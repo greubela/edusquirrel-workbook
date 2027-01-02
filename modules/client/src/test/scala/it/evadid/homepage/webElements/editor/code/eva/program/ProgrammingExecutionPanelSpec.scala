@@ -370,7 +370,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
     def description = panel.ref.querySelector("#" + runButton.getAttribute("aria-describedby")).textContent
 
-    def warned = runButton.querySelector(".programming-execution__warning") != null
+    def warned = runButton.querySelector(".ui-icon--warning") != null
 
     pollUntil(!runButton.disabled, "the worker analysed the program").map { _ =>
       assertEquals((warned, description), (false, ""))
@@ -404,7 +404,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     def description = panel.ref.querySelector("#" + runButton.getAttribute("aria-describedby")).textContent
 
     pollUntil(!runButton.disabled, "the program runs up to what cannot be read").map { _ =>
-      assert(runButton.querySelector(".programming-execution__warning") != null, "warned of where it stops")
+      assert(runButton.querySelector(".ui-icon--warning") != null, "warned of where it stops")
       val stops = "stops at:\n• line 4: " + InteractionEditorTexts.english("message-unreadable").filledIn(Seq("int y = = ;")) + "\n\n"
       assert(description.startsWith(stops) && description.endsWith("\n• something"), description)
     }.andThen(_ => close())
@@ -444,13 +444,13 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val close = mount(panel)
     val runButton = run(panel.ref)
     pollUntil(!runButton.disabled, "the fixed program runs, though the committed one cannot").flatMap { _ =>
-      assert(runButton.querySelector(".programming-execution__warning") != null, "warned of what running changes")
+      assert(runButton.querySelector(".ui-icon--warning") != null, "warned of what running changes")
       forced.set(broken)
       pollUntil(runButton.disabled && text(panel.ref, "[role=status]").startsWith("unavailable"),
         "the broken program cannot run: " + text(panel.ref, "[role=status]"))
     }.map { _ =>
       assert(text(panel.ref, "[role=status]").startsWith("unavailable\n• line 2: "), "the reason names what cannot be read, at its line")
-      assert(runButton.querySelector(".programming-execution__warning") == null, "a blocked run warns of nothing")
+      assert(runButton.querySelector(".ui-icon--warning") == null, "a blocked run warns of nothing")
     }.andThen(_ => close())
   }
 
@@ -459,6 +459,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     // Reasons in their language-free form, as no language map is loaded.
     def lines(annotation: FeedbackState[ProgramRunRecord], stoppedAt: String = ProgrammingExecutionPanel.raisedAt) =
       ProgrammingExecutionPanel.lines(annotation, _.technical, stoppedAt)
+
     val trace = ProgramRunRecord.Console(ProgramRunRequest(), ExecutionOutcome.Completed, ProgramLog(Vector(entry(ProgramLogKind.Output, "a"),
       entry(ProgramLogKind.Call, "Turtle -> left(90)"), entry(ProgramLogKind.Call, "Turtle -> forward(1)"), entry(ProgramLogKind.Error, "warning\n"),
       entry(ProgramLogKind.Output, "b"))))
@@ -481,6 +482,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     // Reasons in their language-free form, as no language map is loaded.
     def lines(annotation: FeedbackState[ProgramRunRecord], stoppedAt: String = ProgrammingExecutionPanel.raisedAt) =
       ProgrammingExecutionPanel.lines(annotation, _.technical, stoppedAt)
+
     def failed(log: Seq[ProgramLogEvent], message: String) =
       FeedbackState.Ended(FeedbackOutcome.Completed(ProgramRunRecord.of(ProgramRunRequest(), log, ExecutionOutcome.Failed(message))), Instant.EPOCH)
 

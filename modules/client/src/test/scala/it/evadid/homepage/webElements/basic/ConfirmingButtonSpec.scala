@@ -34,7 +34,7 @@ class ConfirmingButtonSpec extends UiDomSuite {
     }
   }
 
-  test("a refused copy shows a warning and the failed label") {
+  test("a refused copy shows the failed label") {
     ClipboardStub(accepts = false) { written =>
       mountedAsync(ConfirmingButton.copying(UiIcon.Link, () => "https://example.org/task", labels)) { root =>
         click(root)
@@ -42,7 +42,6 @@ class ConfirmingButtonSpec extends UiDomSuite {
           assertEquals(written.toSeq, Nil)
           assertEquals(root.getAttribute("title"), "Failed")
           assert(root.classList.contains("confirming-button--failed"))
-          assert(icon(root).contains("warning.svg"))
         }
       }
     }

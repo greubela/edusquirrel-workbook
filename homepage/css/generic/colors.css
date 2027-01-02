@@ -251,6 +251,9 @@
     --color-accent-success: var(--color-green-5);
     --color-accent-error: var(--color-red-5);
     --color-accent-warning: var(--color-yellow-8);
+    /* The signs of warnings and errors (UiIcon), as on roads: an orange triangle, a red octagon */
+    --color-sign-warning: #d96300;
+    --color-sign-error: #b42337;
     /* Feedback panel tones (interaction-feedback.css) */
     --feedback-correct: var(--color-green-7);
     --feedback-correct-surface: color-mix(in srgb, var(--color-green-5) 12%, var(--color-surface-base));
@@ -495,6 +498,8 @@
     --editor-console-ink: #7ee787;
     --editor-console-error: #ff8a8a;
     --editor-console-warning: #e3b341;
+    --color-sign-warning: #ffa040;
+    --color-sign-error: #ff7d8b;
     --editor-console-trace: #7d8590;
 }
 

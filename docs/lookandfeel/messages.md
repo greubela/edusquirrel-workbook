@@ -7,15 +7,18 @@ The model behind these rules (diagnostics, consequences, severities, translation
 
 | Place | Shows | Never shows |
 | --- | --- | --- |
-| **Text** (underline + gutter sign) | Diagnostics of the shown state: Error red, Warning yellow, Info neutral; silent warnings only while the setting enables them, else invisible. After a short pause while typing ([latest results](../project/latest-results-while-typing.md#ux)). | Consequences of actions not taken |
+| **Text** (underline + gutter sign) | Diagnostics of the shown state: Error red, Warning orange, Info neutral; silent warnings only while the setting enables them, else invisible. After a short pause while typing ([latest results](../project/latest-results-while-typing.md#ux)). | Consequences of actions not taken |
 | **Action** (tab, Run, green flag, commit/normalize button) | Its `Consequence`: disabled with the errors when blocked, warning icon with the changes, nothing when unchanged. Tooltip and accessible description carry the same list. | Diagnostics unrelated to the action |
 | **Dialog** | Questions before an action that rewrites the answer (language dialog, pseudo answer, import): the same `Consequence` as the action shows. | Ongoing state of the code |
 | **Notices row** (toolbar) | Only the outcome of an action the student just took: a failed switch or download, or a switch/normalize that changed code. Dismissible; gone when the answer changes. | Diagnostics, questions already shown as dialog |
 | **Result views** (console, preview, debugger) | `LatestResult.Outdated(reason)` with the first error. | Their own copy of a message |
 
+The signs are those of roads, the same everywhere: a warning is an orange triangle (`UiIcon.Warning`), an error a red
+octagon with an exclamation mark (`UiIcon.Error`), also where an action is blocked.
+
 In the text:
 
-- A line has one gutter sign for its errors and warnings, in the color of the worst. Hovering it shows a box each: the
+- A line has one gutter sign for its errors and warnings, that of the worst. Hovering it shows a box each: the
   warnings in yellow, below them the errors in red. Information has a sign of its own with a neutral box.
 - A message that knows its code underlines it too. One known only to be somewhere in a statement marks nothing in the
   text: its sign stands on the statement's first line.

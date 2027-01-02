@@ -74,7 +74,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
       span(child.text <-- textOf("Download")), onClick --> (_ => state.download())))
 
   private val problem = child.maybe <-- state.problem.signal.map(_.map(reason => div(cls := "workbook-editor__problem", role := "alert",
-    UiIcon.Warning.element, span(child.text <-- fullInfo.signals.messageSignal(reason.text)), button(typ := "button", cls := "workbook-editor__button", UiIcon.Close.element,
+    UiIcon.Error.element, span(child.text <-- fullInfo.signals.messageSignal(reason.text)), button(typ := "button", cls := "workbook-editor__button", UiIcon.Close.element,
       aria.label <-- textOf("Dismiss"), onClick --> (_ => state.problem.set(None))))))
 
   // ---- tabs and the section choice

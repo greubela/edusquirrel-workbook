@@ -102,7 +102,7 @@ private[evadid] final class CodeMirrorLineMarkers {
       val warned = flag.filter(text(_, "warning").nonEmpty)
       val (errors, others) = warningNotes.partition(isError)
       val warnings = warned.map(text(_, "warning")).toSeq ++ others.map(text(_, "message"))
-      val warningIcon = (warningNotes.map(text(_, "icon")) ++ warned.map(text(_, "warningIcon"))).find(_.nonEmpty).getOrElse("")
+      val warningIcon = ((errors ++ others).map(text(_, "icon")) ++ warned.map(text(_, "warningIcon"))).find(_.nonEmpty).getOrElse("")
       if flag.isEmpty && warningNotes.isEmpty && warned.isEmpty && information.isEmpty then null
       else new Marker(flag.fold(number)(_.line.toString), flag.fold("")(text(_, "title")), flag.fold("")(text(_, "label")), flag.fold("")(text(_, "icon")),
         flag.fold("")(text(_, "description")), flag.exists(value => text(value, "warning").nonEmpty),

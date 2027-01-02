@@ -398,7 +398,11 @@ object CodeMirrorEditor {
 
     /** As a line gutter note: its line, message and severity, and its sign's icon. */
     def toJsNote: js.Object = js.Dynamic.literal(line = line, message = message, severity = severityName,
-      icon = icon.getOrElse(if severity == Severity.Info then UiIcon.Info else UiIcon.Warning).url).asInstanceOf[js.Object]
+      icon = icon.getOrElse(severity match {
+        case Severity.Error => UiIcon.Error
+        case Severity.Warning => UiIcon.Warning
+        case Severity.Info => UiIcon.Info
+      }).url).asInstanceOf[js.Object]
   }
 
 }

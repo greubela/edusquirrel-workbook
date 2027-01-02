@@ -69,7 +69,7 @@ final class ProgrammingExecutionPanel(
 
     /** Run and Stop of the chosen kind. The button taking the other's place keeps the keyboard focus. */
     def controls: Seq[Modifier[HtmlElement]] = {
-      val runEntry = ProgramRunState.entry(run, labels.run, labelShown = true, "programming-execution__warning")
+      val runEntry = ProgramRunState.entry(run, labels.run, labelShown = true)
       // As a language tab: the warning icon beside Run's own; its tooltip and description list the changes, or say why
       // it cannot run.
       val runButton = button(typ := "button", hidden <-- pending, UiIcon.Run.element, runEntry.button,

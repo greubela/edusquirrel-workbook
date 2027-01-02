@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 
 /** How a control shows its [[Availability]], alike on Eva's language tabs and the download buttons: a warned, waiting or
-  * blocked control carries a sign at its upper right corner (warning, turning hourglass, blocked warning) and explains
+  * blocked control carries a sign at its upper right corner (warning, turning hourglass, error) and explains
   * itself in a [[HoverBox]] below it, in the colors of its sign.
   */
 object AvailabilityMarks {
@@ -33,6 +33,6 @@ object AvailabilityMarks {
     case Availability.Available => None
     case Availability.Warned(_) => Some(UiIcon.Warning -> "availability-sign--warning")
     case Availability.Pending(_) => Some(UiIcon.Analysing -> "availability-sign--pending")
-    case Availability.Disabled(_) => Some(UiIcon.Warning -> "availability-sign--blocked")
+    case Availability.Disabled(_) => Some(UiIcon.Error -> "availability-sign--blocked")
   }
 }

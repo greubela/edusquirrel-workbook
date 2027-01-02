@@ -330,7 +330,6 @@
     padding: 1px var(--space-xs);
     line-height: 1;
     vertical-align: middle;
-    color: var(--editor-console-warning, #c58a00);
     cursor: help;
 }
 .uml-structure-selector .uml-entry__note > .ui-icon {
@@ -387,13 +386,7 @@
 
 /* Like Run, a flag warns while committing the drafts before running would rewrite code; when its row warns already,
    the row's sign stands for both (the flag's tooltip still lists what running changes). */
-.uml-entry__run > .uml-entry__run-warning {
-    width: 1.2em;
-    height: 1.2em;
-    color: var(--editor-console-warning, #c58a00);
-}
-
-.uml-entry:has(> .uml-entry__note) ~ .uml-entry__run > .uml-entry__run-warning {
+.uml-entry:has(> .uml-entry__note) ~ .uml-entry__run > .ui-icon--warning {
     display: none;
 }
 

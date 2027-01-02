@@ -730,7 +730,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         attempts = 1000)
     }.flatMap { _ =>
       assert(described(run).contains("“int y = = ;”"), described(run))
-      assert(run.querySelector(".programming-execution__warning") != null, "Run warns of where it stops")
+      assert(run.querySelector(".ui-icon--warning") != null, "Run warns of where it stops")
       val reason = described(run)
       mode("Diagram")
       pollUntil(dom.document.querySelector(".structure-editor__uml .uml-entry__run") != null && !isDisabled(flag) &&
@@ -740,7 +740,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       mode("Code")
       // A draft fixing main: running converts its compound assignment, so Run warns of it.
       typeInto(textarea, rewriting)
-      pollUntil(!isDisabled(run) && run.querySelector(".programming-execution__warning") != null && !described(run).startsWith(stopsAt),
+      pollUntil(!isDisabled(run) && run.querySelector(".ui-icon--warning") != null && !described(run).startsWith(stopsAt),
         "what running executes can run, warned of what running changes", attempts = 1000)
     }.flatMap { _ =>
       click(run)
@@ -750,7 +750,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       pollUntil(isDisabled(run) && status == left, s"the draft left disables Run: $status", attempts = 1000)
     }.flatMap { _ =>
       assertEquals(described(run), left)
-      assert(run.querySelector(".programming-execution__warning") == null)
+      assert(run.querySelector(".ui-icon--warning") == null)
       click(run)
       assertEquals(requests.now().size, 1, "a disabled Run runs nothing")
       // While the draft leaves its class unread, the diagram shows no flag; a readable draft runs again.

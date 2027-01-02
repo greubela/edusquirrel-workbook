@@ -6,10 +6,11 @@ import it.evadid.core.util.browser.FetchFromRemote
 import it.evadid.vm.conversion.{LanguageMark, LanguageProfile}
 
 /** The workbook's icons, each an SVG file in `resources/icons/`. A single-colour icon is drawn as a CSS mask in the
-  * current text colour, so it follows the theme and the control's state; a `logo` keeps its own colours. Both are
+  * current text colour, so it follows the theme and the control's state; the signs of warnings and errors have the one
+  * colour of their `sign` everywhere, a `logo` keeps its own colours. All are
   * sized by `.ui-icon` and hidden from assistive technology, which reads the control's label instead.
   */
-enum UiIcon(val file: String, val logo: Boolean = false) {
+enum UiIcon(val file: String, val logo: Boolean = false, val sign: Boolean = false) {
   // Actions
   case Run extends UiIcon("run")
   /** Runs a main method: a green flag, kept green like Snap's. */
@@ -81,8 +82,10 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   /** An hourglass: what committing writes is still being analysed. */
   case Analysing extends UiIcon("analysing")
   // Notes
-  /** Something changes, such as the program when switching to a language tab. */
-  case Warning extends UiIcon("warning")
+  /** A triangle, as a warning sign on a road: something changes, such as the program when switching to a language tab. */
+  case Warning extends UiIcon("warning", sign = true)
+  /** An octagon, as a stop sign: something is wrong or refused, such as code that cannot be converted. */
+  case Error extends UiIcon("error", sign = true)
   /** Information that is no warning, such as the shared built-ins a line's code means. */
   case Info extends UiIcon("info")
   /** A turtle: a line of code calls a turtle command. */
@@ -129,7 +132,6 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case FeedbackPartial extends UiIcon("feedback-partial")
   case FeedbackFailed extends UiIcon("feedback-failed")
   case FeedbackPending extends UiIcon("feedback-pending")
-  case FeedbackError extends UiIcon("feedback-error")
   case FeedbackNotRun extends UiIcon("feedback-not-run")
   case FeedbackCheck extends UiIcon("feedback-check")
   case FeedbackHint extends UiIcon("feedback-hint")
@@ -160,7 +162,7 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   def url: String = FetchFromRemote.resourceUrl(s"icons/$file.svg")
 
   /** A new element showing the icon. */
-  def element: HtmlElement = span(cls := (if logo then "ui-icon ui-icon--logo" else "ui-icon"), aria.hidden := true,
+  def element: HtmlElement = span(cls := "ui-icon", cls("ui-icon--logo") := logo, Option.when(sign)(cls := s"ui-icon--$file"), aria.hidden := true,
     styleAttr := s"--icon: url(\"$url\")")
 }
 

@@ -466,8 +466,6 @@ dialog {
 /* A copy or paste confirmed on its button (ConfirmingButton): the check in the success colour, the warning
    in the error colour; a paste waiting for its second click in the accent colour. */
 .confirming-button--done > .ui-icon { color: var(--color-accent-success); }
-.confirming-button--failed > .ui-icon { color: var(--color-accent-error); }
-.confirming-button--asking > .ui-icon { color: var(--color-accent-primary); }
 
 /* ProgrammingExerciseLine's program card: the preview, centred and framed at its own size, which opens the editor on a
    click. Hover only recolours. */

@@ -160,7 +160,7 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     Seq(cls("uml-class__member--main") <-- flagged.map(_.isDefined),
       child.maybe <-- flagged.map(_.map { main =>
         // Named by its label, the flag holds its description itself and stays its row's last element.
-        val run = ProgramRunState.entry(flags.state, labels.runMain, labelShown = false, "uml-entry__run-warning")
+        val run = ProgramRunState.entry(flags.state, labels.runMain, labelShown = false)
         button(tpe := "button", cls := "uml-entry__run", UiIcon.Flag.element, run.button, run.description,
           aria.label <-- labels.runMain.map(text => s"$text: ${main.label}"),
           onClick.stopPropagation --> (_ => flags.run.onNext(main)))

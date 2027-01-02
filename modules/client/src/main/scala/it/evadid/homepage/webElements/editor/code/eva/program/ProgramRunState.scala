@@ -71,14 +71,14 @@ object ProgramRunState {
 
   /** Binds `state` to a run entry, a button running what a run executes: disabled while it cannot run or while `busy`,
     * greyed out then by the shared `run-entry` class, its [[Shown.title]] as tooltip and its [[Shown.explanation]] as
-    * accessible description, and the warning icon (classed `warningClass`) while it warns.
+    * accessible description, and the warning icon while it warns.
     */
-  def entry(state: Signal[Shown], label: Signal[String], labelShown: Boolean, warningClass: String,
+  def entry(state: Signal[Shown], label: Signal[String], labelShown: Boolean,
       busy: Signal[Boolean] = Val(false)): Entry = {
     val descriptionId = s"run-entry-${UUID.randomUUID()}"
     Entry(
       Seq(cls := "run-entry",
-        child.maybe <-- state.map(_.warning.nonEmpty).distinct.map(Option.when(_)(UiIcon.Warning.element.amend(cls := warningClass))),
+        child.maybe <-- state.map(_.warning.nonEmpty).distinct.map(Option.when(_)(UiIcon.Warning.element)),
         title <-- state.combineWith(label).map((value, text) => value.title(text, labelShown)),
         aria.describedBy := descriptionId,
         disabled <-- state.combineWith(busy).map((value, waiting) => waiting || !value.runnable)),
