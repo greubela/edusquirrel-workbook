@@ -158,6 +158,8 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
         TextInteraction(ElementId("image-pixel-reflection")))),
       ExerciseContainer(ElementId("image-binary-pixels-guessing-game-box"), key("guessingGameTitle"), List(
         ContentDisplay.text(ElementId("image-binary-pixels-guessing-game"), key("guessingGame")),
+        PixelGuessingInteraction(ElementId("image-binary-pixels-guessing-game-rounds"), digitPresets, secrets = List(6, 9, 3)),
+        ContentDisplay.text(ElementId("image-binary-pixels-guessing-game-fields"), key("guessingGameFields")),
         TextInteraction(ElementId("image-binary-pixels-guessing-game-answer")))),
       LabeledWorkbookElement.term(ElementId("image-binary-pixels-feature-importance-box"), key("featureImportance")),
       ExerciseContainer(ElementId("image-binary-pixels-network-rows-box"), key("networkRowsTitle"), List(

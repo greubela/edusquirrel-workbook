@@ -153,6 +153,11 @@ points by their group, the answer (`PointGroupsAnswer`) the number of groups and
 compares which points are together, never the colours. It is no `AssignmentInteraction`, whose categories are given:
 here the learner decides how many there are. Looks: [groups of points](../lookandfeel/point-groups.md).
 
+Guessing a covered pixel picture is `PixelGuessingInteraction` (core `interactions/pixel`): the element holds the
+pictures to choose from and the covered one of each round, the answer (`PixelGuessingAnswer`) the fields uncovered and
+the pictures named per round. Which pictures are still possible, whether a round is solved and how many fields it took
+are derived. Looks: [guessing a covered picture](../lookandfeel/pixel-guessing.md).
+
 Items are dragged with pointer events through the client's `PointerDrag` (reorder tasks, the assignment board, marks in
 a picture, SQL blocks), so mouse, touch and pen work alike; matching lines and the block editor have their own pointer
 gestures.
