@@ -42,8 +42,8 @@ object HtmlFindLineRenderer extends AnswerView.Factory[FindLineInteractionFormat
     val program = ProgramToPick(fullInfo, e, answer.answer.signal, workbookLanguage(fullInfo, e),
       Some(chosen => answer.answer.set(FindLineAnswer(Some(chosen)))))
     val preview = WorkbookContentPreview.unframedProgram(program.code)
-    AnswerView.Card(Heading, program.content(preview.content),
-      () => FindLineEditor(answer.answer, () => program.content(program.code())), () => Seq(drawingCard(fullInfo, e)), TaskSidePanel.Checks.InTask, preview.clipped, operatedPreview = true)
+    AnswerView.Card(Heading, AnswerView.Preview.Operated(_ => program.content(preview.content)),
+      () => FindLineEditor(answer.answer, () => program.content(program.code())), () => Seq(drawingCard(fullInfo, e)), TaskSidePanel.Checks.InTask, preview.clipped)
   }
 
   /** The program alone, in the language of the last choice (without one, the workbook's) and around the chosen statement, which cannot be changed

@@ -36,7 +36,8 @@ Every run also records what it called, as a `ProgramEntry`.
   (`ExecutionLimits.unitTest`). A step is an executed line, when counted as when recorded.
 - **`ProgramRunRequest(entry, limits, recording, recordCalls, engine, observe, …)`**: what a run asks for, the engine
   included. `recording` is `Log` (a console run), `Steps` (the debugger's) or `End` (the live mode's: the variables the
-  run ends with, as one last step). `randomSeed` makes Python's `random` give the same numbers in every run. `resolved(state)` names the main method the run starts at (`RunnableProgram.request`), so equal runs have
+  run ends with, as one last step). `randomSeed` makes random numbers the same in every run of an engine; the interpreter draws the
+  same ones also without it (`RandomNumbers`), so that previews keep still, but not the ones Python draws from that seed. `resolved(state)` names the main method the run starts at (`RunnableProgram.request`), so equal runs have
   equal requests and share one annotation record. `observe` asks for `RunObservations`, which only the interpreter
   collects.
 - **`ProgramEngine`**: `Static`, `Pyodide`, or `PyodideOrStatic` (Pyodide where it can run the request, else static,

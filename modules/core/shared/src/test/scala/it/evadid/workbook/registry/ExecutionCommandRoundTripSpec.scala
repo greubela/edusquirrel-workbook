@@ -54,7 +54,7 @@ import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
-import it.evadid.vm.execution.{ExecutionLimits, ProgramEntry, ProgramRecording, ProgramRunRequest}
+import it.evadid.vm.execution.{ExecutionLimits, ProgramRecording, ProgramRunRequest}
 import upickle.default.*
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}

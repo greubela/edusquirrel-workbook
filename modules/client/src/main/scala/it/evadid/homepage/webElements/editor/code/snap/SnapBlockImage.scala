@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
+import it.evadid.core.datastructures.file.FileDescription
 import org.scalajs.dom
-import scala.scalajs.js.URIUtils.encodeURIComponent
 
 /** Where block `number` lies in a block image, as fractions (0 to 1) of the image's width and height. */
 final case class SnapBlockRegion(number: Int, left: Double, top: Double, width: Double, height: Double) {
@@ -24,6 +24,6 @@ final case class SnapBlockImage(svg: String, width: Int, height: Int, regions: V
   def showIn(element: dom.HTMLImageElement): Unit = {
     element.width = width
     element.height = height
-    element.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)
+    element.src = FileDescription.svgDataUrl(svg)
   }
 }

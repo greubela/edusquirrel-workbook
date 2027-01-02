@@ -34,7 +34,7 @@ object FeedbackDemoExercises {
     ProgrammingUnitTestGrader(name, code, GradingImportance.HIDDEN_TEST, Option.when(hint.nonEmpty)(text(hint)))
 
   private def exercise(id: String, start: String, tests: ProgrammingUnitTestGrader*): ProgrammingExercise =
-    ProgrammingExercise(ElementId(prefix + id), ProgrammingStateTextBased.single(Python, start.trim, Set.empty),
+    ProgrammingExercise(ElementId(prefix + id), ProgrammingStateTextBased.written(Python, start, Set.empty),
       ProgrammingEditorConfig.python,
       ProgrammingGraders(tests, Some(text(id + "Task")), hints = HintScaffolding.DemoTutor), Some(text(id + "Task")))
 

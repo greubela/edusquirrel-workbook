@@ -100,7 +100,7 @@ class WorkbookDefinitionsSpec extends FunSuite {
         assertEquals(serializer.deserialize(serializer.serialize(workbook)), workbook, workbook.workbookId)
     }
 
-    // Workbooks hold their programs as written, unread (`ProgrammingStateTextBased.single`); typed text is read
+    // Workbooks hold their programs as written, unread (`ProgrammingStateTextBased.written`); typed text is read
     // (`fromRaw`). A program that reading would change, or cannot read, would differ from the same program typed.
     test(s"$name workbook's written programs are the programs they would be read as") {
       def programs(json: ujson.Value): Seq[ProgrammingStateTextBased] = json match {

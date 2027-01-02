@@ -14,7 +14,8 @@ messages naming no request and closure fail all pending requests. A request's ti
 a request waiting behind others or for Pyodide to load spends none. The limit ends only a worker that no longer answers
 (a program that never yields) and terminates it: that request fails with `ExecutionTimedOut`, the others pending with
 `ExecutionInterrupted`. A client never falls back to the GUI thread; only `PageWorkers.programForms` lists the page
-itself behind its worker, so that a page whose worker cannot be loaded still shows and checks programs.
+itself behind its worker, so that a page whose worker cannot be loaded still shows and checks programs
+([when](program-analysis-and-execution.md#a-program-in-another-form)).
 
 `PageWorkers.page.execution` and the worker of `PageWorkers.programForms` are `SharedWorkerExecutionClient`s: one worker for all their
 requests, created on the first request (`prepare()` creates it ahead), replaced on the next request after it stopped,

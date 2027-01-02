@@ -35,7 +35,7 @@ private[content] object ShapeExercise {
       start: ProgrammingState = emptyStart): Choice = Choice(
     MessageText.Entry(key(titleName + "Title"), measure.map(MessageArg.Code(_)).toVector),
     ProgrammingExercise.recreateTurtleShape(ElementId(s"${ShapeOfTheDay.page}-$name"), start,
-      ShapeTarget.SampleSolution(ProgrammingStateTextBased.single(Python, solution.trim, libraries)),
+      ShapeTarget.SampleSolution(ProgrammingStateTextBased.written(Python, solution, libraries)),
       editorConfig = ProgrammingEditorConfig(), instructionText = Some(key("recreateTask"))))
 
   /** The exercise of a `solution` with `measure` in it: written once, title and drawing cannot disagree. */

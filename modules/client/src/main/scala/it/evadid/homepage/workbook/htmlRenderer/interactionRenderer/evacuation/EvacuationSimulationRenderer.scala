@@ -18,7 +18,7 @@ case object EvacuationSimulationRenderer extends AnswerView.Factory[EvacuationEx
     val preview = p(cls := "evacuation-simulation-preview", role := "status",
       text <-- state.signal.combineWith(fullInfo.signals.textSignal(LanguageMapContentId("digitalWorkbooks/evacuationSimulationPreview")))
         .map((value, template) => template.filledIn(Seq(value.floor.peopleCount.toString, value.floor.exitCount.toString, value.measurements.size.toString))))
-    AnswerView.Card(LanguageMapContentId("digitalWorkbooks/evacuationSimulationTitle"), preview,
+    AnswerView.Card(LanguageMapContentId("digitalWorkbooks/evacuationSimulationTitle"), AnswerView.Preview.Shown(preview),
       () => editor(fullInfo, e, answer))
   }
 

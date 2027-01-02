@@ -15,7 +15,6 @@ import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
-import scala.concurrent.duration.FiniteDuration
 
 /** Stepped runs of Python programs ([[ProgramRunRequest.recording]]) in a local CPython as the worker runs them
   * ([[CPythonRuntime]]).

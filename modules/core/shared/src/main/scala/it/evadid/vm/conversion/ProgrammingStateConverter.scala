@@ -68,10 +68,12 @@ object ProgrammingStateConverter {
   /** `program` as a download in `language`, the bytes of its `format`: a program of another language is first converted as
     * a language switch converts it ([[convertToLanguage]]), so a download fails exactly where the switch is blocked, for
     * the same reason. In its own language it is saved as it is, without the switch's clean-up (a Snap project keeps its
-    * generated images).
+    * generated images), unless part of it cannot be read ([[unreadable]]): code with an error is not downloaded. Code
+    * that only has no shared form is no error and is saved as written.
     */
   def downloaded(program: ProgrammingState, language: ProgrammingLanguage, format: ProgrammingProjectFormat, modified: Instant): PipelineResult[Array[Byte]] = {
-    val written = if language == program.associatedLanguage then PipelineResult.Succeeded(program) else convertToLanguage(program, language)
+    val written = if language != program.associatedLanguage then convertToLanguage(program, language)
+    else unreadable(program).headOption.fold(PipelineResult.Succeeded(program))(PipelineResult.Failed(stateInfo, _))
     Pipeline.continue(written)(toBytes(_, format, modified = modified))
   }
 
@@ -231,7 +233,7 @@ object ProgrammingStateConverter {
       targets.distinct.map(language => language -> consequence(state, convertToLanguage(state, language), definitions)).toMap,
       reading.flatMap(_.toOption).fold(Vector.empty)(ConversionAnalysis.intrinsicLines(_, definitions)),
       if normalize then text.flatMap(normalization) else None,
-      reading.fold(Vector.empty)(found => ConversionAnalysis.differences(found.warnings, definitions)))
+      reading.fold(Vector.empty)(found => ConversionAnalysis.differences(found.warnings, definitions)), unreadable(state))
   }
 
   /** What converting `state` did, given the conversion's `result` ([[Consequence]]), as [[conversionAnalysis]] tells it
@@ -400,6 +402,15 @@ object ProgrammingStateConverter {
     * unsupported part where it fails, if it names a place.
     */
   def unsupported(state: ProgrammingStateTextBased): Vector[Diagnostic] = UnsupportedCode.of(state.raw)
+
+  /** The parts of `state`'s text that cannot be read, its syntax errors, in each of its modules ([[unsupported]]); none
+    * for a program that is no text.
+    */
+  def unreadable(state: ProgrammingState): Vector[Diagnostic] = ProgrammingState.readable(state) match {
+    case text: ProgrammingStateTextBased =>
+      text.singleModules.toVector.flatMap(module => unsupported(module.state)).filter(_.kind == DiagnosticKind.Unreadable)
+    case _ => Vector.empty
+  }
 
   /** The classes of a Java state, or the module code and classes of a Python state, as a UML class diagram, each box
     * keyed by the owner that stores it.

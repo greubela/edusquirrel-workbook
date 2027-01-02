@@ -113,7 +113,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
     * solution. The lead is also the instruction in the editor's side panel, so both always show the same task. */
   private def editorTask(id: String, lead: String): List[WorkbookElement] =
     List(text(s"monks-$id-instructions", lead), ProgrammingExercise.recreateTurtleShape(
-      ElementId("monks-" + id), ProgrammingStateTextBased.single(Java, EditorCode(id).trim, Set.empty), ShapeTarget.Drawing(editorTarget(id)),
+      ElementId("monks-" + id), ProgrammingStateTextBased.written(Java, EditorCode(id), Set.empty), ShapeTarget.Drawing(editorTarget(id)),
       editorConfig = EditorConfig, instructionText = Some(key(lead))))
 
   // Building once makes IDs and state references stable across createWorkbook/createEverything calls.

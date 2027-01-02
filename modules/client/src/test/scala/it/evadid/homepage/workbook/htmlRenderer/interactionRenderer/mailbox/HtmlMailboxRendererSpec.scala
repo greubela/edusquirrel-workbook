@@ -32,10 +32,6 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
     val misplaced = exercise.mails.head
     whileOpen(exercise) {
       mountedAsync(HtmlMailboxRenderer.renderAppElement(fullInfo, exercise).getDomElement()) { line =>
-        // The lists in the preview are inert, so its name is what a screen reader reads.
-        val name = one(line, ".mail-preview[role=img]").getAttribute("aria-label")
-        MailFolder.values.foreach(f =>
-          assert(name.contains(s"${loadingText(f.label.fullId)} ${if (f == MailFolder.INBOX) exercise.mails.size else 0}"), name))
         click(buttonNamed(line, loadingText("interactionEditor/Editor-OpenEditor")))
         val fullscreen = fullInfo.signals.display.now().fullscreenElement.get
         assert(!fullscreen.dismissOnOutsideClick)
@@ -49,6 +45,28 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
           click(withText(one(root, ".mail-folders"), "button", loadingText(MailFolder.ARCHIVE.label.fullId)).head)
           click(one(root, ".editor-side-panel .feedback-action--primary"))
           pollUntil(all(root, ".mail-list-item").exists(_.classList.contains("answer-part--wrong")), "the misplaced message is marked")
+        }.andThen(_ => fullInfo.displayControl.closeFullscreen())
+      }
+    }
+  }
+
+  test("the preview's folders switch what it shows; the editor opens in the chosen folder and hands back the last one") {
+    val exercise = PhishingMailboxData.mailbox(ElementId("switched-mailbox"))
+    whileOpen(exercise) {
+      mountedAsync(HtmlMailboxRenderer.renderAppElement(fullInfo, exercise).getDomElement()) { line =>
+        def folder(root: org.scalajs.dom.Element, which: MailFolder) =
+          withText(one(root, ".mail-folders"), "button", loadingText(which.label.fullId)).head
+        def shown(root: org.scalajs.dom.Element, which: MailFolder): Boolean = folder(root, which).getAttribute("aria-pressed") == "true"
+        assert(shown(line, MailFolder.INBOX))
+        click(folder(line, MailFolder.TRASH))
+        assert(shown(line, MailFolder.TRASH))
+        assertEquals(all(line, ".mail-list-item").size, 0, "the trash is empty")
+        assert(fullInfo.signals.display.now().fullscreenElement.isEmpty, "switching folders does not open the editor")
+        click(one(line, ".mail-list"))
+        mountedAsync(fullInfo.signals.display.now().fullscreenElement.get.getDomElement()) { root =>
+          assert(shown(root, MailFolder.TRASH))
+          click(folder(root, MailFolder.ARCHIVE))
+          Future.successful(assert(shown(line, MailFolder.ARCHIVE)))
         }.andThen(_ => fullInfo.displayControl.closeFullscreen())
       }
     }
