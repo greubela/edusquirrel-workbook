@@ -31,13 +31,8 @@ final case class BeFunctionSignature(
 
   def isConstructor: Boolean = kind.isInstanceOf[BeFunctionKind.Constructor]
 
-  /** What calling the function gives: a constructor makes an object of its class, or what a built-in one declares (a list
-    * of numbers).
-    */
-  def resultType: BeDataType = output.map(_.variableType).getOrElse(kind match {
-    case BeFunctionKind.Constructor(owner) => BeDataType.ClassType(owner.name)
-    case _ => BeDataType.Unit
-  })
+  /** What calling the function gives; a constructor gives nothing, as it sets up an object that is there. */
+  def resultType: BeDataType = output.fold(BeDataType.Unit)(_.variableType)
 
   /** Which function this is. A console output takes any number of values: they make no different functions. */
   def reference: BeReference.OfFunction = {
@@ -89,6 +84,12 @@ enum BeFunctionKind derives ReadWriter {
     case StaticMethod(owner, _) => Some(owner)
     case Constructor(owner) => Some(owner)
     case Function(_) | Operator(_, _) => None
+  }
+
+  /** Whether a function of this kind runs on an object, its call's receiver. */
+  def runsOnObject: Boolean = this match {
+    case Method(_, _) | Constructor(_) => true
+    case Function(_) | Operator(_, _) | StaticMethod(_, _) => false
   }
 
   /** This kind under another name; a constructor's is its class's. */

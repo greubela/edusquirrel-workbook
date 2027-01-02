@@ -8,16 +8,18 @@ import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.BeChildRole.FunctionParameter
 import it.evadid.vm.types.*
 
-/** A call of the function `signature` names ([[BeFunctionSignature.reference]]), a method's on the object `receiver`. A
-  * constructor makes an object, or, called on [[BeSuperInstance]], sets up the superclass's part of the current one.
+/** A call of the function `signature` names ([[BeFunctionSignature.reference]]), a method's or constructor's on the object
+  * `receiver`. A constructor sets up an object that is there: the one a [[BeObjectCreation]] has just made, or the
+  * superclass's part of the current one ([[BeSuperInstance]]).
   */
 case class BeFunctionCall(signature: BeFunctionSignature, parameterValueMap: Map[BeDefineVariable, BeExpression], receiver: Option[BeExpression] = None)
   extends BeExpression {
-  require(receiver.nonEmpty == signature.kind.isInstanceOf[BeFunctionKind.Method] || callsSuperConstructor,
-    "An instance method, and nothing but the superclass's constructor beside it, is called on an object.")
-
-  /** Whether this is the superclass's constructor, called on the current object. */
-  def callsSuperConstructor: Boolean = signature.isConstructor && receiver.exists(_.isInstanceOf[BeSuperInstance])
+  require(receiver.nonEmpty == signature.kind.runsOnObject, "Methods and constructors, and nothing else, are called on an object.")
+  require(receiver.forall {
+    case _: BeNewInstance => signature.isConstructor
+    case _: BeSuperInstance => true
+    case _ => !signature.isConstructor
+  }, "A constructor, and nothing else on a new object, sets up a new object or the superclass's part of one.")
 
   /** Argument values in parameter order. */
   def arguments: List[BeExpression] = signature.inputs.flatMap(parameterValueMap.get)
@@ -39,7 +41,7 @@ case class BeFunctionCall(signature: BeFunctionSignature, parameterValueMap: Map
   private lazy val parameterWithValues: List[(BeDefineVariable, Option[BeExpression])] = signature.inputs.map(curInput => (curInput, parameterValueMap.get(curInput)))
 
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation {
-    override def staticType: BeDataType = if callsSuperConstructor then BeDataType.Unit else signature.resultType
+    override def staticType: BeDataType = signature.resultType
 
     override def staticValue: Option[BeDataValue] = None
 
@@ -67,7 +69,7 @@ object BeFunctionCall {
   def apply(signature: BeFunctionSignature, arguments: Seq[BeExpression]): BeFunctionCall =
     BeFunctionCall(signature, signature.inputs.zip(arguments).toMap)
 
-  /** The method `signature` called on `receiver` with `arguments`, in parameter order. */
+  /** The method or constructor `signature` called on `receiver` with `arguments`, in parameter order. */
   def on(receiver: BeExpression, signature: BeFunctionSignature, arguments: Seq[BeExpression]): BeFunctionCall =
     BeFunctionCall(signature, signature.inputs.zip(arguments).toMap, Some(receiver))
 }

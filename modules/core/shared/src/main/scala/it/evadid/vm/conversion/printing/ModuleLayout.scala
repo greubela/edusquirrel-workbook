@@ -6,7 +6,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach}
 import it.evadid.vm.code.errors.{BeSingleLineComment, BeExpressionUnsupported}
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeObjectCreation, BeUseValue}
 import it.evadid.vm.conversion.{ClassHierarchy, DefinitionOrder}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference}
@@ -87,6 +87,7 @@ private[conversion] object ModuleLayout {
       case BeUseValue(BeUseValueReference(variable), _) => name(variable)
       case BeAssignVariable(target, _) => name(target)
       case call: BeFunctionCall => callName(call)
+      case creation: BeObjectCreation => entityName(creation.owner.name)
     }.toSet
 
     def calls(expressions: Seq[BeExpression]) = expressions.flatMap(_.subtree).collect { case call: BeFunctionCall => callName(call) }.toSet

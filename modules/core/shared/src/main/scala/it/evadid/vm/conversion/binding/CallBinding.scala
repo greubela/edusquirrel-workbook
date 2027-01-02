@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeFunctionKind.{Method, StaticMethod}
 import it.evadid.vm.code.errors.BeExpressionUnsupported
-import it.evadid.vm.code.usage.{BeClassReference, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
+import it.evadid.vm.code.usage.{BeClassReference, BeFunctionCall, BeMemberAccess, BeNewInstance, BeObjectCreation, BeSuperInstance, BeUseValue}
 import it.evadid.vm.conversion.binding.SymbolTable.ParseContext
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ErrorIntrinsics, SharedOperations, Resolved, TypedUse}
 import it.evadid.vm.conversion.layer.PatternInfo
@@ -86,16 +86,19 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
   private def bind(name: String, target: BeFunctionSignature, arguments: List[BeExpression], receiver: Option[BeExpression] = None)
   : ParseStep[BeExpression] = {
     def refused(reason: UnsupportedReason): ParseStep[BeExpression] = ParseStep.pure(
-      if target.isConstructor && receiver.isEmpty then BeExpressionUnsupported(syntax.construction(name, arguments.map(written)), Some(language), reason)
+      if receiver.exists(_.isInstanceOf[BeNewInstance]) then BeExpressionUnsupported(syntax.construction(name, arguments.map(written)), Some(language), reason)
       else unbound(name, arguments, reason))
 
     ParseStep.inspect(context => target.owner.filterNot(context.mayUse(target.visibility, _)).map(privateMember(target.name, target.visibility, _))
       .orElse(withoutCode(target, receiver, context))).flatMap {
       case Some(reason) => refused(reason)
-      case None if target.intrinsic.contains(BeIntrinsic.Error) => error(SharedOperations.asWritten(language, name), target, arguments)
+      case None if target.intrinsic.contains(BeIntrinsic.Error) => error(SharedOperations.asWritten(language, name), target, arguments, receiver)
       case None if arguments.size != target.inputs.size =>
         refused(UnsupportedReason.ArgumentCount(name, target.inputs.size, arguments.size))
-      case None => passed(target, arguments).map(BeFunctionCall(target, _, receiver))
+      case None => passed(target, arguments).map(BeFunctionCall(target, _, receiver)).map(call => receiver match {
+        case Some(_: BeNewInstance) => BeObjectCreation(call)
+        case _ => call
+      })
     }
   }
 
@@ -103,13 +106,13 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
     * without, and so has the superclass's part of an object (`super`).
     */
   private def withoutCode(target: BeFunctionSignature, receiver: Option[BeExpression], context: ParseContext): Option[UnsupportedReason] = {
-    def open = target.owner.toSeq.flatMap(owner => context.classForType(BeDataType.ClassType(owner.name))).flatMap(context.hierarchy.openMethods)
+    def open(owner: BeReference.OfClass) = context.classForType(BeDataType.ClassType(owner.name)).toSeq.flatMap(context.hierarchy.openMethods)
 
     receiver match {
-      case None if target.isConstructor =>
-        open.headOption.map(method => UnsupportedReason.AbstractObject(target.name.spelling(), syntax.memberName(method.name.spelling(), method.visibility)))
-      case Some(_: BeSuperInstance) =>
-        open.find(_ == target).map(method => UnsupportedReason.SuperMethodAbstract(syntax.memberName(method.name.spelling(), method.visibility)))
+      case Some(BeNewInstance(made)) =>
+        open(made).headOption.map(method => UnsupportedReason.AbstractObject(made.name.spelling(), syntax.memberName(method.name.spelling(), method.visibility)))
+      case Some(BeSuperInstance(superclass)) =>
+        open(superclass).find(_ == target).map(method => UnsupportedReason.SuperMethodAbstract(syntax.memberName(method.name.spelling(), method.visibility)))
       case _ => None
     }
   }
@@ -119,12 +122,13 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
     UnsupportedReason.PrivateMember(syntax.memberName(name.spelling(), visibility), owner.name.spelling())
 
   /** A new error, made by `constructor`, with a message or without. */
-  private def error(name: String, constructor: BeFunctionSignature, arguments: List[BeExpression]): ParseStep[BeExpression] =
+  private def error(name: String, constructor: BeFunctionSignature, arguments: List[BeExpression], receiver: Option[BeExpression]): ParseStep[BeExpression] =
     if arguments.size > constructor.inputs.size then
       ParseStep.pure(unbound(name, arguments, UnsupportedReason.ArgumentCount(name, constructor.inputs.size, arguments.size)))
     else {
       val (shown, otherwise) = ErrorIntrinsics.shown(language, arguments)
-      reporting(otherwise).map(_ => BeFunctionCall(constructor.copy(inputs = constructor.inputs.take(shown.size)), shown))
+      val inputs = constructor.inputs.take(shown.size)
+      reporting(otherwise).map(_ => BeObjectCreation(BeFunctionCall(constructor.copy(inputs = inputs), inputs.zip(shown).toMap, receiver)))
     }
 
   /** `arguments` as `definition`'s inputs: a program's own function's take its parameters' types ([[coerced]]). */
@@ -158,7 +162,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
     def isVariable(source: String) = context.lookupVariable(source).nonEmpty
 
     context.lookupClass(name).filter(_ => !isVariable(name)) match {
-      case Some(owner) => bind(name, context.hierarchy.construction(owner), arguments)
+      case Some(owner) => bind(name, context.hierarchy.construction(owner), arguments, Some(BeNewInstance(owner.reference)))
       case None if path.size > 1 =>
         val receiverSource = path.init.mkString(".")
         val methodName = path.last
@@ -205,15 +209,15 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
 
   /** `new className(arguments)`, or its unsupported source when no class of that name is known. */
   def construct(className: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
-    ParseStep.inspect(context => context.lookupClass(className).map(context.hierarchy.construction)).flatMap(_.fold(ParseStep.pure[BeExpression](BeExpressionUnsupported(
+    ParseStep.inspect(context => context.lookupClass(className).map(owner => context.hierarchy.construction(owner) -> owner.reference)).flatMap(_.fold(ParseStep.pure[BeExpression](BeExpressionUnsupported(
       syntax.construction(className, arguments.map(written)), Some(language),
-      UnsupportedReason.UnknownClass(className))))(bind(className, _, arguments)))
+      UnsupportedReason.UnknownClass(className))))((constructor, owner) => bind(className, constructor, arguments, Some(BeNewInstance(owner)))))
 
   /** The superclass's constructor called on the current object, or its unsupported source in a class without one. */
   def constructSuper(arguments: List[BeExpression]): ParseStep[BeExpression] =
     ParseStep.inspect(context => context.instanceClass.flatMap(_.superclass).flatMap(superclass =>
-      context.classForType(BeDataType.ClassType(superclass.name))).map(context.hierarchy.construction)).flatMap {
-      case Some(constructor) => bind("super", constructor, arguments, constructor.owner.map(BeSuperInstance(_)))
+      context.classForType(BeDataType.ClassType(superclass.name))).map(owner => context.hierarchy.construction(owner) -> owner.reference)).flatMap {
+      case Some((constructor, superclass)) => bind("super", constructor, arguments, Some(BeSuperInstance(superclass)))
       case None => ParseStep.pure(unbound("super", arguments, UnsupportedReason.Construct("super")))
     }
 

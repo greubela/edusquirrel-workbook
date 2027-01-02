@@ -2,7 +2,7 @@ package it.evadid.vm.modules
 
 import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeFunctionKind.{Constructor, Method}
+import it.evadid.vm.code.defining.BeFunctionKind.{Method, StaticMethod}
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
@@ -32,10 +32,13 @@ object ListFunctionality {
   val className: BeEntityName = BeEntityName.fromLiteral("List")
   private val owner = BeReference.OfClass(className)
 
+  /** What makes one, named like it (as Python's `list`): no constructor, as it gives a value and sets up no object. */
+  private val maker = StaticMethod(owner, className)
+
   private def variable(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromLiteral(name), dataType)
 
   private def constructor(intrinsic: BeIntrinsic, inputs: List[BeDefineVariable], element: BeDataType) =
-    BeFunctionSignature(Constructor(owner), inputs, Some(variable("result", ListType(element))), Some(intrinsic))
+    BeFunctionSignature(maker, inputs, Some(variable("result", ListType(element))), Some(intrinsic))
 
   /** The methods called on a list, by intrinsic, with their shared names. */
   private val methodNames: Map[BeIntrinsic, String] = Map(

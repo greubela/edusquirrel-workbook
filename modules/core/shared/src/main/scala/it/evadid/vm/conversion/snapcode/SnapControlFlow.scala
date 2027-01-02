@@ -11,7 +11,7 @@ import it.evadid.vm.code.abstractions.{BeControlStructure, BeExpression}
 import it.evadid.vm.code.controlStructures.*
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeObjectCreation, BeUseValue}
 import it.evadid.vm.modules.{ListFunctionality, RobotFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
@@ -130,6 +130,8 @@ object SnapControlFlow {
   def describeUnsupportedStatement(expression: BeExpression, userFunctions: Map[String, Int]): Option[String] =
     expression match
       case call: BeFunctionCall =>
+        callProblems(call, userFunctions)
+      case BeObjectCreation(call) =>
         callProblems(call, userFunctions)
       case assign: BeAssignVariable =>
         if isSupportedAssignment(assign, userFunctions) then None

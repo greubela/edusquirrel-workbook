@@ -41,6 +41,8 @@ object BeExpression {
 
   private[vm] given namedFunction: ReadWriter[BeNamedFunction] = macroRW
 
+  private given functionCall: ReadWriter[BeFunctionCall] = macroRW
+
   private[vm] given ReadWriter[BeDefineClass] = macroRW
 
   private[vm] given ReadWriter[BeDefineAttribute] = macroRW
@@ -88,6 +90,8 @@ object BeExpression {
 
     taggedExpressionRW[BeCurrentInstance]("BeCurrentInstance"),
     taggedExpressionRW[BeSuperInstance]("BeSuperInstance"),
+    taggedExpressionRW[BeNewInstance]("BeNewInstance"),
+    taggedExpressionRW[BeObjectCreation]("BeObjectCreation"),
     taggedExpressionRW[BeClassReference]("BeClassReference"),
     taggedExpressionRW[BeMemberAccess]("BeMemberAccess"),
     taggedExpressionRW[BeAssignMember]("BeAssignMember"),

@@ -11,7 +11,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeNewInstance, BeObjectCreation, BeSuperInstance, BeUseValue}
 import it.evadid.vm.conversion.cfamily.WholeDivision
 import it.evadid.vm.conversion.intrinsics.{OperationSignature, OperatorIntrinsics, SharedOperations, TextIntrinsics}
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression as E}
@@ -100,6 +100,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     case BeUseValue(BeDataValueLiteral(raw), _) if StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
     case BeUseValue(BeDataValueLiteral(raw), _) => raw
     case call: BeFunctionCall => this.call(call, scope)
+    case BeObjectCreation(call) => this.call(call, scope)
     case BeStartProgram(_) | _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeDefineFunction |
          _: BeDefineClass | _: BeDefineVariable | _: BeAssignVariable | _: BeReturn | _: BeThrow | _: BeTry | _: BeDependency => statement(expression, scope)._1
     case other => throw UnsupportedOperationException(s"${other.getClass.getSimpleName} has no Java form.")
@@ -237,8 +238,10 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case BeFunctionKind.Function(_) if !scope.insideMain && moduleFunctions(definition.universalName) => "Main." + name
       case BeFunctionKind.Method(_, _) => call.receiver.map(operand(_, scope)).mkString + "." + name
       case BeFunctionKind.StaticMethod(owner, _) => className(owner.name) + "." + name
-      case BeFunctionKind.Constructor(_) if call.callsSuperConstructor => "super"
-      case BeFunctionKind.Constructor(owner) => "new " + className(owner.name)
+      case BeFunctionKind.Constructor(_) => call.receiver match {
+        case Some(BeNewInstance(made)) => "new " + className(made.name)
+        case _ => "super"
+      }
       case BeFunctionKind.Function(_) | BeFunctionKind.Operator(_, _) => name
     }
   }
@@ -271,6 +274,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case (call: BeFunctionCall, index) if isToText(call) && joinedText(index) => operandOf(symbol, index, call.arguments.head, scope)
       case (expression, index) => if values.size == 2 then operandOf(symbol, index, expression, scope) else operand(expression, scope)
     }
+
     def formed(written: Seq[String]) = SharedOperations.of(call).flatMap(_.written(Java)).flatMap(forms(_, written.map(FormWriter.Written(_))))
       .getOrElse(throw ProgrammingConversionException.unsupported(UnsupportedReason.NoJavaForm(symbol)))
 

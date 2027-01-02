@@ -8,7 +8,7 @@ import it.evadid.vm.code.controlStructures.{BeErrorHandler, BeFor, BeForEach, Be
 import it.evadid.vm.code.defining.{BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineVariable, BeDependency, BeFunctionKind, BeFunctionSignature, BeFunctionWithBody, BeFunctionWithoutBody, BeIntrinsic, BeNamedFunction}
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectCreation, BeUseValue}
 import it.evadid.vm.conversion.ClassHierarchy
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.LayoutStyle
@@ -375,6 +375,7 @@ object BeToPython {
     private def defineClass(owner: BeDefineClass, scope: PythonScope): String = {
       val (inBody, after) = owner.staticAttributes.span(attribute => !attribute.initValue.exists(_.subtree.exists {
         case call: BeFunctionCall => call.signature.owner.contains(owner.reference)
+        case creation: BeObjectCreation => creation.owner == owner.reference
         case _ => false
       }))
       val plain = inBody.map(attribute => attribute.copy(initValue = attribute.initValue.map(initial =>

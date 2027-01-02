@@ -62,6 +62,9 @@ object BeChildRole {
 
   case object Receiver extends BeChildDataRole
 
+  /** The constructor's call that sets up the object made around it. */
+  case object ConstructorCall extends BeChildDataRole
+
   case object ValueInAssignment extends BeChildDataRole
 
   /* EDITOR ROLES */

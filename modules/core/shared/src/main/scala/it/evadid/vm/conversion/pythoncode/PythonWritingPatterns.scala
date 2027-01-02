@@ -157,7 +157,7 @@ private[conversion] object PythonWritingPatterns {
         val constructor = keptApart(hierarchy.constructor(owner), values.flatMap(_.initValue))
         // The superclass's part of the object comes first, as in Java.
         val (first, rest) = constructor.body.body.splitAt(constructor.body.body.indexWhere {
-          case call: BeFunctionCall => call.callsSuperConstructor
+          case call: BeFunctionCall => call.signature.isConstructor
           case _ => false
         } + 1)
         owner.copy(attributes = owner.attributes.map(attribute => if values.contains(attribute) then attribute.copy(initValue = None) else attribute),

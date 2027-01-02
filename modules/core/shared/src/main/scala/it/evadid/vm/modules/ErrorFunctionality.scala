@@ -2,7 +2,7 @@ package it.evadid.vm.modules
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference}
-import it.evadid.vm.code.usage.BeFunctionCall
+import it.evadid.vm.code.usage.{BeFunctionCall, BeObjectCreation}
 import it.evadid.vm.naming.{BeEntityName, ErrorKind}
 import it.evadid.vm.types.BeDataType
 
@@ -32,6 +32,9 @@ object ErrorFunctionality {
   /** Making an error of `kind`; a call may leave out its message, which is then empty. */
   def constructor(kind: ErrorKind): BeFunctionSignature =
     BeFunctionSignature(BeFunctionKind.Constructor(reference(kind)), List(text("message")), intrinsic = Some(BeIntrinsic.Error))
+
+  /** A new error of `kind` with `message`. */
+  def create(kind: ErrorKind, message: BeExpression): BeObjectCreation = BeObjectCreation.of(reference(kind), constructor(kind), Seq(message))
 
   /** The message of an error, a method of every kind. */
   val message: BeFunctionSignature = BeFunctionSignature(BeFunctionKind.Method(reference(ErrorKind.General), BeEntityName.fromLiteral("message")), Nil,

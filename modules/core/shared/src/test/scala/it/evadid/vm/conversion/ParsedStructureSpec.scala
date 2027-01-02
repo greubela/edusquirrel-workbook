@@ -49,6 +49,7 @@ class ParsedStructureSpec extends FunSuite {
     case BeUseValue(BeDataValueLiteral(raw), _) => raw
     case BeUseValue(BeUseValueReference(target), _) => name(target.name)
     case BeUseValue(BeDataValueUnit(), _) => "None"
+    case BeObjectCreation(call) => outline(call)
     case call: BeFunctionCall => call.signature.kind match {
       case _: BeFunctionKind.Operator =>
         val operands = call.arguments.map(outline)

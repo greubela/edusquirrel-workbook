@@ -14,10 +14,10 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.tree.{BeExpressionReference, BeExtensionPoint}
-import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeObjectCreation, BeUseValue}
 import it.evadid.vm.editing.tree.{BeFocus, BeFreeScripts, BeNodePath, BeProgramEditing, BeSequenceSlot}
 import it.evadid.vm.naming.NamingStyle
-import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure, ExpressionInSequence, FunctionParameter, ValueInAssignment}
+import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure, ConstructorCall, ExpressionInSequence, FunctionParameter, ValueInAssignment}
 import it.evadid.vm.types.BeScope.GlobalScope
 import it.evadid.vm.types.{BeChildRole, BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.conversion.snapcode.SnapInputCodec
@@ -271,6 +271,8 @@ object BeExpressionBlocks {
       val name = context.text(context.localized(item.name.asLanguageMap(NamingStyle.SnakeCase)), context.label)
       loop(expression, path, collection, context.header(Keyword.ForEachIn, List(name, collection)), role, context)
     case call: BeFunctionCall => single(FlowShape.FunctionCall, functionCall(call, path, context, role), context)
+    // One block: the constructor's call within is how it is made.
+    case BeObjectCreation(call) => single(FlowShape.FunctionCall, functionCall(call, path / ConstructorCall, context, role), context)
     case used: BeUseValue => single(FlowShape.Empty, useValue(used, context, role), context)
     case variable: BeDefineVariable => single(FlowShape.Empty, defineVariable(variable, context), context)
     case BeAssignVariable(target, _) if context.snap =>

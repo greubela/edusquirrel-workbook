@@ -66,7 +66,7 @@ class InheritanceSpec extends FunSuite {
     assertEquals(dog.attributes.map(_.signature.name.universalInterpretation()), List("age"))
     val calls = dog.subtree.collect { case call@BeFunctionCall(_, _, Some(_: BeSuperInstance)) => call }
     assert(calls.forall(_.signature.owner.contains(reference("Animal"))), calls)
-    assertEquals(calls.map(_.callsSuperConstructor), Seq(true, false))
+    assertEquals(calls.map(_.signature.isConstructor), Seq(true, false))
   }
 
   test("a program that inherits is the same tree read from JSON") {

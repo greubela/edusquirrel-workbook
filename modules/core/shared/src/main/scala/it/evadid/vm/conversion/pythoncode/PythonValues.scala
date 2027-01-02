@@ -9,7 +9,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeNewInstance, BeObjectCreation, BeSuperInstance, BeUseValue}
 import it.evadid.vm.modules.{DictFunctionality, ErrorFunctionality, ListFunctionality, RobotFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.intrinsics.{ListIntrinsics, OperatorIntrinsics, SharedOperation, SharedOperations, SourceForm, TextIntrinsics}
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression as E}
@@ -116,6 +116,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     case BeUseValue(BeDataValueLiteral(raw), _) if StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
     case BeUseValue(BeDataValueLiteral(raw), _) => raw
     case call: BeFunctionCall => this.call(call, scope)
+    case BeObjectCreation(call) => this.call(call, scope)
     case BeStartProgram(_) | _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeDefineFunction |
          _: BeDefineClass | _: BeDefineVariable | _: BeAssignVariable | _: BeReturn | _: BeThrow | _: BeTry | _: BeDependency => statement(expression, scope)._1
     case other => throw UnsupportedOperationException(s"${other.getClass.getSimpleName} has no Python form.")
@@ -255,8 +256,10 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case BeFunctionKind.Function(_) | BeFunctionKind.Operator(_, _) => calledName(definition.name)
       case BeFunctionKind.Method(_, _) => call.receiver.map(operand(_, scope)).mkString + "." + memberName(definition.name, definition.visibility)
       case BeFunctionKind.StaticMethod(owner, _) => className(owner.name) + "." + memberName(definition.name, definition.visibility)
-      case BeFunctionKind.Constructor(_) if call.callsSuperConstructor => "super().__init__"
-      case BeFunctionKind.Constructor(owner) => className(owner.name)
+      case BeFunctionKind.Constructor(_) => call.receiver match {
+        case Some(BeNewInstance(made)) => className(made.name)
+        case _ => "super().__init__"
+      }
     }
   }
 

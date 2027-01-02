@@ -116,7 +116,11 @@ Every function, class and attribute is defined once in the tree; what uses it ho
 
 - **`BeDefineFunction`** is a `BeFunctionSignature` and a body. The signature's `kind` (`BeFunctionKind`) tells
   functions, operators, static and instance methods and constructors apart and names them; a constructor has its class's
-  name. `BeFunctionCall` holds the signature, the arguments and, for an instance method only, the receiver.
+  name. `BeFunctionCall` holds the signature, the arguments and, for an instance method or a constructor only, the
+  receiver.
+- **`BeObjectCreation`** makes an object and gives it. A constructor makes nothing: it sets up an object that is there,
+  so the creation holds the constructor's call on the object just made (`BeNewInstance`, which names the class). The
+  constructor may be an inherited one. Lists, sets and dictionaries are values of built-in functions, not created objects.
 - **`BeDefineClass`** has attributes (`BeDefineAttribute`: a `BeAttributeSignature` and a starting value), at most one
   constructor, methods and static attributes, and names its `superclass`. `BeMemberAccess` and `BeAssignMember` hold the attribute's signature.
 - **`BeReference`** (`OfClass`, `OfFunction`, `OfAttribute`) names a definition without its types: signatures give theirs
@@ -128,7 +132,7 @@ The tree says what a program means; how a language writes it (`extends`, `@Overr
 reader's and writer's.
 
 - A class holds a reference to its superclass and no copy of it: it declares only what it adds. `ClassHierarchy` finds
-  inherited members along the chain, how an object is made, and whether an object fits a variable of a superclass's type;
+  inherited members along the chain, the constructor an object is set up by, and whether an object fits a variable of a superclass's type;
   a call or access holds the signature of the class that defines the member.
 - **`BeSuperInstance`** is the receiver `super`: the current object as one of its superclass. A method or the constructor
   called on it is the superclass's.
@@ -164,7 +168,7 @@ reader's and writer's.
 
 The tree names an error by what went wrong, never by a language's class. `ErrorKind` lists the kinds and which is one of
 which (an invalid number is an invalid argument); each is a built-in class (`error.invalid_argument`), so errors are
-objects like others, made by a constructor with an optional message. `BeThrow` throws one, `BeTry` holds a body and its
+objects like others, made (`BeObjectCreation`) with an optional message. `BeThrow` throws one, `BeTry` holds a body and its
 handlers, each with the kind it catches and, if named, its variable.
 
 - `ErrorNames` has the one table of names: Java's `IllegalArgumentException` and Python's `ValueError` are the

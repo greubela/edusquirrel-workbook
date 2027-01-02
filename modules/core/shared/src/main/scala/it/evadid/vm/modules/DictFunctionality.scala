@@ -2,7 +2,7 @@ package it.evadid.vm.modules
 
 import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeFunctionKind.{Constructor, Method}
+import it.evadid.vm.code.defining.BeFunctionKind.{Method, StaticMethod}
 import it.evadid.vm.code.usage.{BeFunctionCall}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
@@ -29,6 +29,9 @@ import it.evadid.vm.types.BeDataType.{DictType, ListType}
 object DictFunctionality {
   val className: BeEntityName = BeEntityName.fromLiteral("Dict")
   private val owner = BeReference.OfClass(className)
+
+  /** What makes one, named like it (as Python's `list`): no constructor, as it gives a value and sets up no object. */
+  private val maker = StaticMethod(owner, className)
 
   private def variable(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromLiteral(name), dataType)
 
@@ -69,14 +72,14 @@ object DictFunctionality {
   /** A new dictionary of `entries`; its inputs alternate keys and values (`key0`, `value0`, `key1`, …). */
   def of(entries: List[(BeExpression, BeExpression)], key: BeDataType, value: BeDataType): BeFunctionCall = {
     val inputs = entries.indices.toList.flatMap(index => List(variable(s"key$index", key), variable(s"value$index", value)))
-    BeFunctionCall(BeFunctionSignature(Constructor(owner), inputs, Some(variable("result", DictType(key, value))), Some(BeIntrinsic.DictOf)),
+    BeFunctionCall(BeFunctionSignature(maker, inputs, Some(variable("result", DictType(key, value))), Some(BeIntrinsic.DictOf)),
       entries.flatMap((k, v) => List(k, v)))
   }
 
   /** A new dictionary of the entries of `dict`. */
   def from(dict: BeExpression): BeFunctionCall = {
     val (key, value) = typesOf(dict)
-    BeFunctionCall(BeFunctionSignature(Constructor(owner), List(variable("entries", DictType(key, value))), Some(variable("result", DictType(key, value))),
+    BeFunctionCall(BeFunctionSignature(maker, List(variable("entries", DictType(key, value))), Some(variable("result", DictType(key, value))),
       Some(BeIntrinsic.DictFrom)), List(dict))
   }
 

@@ -40,7 +40,7 @@ class BeObjectExpressionsSpec extends FunSuite {
     List(getter.defined(BeSequence.optionalBody(List(BeReturn(Some(BeMemberAccess(self, field.signature)))))), factory.defined()))
   private val instance = variable("counter instance", BeDataType.ClassType(owner.name))
   private val literal = BeUseValue(BeDataValueLiteral("3"), None)
-  private val construct = BeFunctionCall(constructor, Seq(literal))
+  private val construct = BeObjectCreation.of(reference, constructor, Seq(literal))
   private val invoke = BeFunctionCall.on(ref(instance), getter, Nil)
   private val program = BeSequence.optionalBody(List(owner, BeAssignVariable(instance, construct), invoke, BeFunctionCall(factory, Nil)))
 
@@ -104,15 +104,26 @@ class BeObjectExpressionsSpec extends FunSuite {
     intercept[IllegalArgumentException](BeToJava.fragment(unsupported, English))
   }
 
-  test("a method, and nothing else, is called on an object") {
+  test("an object is of the class made, whichever class's constructor sets it up") {
+    val special = BeReference.OfClass(name("special counter"))
+    val made = BeObjectCreation.of(special, constructor, Seq(literal))
+    assertEquals(made.staticInformationExpression.staticType, BeDataType.ClassType(special.name))
+    assertEquals(made.constructorCall.signature, constructor)
+    assertEquals(BeToJava.fragment(made, English), "new SpecialCounter(3)")
+  }
+
+  test("a method is called on an object, a constructor on a new one or the superclass's part") {
     intercept[IllegalArgumentException](BeFunctionCall(getter, Nil))
     intercept[IllegalArgumentException](BeFunctionCall.on(self, factory, Nil))
+    intercept[IllegalArgumentException](BeFunctionCall(constructor, Seq(literal)))
     intercept[IllegalArgumentException](BeFunctionCall.on(self, constructor, Seq(literal)))
+    intercept[IllegalArgumentException](BeFunctionCall.on(BeNewInstance(reference), getter, Nil))
+    intercept[IllegalArgumentException](BeObjectCreation(BeFunctionCall.on(BeSuperInstance(reference), constructor, Seq(literal))))
   }
 
   test("calls and attribute accesses refer to the one definition in the tree") {
     assertEquals(invoke.signature.reference, owner.methods.head.signature.reference)
-    assertEquals(construct.signature.reference, owner.constructor.get.signature.reference)
+    assertEquals(construct.constructorCall.signature.reference, owner.constructor.get.signature.reference)
     assertNotEquals(getter.reference, factory.reference)
     assertEquals(program.subtree.count(_.isInstanceOf[BeNamedFunction]), 3)
   }

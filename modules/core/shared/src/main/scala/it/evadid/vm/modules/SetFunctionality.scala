@@ -3,7 +3,7 @@ package it.evadid.vm.modules
 import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeFunctionKind.{Constructor, Method}
+import it.evadid.vm.code.defining.BeFunctionKind.{Method, StaticMethod}
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeUseValueReference}
@@ -32,6 +32,9 @@ import it.evadid.vm.types.BeDataType.SetType
 object SetFunctionality {
   val className: BeEntityName = BeEntityName.fromLiteral("Set")
   private val owner = BeReference.OfClass(className)
+
+  /** What makes one, named like it (as Python's `list`): no constructor, as it gives a value and sets up no object. */
+  private val maker = StaticMethod(owner, className)
 
   private def variable(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromLiteral(name), dataType)
 
@@ -75,7 +78,7 @@ object SetFunctionality {
   }
 
   def of(items: List[BeExpression], element: BeDataType): BeFunctionCall =
-    BeFunctionCall(BeFunctionSignature(Constructor(owner), items.indices.map(index => variable(s"item$index", element)).toList,
+    BeFunctionCall(BeFunctionSignature(maker, items.indices.map(index => variable(s"item$index", element)).toList,
       Some(variable("result", SetType(element))), Some(BeIntrinsic.SetOf)), items)
 
   /** A new set of the items of `collection`, a list or a set. */
@@ -86,7 +89,7 @@ object SetFunctionality {
       case BeDataType.ListType(item) => item
       case _ => BeDataType.AnyType
     }
-    BeFunctionCall(BeFunctionSignature(Constructor(owner), List(variable("items", source)), Some(variable("result", SetType(element))),
+    BeFunctionCall(BeFunctionSignature(maker, List(variable("items", source)), Some(variable("result", SetType(element))),
       Some(BeIntrinsic.SetFrom)), List(collection))
   }
 

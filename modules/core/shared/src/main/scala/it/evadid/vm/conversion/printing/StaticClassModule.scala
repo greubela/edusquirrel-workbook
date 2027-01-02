@@ -4,7 +4,7 @@ import it.evadid.vm.code.defining.{BeDefineAttribute, BeDefineClass, BeDefineVar
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectCreation, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeUseValueReference}
 
@@ -31,7 +31,7 @@ private[conversion] object StaticClassModule {
     case Some(sequence) =>
       // A class without members, or one the program constructs, derives from or types a variable with, stays a class.
       def usedAsClass(owner: BeDefineClass) = program.subtree.exists {
-        case call: BeFunctionCall => call.signature.kind == BeFunctionKind.Constructor(owner.reference)
+        case creation: BeObjectCreation => creation.owner == owner.reference
         case other: BeDefineClass => other.superclass.contains(owner.reference)
         case attribute: BeDefineAttribute => attribute.signature.attributeType.classes(owner.name)
         case variable: BeDefineVariable => variable.variableType.classes(owner.name)

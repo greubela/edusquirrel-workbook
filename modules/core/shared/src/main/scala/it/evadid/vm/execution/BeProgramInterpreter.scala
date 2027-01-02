@@ -11,7 +11,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectExpression, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectCreation, BeObjectExpression, BeUseValue}
 import it.evadid.vm.conversion.snapcode.SnapControlFlow
 import it.evadid.vm.naming.{BeEntityName, ErrorKind}
 import it.evadid.vm.modules.{BeModule, BeModules, ErrorFunctionality, ModuleCommand, RobotFunctionality, SystemCommand}
@@ -277,6 +277,8 @@ object BeProgramInterpreter {
         // A class's static attributes start with their initializers, in order, when startup reaches the class.
         case owner: BeDefineClass => owner.staticAttributes.foldLeft(state)((current, attribute) => initialized(attribute, current))
         case BeAssignMember(_: BeClassReference, attribute, assigned) => computed(assigned, state)((value, after) => after.bind(staticKey(attribute), value))
+        // The object is not used, but making it may stop the run.
+        case creation: BeObjectCreation => computed(creation, state)((_, after) => after)
         case _: BeObjectExpression => unsupportedObjectExecution()
         case _: BeDefineFunction => state
         // A declared variable exists before it is assigned (Java fields and Python `x: float` start at 0); an initializer sets it.
@@ -514,6 +516,9 @@ object BeProgramInterpreter {
                 case None => (resolved, evaluated)
               }
           }
+        case BeObjectCreation(call) =>
+          val (resolved, evaluated) = resolveArguments(call, state)
+          (BeObjectCreation(resolved), evaluated.observeCall(call.signature))
         case sequence: BeSequence =>
           val (body, evaluated) = resolveAll(sequence.body.toList, state)
           (sequence.copy(body = body), evaluated)
@@ -569,7 +574,7 @@ object BeProgramInterpreter {
     case RuntimeValue.Num(number) => BeUseValue(BeDataValueLiteral(number.toString), None)
     case RuntimeValue.Text(text) => BeUseValue(BeDataValueLiteral(StringLiteral.quote(text)), None)
     case RuntimeValue.Ref(index) => BeUseValue(BeDataValueLiteral(collectionMarker + index), None)
-    case RuntimeValue.Error(kind, message) => BeFunctionCall(ErrorFunctionality.constructor(kind), Seq(literal(RuntimeValue.Text(message))))
+    case RuntimeValue.Error(kind, message) => ErrorFunctionality.create(kind, literal(RuntimeValue.Text(message)))
 
   /** How a computed collection stands in its consumer's expression; no source literal starts with this. */
   private val collectionMarker = "\u0000list:"
@@ -617,6 +622,10 @@ object BeProgramInterpreter {
   private def eval(expression: BeExpression, state: State): RuntimeValue =
     expression match
       case BeMemberAccess(_: BeClassReference, attribute) => state.read(staticKey(attribute))
+      case BeObjectCreation(call) => behaviour(call) match {
+        case Some(Behaviour.Computed(made)) => made(operands(call, state))
+        case _ => unsupportedObjectExecution()
+      }
       case _: BeObjectExpression => unsupportedObjectExecution()
       case BeUseValue(BeDataValueUnit(), _) => RuntimeValue.Nothing
       case BeUseValue(BeDataValueLiteral(value), _) if value.startsWith(collectionMarker) => RuntimeValue.Ref(value.stripPrefix(collectionMarker).toInt)

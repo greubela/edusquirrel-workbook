@@ -48,16 +48,15 @@ private[conversion] final class ClassHierarchy(definition: BeReference.OfClass =
       Lineage.inherited(lineage(defined), _.methods.map(_.signature), _.visibility).filter(_.universalName == method.universalName).lastOption.flatMap(_.owner))
     .getOrElse(owner))
 
-  /** How an object of `owner` is made: by its constructor, else as its superclass's objects are. */
+  /** The constructor that sets up an object of `owner`: its own, else the one its superclass's objects are set up by. */
   def construction(owner: BeDefineClass): BeFunctionSignature =
-    lineage(owner).flatMap(_.constructor).headOption.fold(BeFunctionSignature(BeFunctionKind.Constructor(owner.reference), Nil))(
-      _.signature.copy(kind = BeFunctionKind.Constructor(owner.reference)))
+    lineage(owner).flatMap(_.constructor).headOption.fold(BeFunctionSignature(BeFunctionKind.Constructor(owner.reference), Nil))(_.signature)
 
-  /** `owner`'s constructor; without one, the constructor its objects are made by ([[construction]]), written out: it
+  /** `owner`'s constructor; without one, the constructor its objects are set up by ([[construction]]), written out: it
     * passes its parameters on to the superclass's.
     */
   def constructor(owner: BeDefineClass): BeFunctionWithBody = owner.constructor.getOrElse {
-    val signature = construction(owner)
+    val signature = construction(owner).copy(kind = BeFunctionKind.Constructor(owner.reference))
     val passedOn = owner.superclass.flatMap(definition).map(superclass => BeFunctionCall.on(BeSuperInstance(superclass.reference), construction(superclass),
       signature.inputs.map(input => BeUseValue(BeUseValueReference(input), Some(input)))))
     signature.defined(BeSequence.optionalBody(passedOn.toList))

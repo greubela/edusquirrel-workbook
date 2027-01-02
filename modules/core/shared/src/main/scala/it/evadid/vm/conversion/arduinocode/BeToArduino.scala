@@ -10,7 +10,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeObjectCreation, BeUseValue}
 import it.evadid.vm.conversion.intrinsics.{OperatorIntrinsics, SharedOperations, TextIntrinsics}
 import it.evadid.vm.conversion.writing.FormWriter
 import it.evadid.vm.conversion.cfamily.{FlooredRemainder, CountingLoops, WholeDivision}
@@ -274,7 +274,7 @@ private[vm] object BeToArduino {
           case _ => noForm("a list other than of its items or of zeros")
         }
         case (_: BeDataType.ListType, _) => noForm("a list other than of its items or of zeros")
-        case (_, Some(call: BeFunctionCall)) if call.signature.isConstructor =>
+        case (_, Some(BeObjectCreation(call))) =>
           s"${typed(variable.variableType, name)} = {${call.signature.inputs.map(input => value(call.parameterValueMap(input), scope)).mkString(", ")}}"
         case (dataType, Some(assigned)) => s"${typed(dataType, name)} = ${number(assigned, dataType, scope)}"
       }
@@ -352,6 +352,7 @@ private[vm] object BeToArduino {
       case BeUseValue(BeDataValueLiteral(raw), _) if StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
       case BeUseValue(BeDataValueLiteral(raw), _) => raw
       case call: BeFunctionCall => this.call(call, scope)
+      case _: BeObjectCreation => noForm("a struct constructed outside a declaration")
       case _: BeCurrentInstance | _: BeClassReference => noForm("a class's own member")
       case other => node(other, scope)
     }
@@ -362,7 +363,6 @@ private[vm] object BeToArduino {
       case _ if call.isOperator => operator(call, scope)
       case None => call.signature.kind match {
         case BeFunctionKind.Function(_) => s"${functionName(call.signature)}(${call.arguments.map(value(_, scope)).mkString(", ")})"
-        case BeFunctionKind.Constructor(_) => noForm("a struct constructed outside a declaration")
         case _ => noForm("a method")
       }
     }
