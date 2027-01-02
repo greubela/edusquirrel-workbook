@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.pythoncode
 
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Parsed}
+import it.evadid.vm.conversion.dependencies.PythonLibraryModule
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.project.{ModuleId, TextBasedProgramModule}
 import it.evadid.vm.naming.SourceNames
@@ -63,6 +64,19 @@ private[conversion] object PythonOwnModules {
       case function: PythonFunctionDef[?] => function.returnType
     }.flatten.flatMap(hint => """\w+""".r.findAllIn(hint.spelling)).toSet -- own -- libraries
 
+    /** Whether it uses a name that the imports of its source gave it ([[PythonLibraryModule.all]] with a `*`) and its own
+      * no longer do, or imports everything of a module where that is not possible, in a function.
+      */
+    def misses(source: Vector[PythonStatement[Parsed]], defined: String => Boolean): Boolean = {
+      val imported = source.flatMap(_.subtree).flatMap {
+        case statement: PythonImportFrom[?] if statement.importAll => PythonLibraryModule.of(statement.module).toSet.flatMap(_.all)
+        case statement: PythonAstElement[Parsed] @unchecked => PythonBindings.imported(statement)
+        case _ => Nil
+      }.toSet
+      free.exists((name, _) => imported(name.name) && !defined(name.name)) ||
+        code.flatMap(_.subtree).exists { case statement: PythonImportFrom[?] => statement.importAll; case _ => false }
+    }
+
     /** Whether it still imports a module of `stems`, names one other than `connected` or sets a name another one `defined`,
       * which no import in the one form gives it.
       */
@@ -71,7 +85,8 @@ private[conversion] object PythonOwnModules {
         free.exists((name, _) => stems(name.name) && !defined(name.name) && !connected(name)) || PythonBindings.globalAnywhere(code).exists(name => !own(name) && defined(name))
   }
 
-  /** The modules `written`, one for each of `source`, with the imports of what each uses from the others, where one form
+  /** The modules `written`, one for each of `source`, with the imports of what each uses from the others, where each still
+    * has the names its source's imports gave it ([[File.misses]]) and one form
     * gives every module what it uses and the program runs as one: one module runs, which no other imports; no name from
     * two modules, none of a module whose name hides there, no variable of another module set, no modules that import each
     * other.
@@ -108,7 +123,8 @@ private[conversion] object PythonOwnModules {
     val imports = files.map(_.stem).zip(found.map(_.fold(Set.empty[String])((classes, members, named) => classes.keySet ++ members.map(_._2) ++ named))).toMap
     val running = files.filter(_.runs)
     val oneRuns = running.size <= 1 && !sources.exists(_.exists(PythonBindings.imported(_, running.flatMap(_.stem).toSet).nonEmpty))
-    Option.when(!reset && oneRuns && found.forall(_.nonEmpty) && ordered(imports.collect { case (Some(stem), used) => stem -> used }))(
+    val complete = files.zip(sources).forall((file, source) => !file.misses(source, name => from.contains(name) || stems(name)))
+    Option.when(!reset && complete && oneRuns && found.forall(_.nonEmpty) && ordered(imports.collect { case (Some(stem), used) => stem -> used }))(
       written.zip(found.flatten).map { case (module, (classes, members, named)) =>
         val text = members.sortBy(-_._1).foldLeft(module.text) { case (text, (at, stem)) => text.patch(at, s"$stem.", 0) }
         val lines = (classes.keySet ++ members.map(_._2) ++ named).toVector.sorted.flatMap(stem =>

@@ -1,14 +1,12 @@
 package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.ProgrammingStateTextBased
 
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.FunctionDeclaration
 import munit.FunSuite
-import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 class JavaMethodEditingSpec extends FunSuite {
 

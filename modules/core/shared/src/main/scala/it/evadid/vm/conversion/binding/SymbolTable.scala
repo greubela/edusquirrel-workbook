@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.binding
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.vm.conversion.ClassHierarchy
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, SharedOperations, SourceForm}
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, SharedOperations}
 import it.evadid.vm.types.BeDataType.AnyType
 
 import it.evadid.vm.code.abstractions.BeExpression

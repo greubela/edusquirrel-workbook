@@ -15,7 +15,6 @@ import it.evadid.vm.state.ProgramFixtures.{drawing, javaMain}
 import it.evadid.workbook.abstractions.InteractionFormat
 import munit.FunSuite
 import scala.util.control.NonFatal
-import it.evadid.core.datastructures.language.AppLanguage
 import scala.util.Try
 
 /** Unfinished or unsupported source: its own language keeps the text for editing, every other
