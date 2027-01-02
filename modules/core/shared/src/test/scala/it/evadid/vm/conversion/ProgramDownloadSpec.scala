@@ -125,6 +125,10 @@ class ProgramDownloadSpec extends FunSuite {
       "from math import *\nprint(  f\"{e:.2f}\")\ne = 3\n" -> Seq("from math import *\nprint(  f\"{e:.2f}\")"),
       "from math import *\nx = 0\nif x > 0:\n    e  =  1\nprint(e)\n" -> Seq("from math import *\nx = 0\nif x > 0:\n    e  =  1"),
       "from math import *\nx = 0\nif x > 0:\n    e = 1\nelse:\n    e = 2\nprint(e, sqrt(4))\n" -> Seq("import math\n", "print(e, math.sqrt(4))"),
+      "from math import *\nx = 0\ntry:\n    e = 1 / x\nexcept:\n    e = 2\nprint(e, sqrt(4))\n" -> Seq("import math\n", "print(e, math.sqrt(4))"),
+      "from math import *\nx = 0\nmatch x:\n    case 1:\n        e = 1\n    case _:\n        e = 2\nprint(e, sqrt(4))\n" -> Seq("import math\n", "print(e, math.sqrt(4))"),
+      "from math import *\ne:  float\nprint(e)\n" -> Seq("from math import *\ne:  float"),
+      "from math import *\nx = 0\nif x  and  (e := 1):\n    x = 1\nprint(e)\n" -> Seq("from math import *\nx = 0\nif x  and  (e := 1):"),
       "from turtle import *\nfor i in range(4):\n    color = \"red\"\n    pencolor(color)\n" -> Seq("import turtle\n", "turtle.color(color)"),
       "from math import *\nmatch [1, 2]:\n    case [e, f] if e < f:\n        print(e, sin(f))\n" -> Seq("import math\n", "case [e, f] if e < f:", "print(e, math.sin(f))"),
       // A type hint names its class.

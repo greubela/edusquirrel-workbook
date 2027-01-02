@@ -87,8 +87,14 @@ private[conversion] object PythonBindings {
   def free[P](nodes: Seq[Node[P]], hidden: Set[String]): Seq[(PythonName[P], Set[String])] =
     withHidden(nodes, hidden).collect { case (name: PythonName[P] @unchecked, hidden) if !hidden(name.name) => name -> hidden }
 
+  /** The names `nodes` mention in the parts kept as text ([[PythonKeptText]]) that are not `hidden` there; `text` is their
+    * module's source.
+    */
+  def mentioned[P](text: String, nodes: Seq[Node[P]], hidden: Set[String]): Set[String] =
+    withHidden(nodes, hidden).flatMap((node, hidden) => PythonKeptText.names(text, node).filterNot(hidden)).toSet
+
   /** `nodes` and every node in them, each with the names bound around it, those of `hidden` included. */
-  def withHidden[P](nodes: Seq[Node[P]], hidden: Set[String]): Seq[(Node[P], Set[String])] = nodes.flatMap(node => (node -> hidden) +: (node match {
+  private def withHidden[P](nodes: Seq[Node[P]], hidden: Set[String]): Seq[(Node[P], Set[String])] = nodes.flatMap(node => (node -> hidden) +: (node match {
     case function: PythonFunctionDef[P] => withHidden(function.parameters, hidden) ++ withHidden(Seq(function.body), hidden ++ local(function))
     case owner: PythonClassDef[P] =>
       // A method does not see the names of its class.
@@ -114,29 +120,52 @@ private[conversion] object PythonBindings {
     def after[P](text: String, node: Node[P]): Names = node match {
       case name: PythonName[?] => if targets(name) then this else using(Seq(name.name))
       case _: PythonFunctionDef[?] | _: PythonClassDef[?] | _: PythonLambda[?] | _: PythonComprehension[?] =>
-        using(free(Seq(node), Set.empty).map(_._1.name) ++ withHidden(Seq(node), Set.empty).flatMap((part, hidden) =>
-          PythonKeptText.names(text, part).filterNot(hidden))).binding(defined(node))
+        using(free(Seq(node), Set.empty).map(_._1.name) ++ mentioned(text, Seq(node), Set.empty)).binding(defined(node))
       case branch: PythonMatchCase[P @unchecked] =>
         (branch.guard.toSeq :+ branch.body).foldLeft(inTargets(text, node, Seq(branch.pattern)).binding(defined(node)))(_.after(text, _))
+      // What stands behind `and` or `or`, and the values of a conditional, may not run.
+      case PythonBinary(_, left, PythonBinaryOperator.And | PythonBinaryOperator.Or, right) => after(text, left).perhaps(text, Seq(right))
+      case value: PythonConditional[P @unchecked] => after(text, value.condition).perhaps(text, Seq(value.whenTrue, value.whenFalse))
       case _ =>
         val (ways, before) = children(node).partition {
           case _: PythonBlock[?] | _: PythonExceptHandler[?] | _: PythonMatchCase[?] => true
           case _ => false
         }
         val start = inTargets(text, node, before).using(PythonKeptText.names(text, node))
-        val inside = start.binding(defined(node) ++ names(node).map(_._1))
-        val ends = ways.map {
-          case block: PythonBlock[P] => block.statements.foldLeft(inside)(_.after(text, _))
-          case other => inside.after(text, other)
-        }
-        inside.copy(used = inside.used ++ ends.flatMap(_.used), bound = node match {
-          // Without a value the loop binds nothing.
-          case _: PythonFor[?] => start.bound
-          case _: PythonWith[?] => ends.foldLeft(inside.bound)(_ ++ _.bound)
-          case PythonIf(_, _, _, Some(_)) => ends.map(_.bound).reduce(_ intersect _)
-          case _ => inside.bound
+        val inside = start.binding(node match {
+          // A variable with a type only has no value yet.
+          case PythonAssignment(_, _, _, None) => Nil
+          case _ => defined(node) ++ names(node).map(_._1)
         })
+
+        node match {
+          case value: PythonTry[P] =>
+            val whole = value.elseBlock.foldLeft(inside.through(text, value.body))(_.through(text, _))
+            val done = inside.oneOf(whole +: value.handlers.map(inside.after(text, _)))
+            // The last block runs also where one before it stopped.
+            value.finallyBlock.map(inside.through(text, _)).fold(done)(last => done.using(last.used).binding(last.bound))
+          case _: PythonWith[?] | _: PythonExceptHandler[?] => ways.foldLeft(inside)(_.through(text, _))
+          case PythonIf(_, _, _, Some(_)) => inside.oneOf(ways.map(inside.through(text, _)))
+          case PythonMatch(_, _, cases) if cases.exists(branch => branch.guard.isEmpty && branch.pattern.isInstanceOf[PythonName[?]]) =>
+            inside.oneOf(ways.map(inside.through(text, _)))
+          // Without a value the loop binds nothing.
+          case _: PythonFor[?] => inside.perhaps(text, ways).copy(bound = start.bound)
+          case _ => inside.perhaps(text, ways)
+        }
     }
+
+    /** After `way`, a block or a node with one. */
+    private def through[P](text: String, way: Node[P]): Names = way match {
+      case block: PythonBlock[P] => block.statements.foldLeft(this)(_.after(text, _))
+      case other => after(text, other)
+    }
+
+    /** After exactly one of `ends`, each the end of a way from here. */
+    private def oneOf(ends: Seq[Names]): Names =
+      copy(used = used ++ ends.flatMap(_.used), bound = ends.map(_.bound).reduceOption(_ intersect _).getOrElse(bound))
+
+    /** After one of `ways` or none. */
+    private def perhaps[P](text: String, ways: Seq[Node[P]]): Names = oneOf(this +: ways.map(through(text, _)))
 
     /** After `parts` of `node`, whose names may be its targets. */
     private def inTargets[P](text: String, node: Node[P], parts: Seq[Node[P]]): Names =
