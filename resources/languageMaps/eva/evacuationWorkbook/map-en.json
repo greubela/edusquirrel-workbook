@@ -22,6 +22,7 @@
   "doorWidthResults": "How do you explain the grid automaton’s results? Is the simulation realistic here?",
   "masterplanTitle": "Improvements: your master plan",
   "masterplanTask": "Perfect! Now you know which measures are particularly successful. Your boss gives you a quotation listing the cost of each improvement. You have €20,000 in total.",
+  "masterplanMeasures": "Which measures do you choose?",
   "masterplanJustification": "What is your master plan to make the school safer?",
   "modelAuditTitle": "The assumptions put to the test",
   "modelAuditOrderTask": "Chaos or order? You want to simulate an orderly evacuation because chaos is simply too unpredictable. Unfortunately, you cannot find anywhere whether the grid automaton simulates an orderly or a chaotic evacuation. Luckily you are no fool, and after thinking briefly you decide:",

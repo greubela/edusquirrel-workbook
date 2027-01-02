@@ -62,7 +62,6 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     "workbookTest" -> "network-training-demo",
     "workbookTest" -> "qr-summary-create",
     "workbookTest" -> "sql-students-demo",
-    "workbookEvacuation" -> "evacuation-budget-AddAssembly",
     "workbookEvacuation" -> "evacuation-door-observation-plot",
     "workbookEvacuation" -> "evacuation-door-observation-relationship",
     "PlantWorkshop" -> "plant-combined-reorder",
@@ -78,6 +77,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     "workbookImageRecognition" -> "image-binary-pixels-guessing-game-rounds",
     "workbookImageRecognition" -> "image-pool-neuron",
     "EmbroideryWorkbook" -> "embroidery-explore-counting",
+    "EmbroideryWorkbook" -> "embroidery-ready-to-stitch",
     "EmbroideryWorkbook" -> "embroidery-condition-run",
     "CompressionWorkbook" -> "answer-intro-ethics",
     "workbookPhishing" -> "phishing-unicode")

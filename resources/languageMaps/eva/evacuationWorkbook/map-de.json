@@ -22,6 +22,7 @@
   "doorWidthResults": "Wie erklärst du dir die Ergebnisse des Gitterautomaten? Ist die Simulation hier realistisch?",
   "masterplanTitle": "Verbesserungen: dein Masterplan",
   "masterplanTask": "Perfekt! Nun weißt du, welche Maßnahmen einen besonders großen Erfolg erzielen. Dein Chef gibt dir einen Kostenvoranschlag, auf welchem vermerkt ist, wie groß die Kosten pro Verbesserung sind. Du hast insgesamt 20.000 € zur Verfügung.",
+  "masterplanMeasures": "Welche Maßnahmen wählst du?",
   "masterplanJustification": "Was ist dein Masterplan, um die Schule sicherer zu machen?",
   "modelAuditTitle": "Die Annahmen auf dem Prüfstand",
   "modelAuditOrderTask": "Chaos oder Ordnung? Du willst eine geregelte Evakuierung simulieren, da Chaos einfach zu unberechenbar ist. Leider findest du nirgends eine Angabe, ob der Gitterautomat eine geregelte oder chaotische Evakuierung simuliert. Zum Glück bist du nicht auf den Kopf gefallen, und nach kurzem Nachdenken entscheidest du:",

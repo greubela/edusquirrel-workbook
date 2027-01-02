@@ -5,7 +5,7 @@ The simulators behind it: [evacuation architecture](../../architecture/workbooks
 The workbook follows the PDF section by section with its texts word for word (language map `evacuationWorkbook`),
 addressing the learner with "du" like the other digital workbooks. Where the PDF sends learners to the grid automaton
 or to a load code, the simulator stands in the task, already holding the scenario; the PDF's figures are images, its
-tick boxes choices or checkboxes, its graphs coordinate plots. The page 6 III picture is missing in the source and
+tick boxes choices, its graphs coordinate plots. The page 6 III picture is missing in the source and
 marked as a ToDo; page 15 IV repeats the locker-gap task and is left out. Tasks of this edition that the PDF lacks
 follow in "Weitere Aufgaben".
 

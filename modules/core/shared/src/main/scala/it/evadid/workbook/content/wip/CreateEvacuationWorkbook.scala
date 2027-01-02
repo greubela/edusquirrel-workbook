@@ -15,7 +15,6 @@ import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.display.LabeledWorkbookElement
 import it.evadid.workbook.elements.structure.ExerciseContainer
 import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.interactions.basic.LabeledCheckboxInteraction
 import it.evadid.workbook.abstractions.WorkbookContentLabel
 
 /** The grid-automaton PDF as a digital workbook; how it follows the PDF: docs/lookandfeel/workbooks/evacuation.md. */
@@ -36,8 +35,12 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
     key(prompt), List("Linear", "Quadratic", "Exponential", "Inverse", "Direct", "Other").map(kind => key(s"relationship$kind")))
 
   /** p. 6 III and IV: the factors of p. 6 II (at most three) that decide a situation. */
-  private def decisiveFactors(elementId: ElementId, prompt: String) = WorkbookContentChoiceInteraction.of(elementId, key(prompt),
-    (CreateEvacuationWorkbook.factors :+ "Own").map(factor => key(s"factor$factor")), multiple = true)
+  private def decisiveFactors(elementId: ElementId, prompt: String) =
+    severalOf(elementId, prompt, (CreateEvacuationWorkbook.factors :+ "Own").map(factor => s"factor$factor"))
+
+  /** An ungraded choice of any number of `options`. */
+  private def severalOf(elementId: ElementId, prompt: String, options: Seq[String]) =
+    WorkbookContentChoiceInteraction.of(elementId, key(prompt), options.map(key), multiple = true)
 
   override def createWorkbook: Workbook = workbook(key("title"), List(foreword, dryRuns, gridAutomaton,
     schoolImprovements, lockers, doorWidth, masterplan, modelAudit, experts, further), User.AndreGreubel)
@@ -54,8 +57,7 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
   private def dryRuns: WorkbookSection = {
     WorkbookSection.titled(ElementId("evacuation-dry-runs"), key("dryRunsTitle"), List(
       ExerciseContainer(ElementId("evacuation-dry-runs-orderly-box"), key("dryRunsTitle"), TextInteraction.question(key("dryRunsOrderlyTask"), ElementId("evacuation-dry-orderly"))),
-      ExerciseContainer(ElementId("evacuation-dry-runs-factors-box"), key("dryRunsFactorsTitle"), (ContentDisplay.text(ElementId("evacuation-dry-runs-factors-task"), key("dryRunsFactorsTask")) ::
-        CreateEvacuationWorkbook.factors.map(factor => LabeledCheckboxInteraction(ElementId(s"evacuation-factor-${nameFromKey(factor)}"), key(s"factor$factor"))).toList :::
+      ExerciseContainer(ElementId("evacuation-dry-runs-factors-box"), key("dryRunsFactorsTitle"), (severalOf(ElementId("evacuation-factors"), "dryRunsFactorsTask", CreateEvacuationWorkbook.factors.map(factor => s"factor$factor")) ::
         TextInteraction.question(key("dryRunsOwnFactorsTask"), ElementId("evacuation-own-factors")))),
       ExerciseContainer(ElementId("evacuation-dry-runs-decisive-box"), key("dryRunsDecisiveTitle"), List(
         LabeledWorkbookElement.text(ElementId("evacuation-dry-runs-long-walks-todo-box"), key("todoTitle"), key("dryRunsLongWalksMissing"), TodoLabel),
@@ -117,9 +119,9 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
   private def masterplan: WorkbookSection = {
     WorkbookSection.titled(ElementId("evacuation-masterplan"), key("masterplanTitle"), List(
       ExerciseContainer(ElementId("evacuation-masterplan-budget-box"), key("masterplanTitle"), (
-      List(ContentDisplay.text(ElementId("evacuation-masterplan-task"), key("masterplanTask")), ContentDisplay.text(ElementId("evacuation-masterplan-quote"), key("masterplanQuote"))) ++
-        CreateEvacuationWorkbook.budgetMeasures.map(measure => LabeledCheckboxInteraction(ElementId(s"evacuation-budget-$measure"), key(s"budget$measure"))) ++
-        TextInteraction.question(key("masterplanJustification"), ElementId("evacuation-budget-plan"))))))
+        List(ContentDisplay.text(ElementId("evacuation-masterplan-task"), key("masterplanTask")), ContentDisplay.text(ElementId("evacuation-masterplan-quote"), key("masterplanQuote")),
+          severalOf(ElementId("evacuation-budget"), "masterplanMeasures", CreateEvacuationWorkbook.budgetMeasures.map(measure => s"budget$measure"))) ++
+          TextInteraction.question(key("masterplanJustification"), ElementId("evacuation-budget-plan"))))))
   }
 
   private def modelAudit: WorkbookSection = {
@@ -127,7 +129,9 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
     /** p. 18–19: one movement difference between the model's dots and real people. */
     def movementFactor(n: Int, extra: Seq[WorkbookElement]) = {
       val factor = s"factor$n"
+
       def prompt(part: String) = ContentDisplay.text(ElementId(s"evacuation-model-audit-$factor-$part-prompt"), key(s"modelAuditFactor${part.capitalize}"))
+
       ExerciseContainer(ElementId(s"evacuation-model-audit-$factor-box"), key(s"modelAuditFactor${n}Title"), extra ++ List(
         prompt("description"), TextInteraction(ElementId(s"evacuation-$factor-description")),
         WorkbookContentChoiceInteraction.of(ElementId(s"evacuation-$factor-direction"), key("modelAuditFactorDirection"),
@@ -149,9 +153,9 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
   private def experts: WorkbookSection = {
     WorkbookSection.titled(ElementId("evacuation-experts"), key("expertsTitle"), List(
       ExerciseContainer(ElementId("evacuation-experts-stumble-box"), key("expertsStumbleTitle"), (
-      List(ContentDisplay.text(ElementId("evacuation-experts-stumble-task"), key("expertsStumbleTask")),
-        WorkbookContentChoiceInteraction.of(ElementId("evacuation-stumble-possible"), key("expertsStumblePossible"), List(key("expertsStumbleYes"), key("expertsStumbleNo")))) ++
-        TextInteraction.question(key("expertsStumbleChange"), ElementId("evacuation-stumble-analysis"))))))
+        List(ContentDisplay.text(ElementId("evacuation-experts-stumble-task"), key("expertsStumbleTask")),
+          WorkbookContentChoiceInteraction.of(ElementId("evacuation-stumble-possible"), key("expertsStumblePossible"), List(key("expertsStumbleYes"), key("expertsStumbleNo")))) ++
+          TextInteraction.question(key("expertsStumbleChange"), ElementId("evacuation-stumble-analysis"))))))
   }
 
   private def further: WorkbookSection = {
@@ -191,7 +195,7 @@ object CreateEvacuationWorkbook {
   /** The factors listed on p. 6 II, as stable selection IDs. */
   val factors: Seq[String] = List("People", "AverageSpeed", "SlowestSpeed", "CorridorWidth", "DoorWidth", "DoorCount")
 
-  // Stable selection IDs; the translated labels contain the quotation's costs (PDF p. 16).
+  // The translated labels contain the quotation's costs (PDF p. 16).
   val budgetMeasures: Seq[String] = List("Training", "MoveAssembly", "AddAssembly", "WidenDoor",
     "RemoveObstacles", "HalfPeople", "AddObstacles", "Custom")
 }

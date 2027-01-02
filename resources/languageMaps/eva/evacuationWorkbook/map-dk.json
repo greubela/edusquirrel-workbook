@@ -22,6 +22,7 @@
   "doorWidthResults": "Hvordan forklarer du gitterautomatens resultater? Er simuleringen realistisk her?",
   "masterplanTitle": "Forbedringer: din masterplan",
   "masterplanTask": "Perfekt! Nu ved du, hvilke tiltag der har særlig stor effekt. Din chef giver dig et tilbud, hvor omkostningerne for hver forbedring står. Du har i alt 20.000 € til rådighed.",
+  "masterplanMeasures": "Hvilke tiltag vælger du?",
   "masterplanJustification": "Hvad er din masterplan for at gøre skolen mere sikker?",
   "modelAuditTitle": "Antagelserne på prøve",
   "modelAuditOrderTask": "Kaos eller orden? Du vil simulere en ordnet evakuering, fordi kaos simpelthen er for uforudsigeligt. Desværre kan du ingen steder finde oplysninger om, hvorvidt gitterautomaten simulerer en ordnet eller kaotisk evakuering. Heldigvis er du ikke tabt bag en vogn, og efter kort tids eftertanke beslutter du:",
