@@ -13,13 +13,13 @@ raw text → (1) → language state → (2) → BeExpression → (3) → languag
 ```
 
 1. **Raw → state:** `ProgrammingStateConverter.readState(text, language, dependencies)` (a `PipelineResult`): Java,
-   Python and Arduino C through their parse step, Snap XML as step `snap-state` (`SnapFrontend.readXml`). `ProgrammingState.fromRaw`
+   Python, Scala and Arduino C through their parse step, Snap XML as step `snap-state` (`SnapFrontend.readXml`). `ProgrammingState.fromRaw`
    delegates to it and throws (fixed texts such as templates). The text is kept as typed (trimmed; Python block headers
    without a body get `pass`; blank text is the empty program) as the one module (`ProgrammingStateTextBased.single`).
 2. **State → `ProgrammingStateBeExpression`:** `toBeExpression(state)`; text through `read` (cached Parsed layer), Snap
    through `readSnap` guided by its meta information. Both end in `Pipelines.bound` (shared patterns per part, then
    `bind`: `ParsedProgramBuilder.bindParts`, each language arranging its part, `JavaToExpression.arranged`,
-   `PythonToExpression.arranged`).
+   `PythonToExpression.arranged`; Scala needs no arranging).
 3. **`ProgrammingStateBeExpression` → state:** `ProgrammingStateTextBased.of(program, language)` and
    `ProgrammingStateSnapStructured.of` apply their [writing patterns](#writing-patterns), then write (Snap also records
    its meta information). The written text is read by the parse step;
@@ -47,11 +47,11 @@ another language, then `convertible-dependencies`. The `ConvertedState` holds th
 | --- | --- |
 | one `.java`, `.py` or Snap `.xml` module | converter 1 |
 | one `.evacode` module | the state its JSON serializes (fails beside other modules) |
-| Java (`.java`, `.jsh`) and Python modules, also a lone `.jsh` | text-based, as written; `.java`/`.py` modules read by `readState` under their ids (classes named like a library's become that library, blank modules are left out) |
+| Java (`.java`, `.jsh`), Python and Scala modules, also a lone `.jsh` | text-based, as written; `.java`/`.py`/`.scala` modules read by `readState` under their ids (classes named like a library's become that library, blank modules are left out) |
 | Snap beside other modules | the shared tree (`Pipelines.rawToBe`), with a notice |
 
 `ModuleConversion`: `convertModule` rewrites one module in another language under the same path (`module-language`);
-`mergeModules` writes all modules as one Java or Python module (`modules-merge`) in the run order (`runOrder`:
+`mergeModules` writes all modules as one Java, Python or Scala module (`modules-merge`) in the run order (`runOrder`:
 definition-only modules first, the others in program order), which Python as written also runs its files in, and
 refuses when several modules define the same class or function arity; nothing is dropped or renamed.
 
@@ -78,7 +78,7 @@ A module id is `ModuleIdPathBased(path)` or `ModuleIdUuidBased(uuid)` (a new mod
 
 ### Text is the state
 
-A Java or Python state's text is its central source of truth: saved,
+A Java, Python or Scala state's text is its central source of truth: saved,
 downloaded and loaded again, the text is all that remains. Internal forms (the cached Parsed layer, `RawProgram`) derive
 from the text and add nothing to it; there is no meta information beside it. What a language cannot show, its writer
 changes explicitly and reports ([writing patterns](#writing-patterns)); the change stays on the way back. Snap is the one
@@ -98,7 +98,7 @@ these results, throwing on failure.
 | Editing on top of the converter: shared tree, program text, commits | `editing.tree`, `editing.text`, `editing.commits` |
 | Layer 0 | `conversion.project` |
 | Layer types (`Phase`, `Origin`, `PhaseRewrite`, `Pipeline`, `Delimiters`, `ClosedText`, `TokenScan`; public `PipelineResult`, `SourceSpan`, `StructurePath`, `SourceText`) | `conversion.layer` |
-| Language profiles, frontends, syntax trees, grammars, writers per language (Snap also its blocks, TurtleStitch mapping and lossless XML) | `conversion.javacode`, `conversion.pythoncode`, `conversion.arduinocode`, `conversion.snapcode`; shared by Java and Arduino C: `conversion.cfamily` |
+| Language profiles, frontends, syntax trees, grammars, writers per language (Snap also its blocks, TurtleStitch mapping and lossless XML) | `conversion.javacode`, `conversion.pythoncode`, `conversion.scalacode`, `conversion.arduinocode`, `conversion.snapcode`; shared by Java and Arduino C: `conversion.cfamily` |
 | Language-independent layer, built-in spellings, binding | `conversion.neutral`, `conversion.intrinsics`, `conversion.binding` |
 | Views (declarations, UML, layout-free comparison), libraries | `conversion.views`, `conversion.dependencies` |
 | Writing a project, writing patterns, module layout | `conversion.writing`, `conversion.printing` |
@@ -324,12 +324,12 @@ stops at placeholders (`UnsupportedPartsSpec`, `IncompleteSourceConversionSpec`)
 A program starts with its entry function ([`EntryFunction`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/printing/EntryFunction.scala)),
 a parameterless `main` startup calls once, last:
 
-| | Python | Java | Snap |
-| --- | --- | --- | --- |
-| entry function | `def main()` + final `main()` | `main(String[] args)`; loose `.jsh` code is its body | the green flag script |
-| program variables | module variables | static fields of `Main` | project variables marked `VariablePosition.Program` |
-| program functions | module functions | `public static` methods of `Main` (loose `.jsh` code: `static`) | custom blocks |
-| locals of `main` | `main`'s variables | `main`'s variables | other project variables |
+| | Python | Java | Scala | Snap |
+| --- | --- | --- | --- | --- |
+| entry function | `def main()` + final `main()` | `main(String[] args)`; loose `.jsh` code is its body | `@main def main(): Unit`; `object Main` with `main(args: Array[String])` is read too | the green flag script |
+| program variables | module variables | static fields of `Main` | variables of the file | project variables marked `VariablePosition.Program` |
+| program functions | module functions | `public static` methods of `Main` (loose `.jsh` code: `static`) | functions of the file | custom blocks |
+| locals of `main` | `main`'s variables | `main`'s variables | `main`'s variables | other project variables |
 
 An empty program stays empty everywhere; Python writes it as `def main(): pass` + `main()`, while definitions without any statement to run (a module of classes) get no `main`. `ModuleLayout` places definitions in [definition order](#python-definition-order)
 and the rest in `main`; Java writes global code as `public class Main` (`MoveMainMethodsToGlobalCode`); Snap dissolves the
@@ -337,6 +337,23 @@ entry function into the green flag (`EntryFunction.lowered`). Detached Snap scri
 `unused_code`, `unused_code_2`, … (`BeProgram.unusedCodeName`), written apart in
 [archives](programming-project-formats.md#writing-a-project). Variables keep place, type and initialization order on
 every route (`VariablePlacementRoundTripSpec`).
+
+### Scala files
+
+A Scala 3 file holds classes beside free functions and variables, so it is edited like a Python module and supports
+what Java does.
+
+- **Layout:** braces and indentation (also `end` markers) are read; braces with four spaces are written.
+- **Classes:** a parameter the constructor only takes over is an attribute there (`class Hund(var name: String)`), other
+  attributes and constructor statements stand in the class body. Static members are those of the companion `object`.
+- **`val` and `var`:** a variable, attribute or constructor parameter nothing assigns again is a `val`
+  (`conversion.Reassignments`), else a `var`.
+- **Lists:** written as `ArrayBuffer`; `List(…)` and `Array(…)` are read as well, operations that return a new list
+  (`map`, `:+`) are unsupported.
+- **Unsupported, with a reason** (`ScalaUnsupported`): `match`, function values, `case class`, `trait`, generic
+  definitions, `if` as a value.
+- **Running:** as Java, through the Python written from the shared tree; printed values therefore read as Python's
+  (`True`, `[4, 5]`).
 
 ### Python definition order
 
@@ -364,6 +381,7 @@ print(Box())      print(Box())
 
 - Java: each class's `static void main(String[])`; later ones become
   the uncalled `main2`, `main3`, … (`JavaToNeutral.startName`).
+- Scala: each `@main` function and each object's `def main(args: Array[String])`.
 - Python: at most one, the `main()` or `Main.main()` the module code's last statement calls without arguments.
 
 `withEntry(state, path)` makes startup call the chosen start (`EntryFunction.startingAt`); the interpreter and the run's
@@ -386,6 +404,10 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 | | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`), `java-override-written` (`@Override`), `java-error-shown-by-message` (`"…" + e` → `"…" + e.getMessage()`) | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
+| Scala | Normalized | `scala-main-object-to-module`, `scala-compound-assignment`, `scala-infix-call` (`a max b`), `scala-interpolation-to-concatenation` (`s"Hi $name"`), `scala-generators-to-nested-loops`, `scala-redundant-parentheses-left-out` | yes |
+| | | `scala-last-value-returned` (the last value of a function is its `return`) | no (written back) |
+| | Adjusted | `scala-character-literal-to-text`, `scala-unsupported-statement`, `scala-unsupported-expression` | yes |
+| | Shared tree (binding) | `scala-counting-loop-bound` (`0 to 9` → `0 until 10`), `scala-whole-division-written-otherwise`, `scala-type-written` (`val x = 3` → `val x: Int = 3`), `scala-override-written` | yes |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |
 | | Adjusted | `snap-timed-speech`, `snap-comparison-chain`, `snap-unsupported-block` | yes |
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
@@ -397,7 +419,7 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 
 A C-family form that depends on types (`cfamily.CountingLoops`, `cfamily.WholeDivision`, Java's `JavaImplicitWidening`)
 has one rule, used by the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`). The
-binder asks the source language's `WrittenForms` (`JavaWrittenForms`, `ArduinoWrittenForms`, `PythonWrittenForms`; none for Snap) rather than
+binder asks the source language's `WrittenForms` (`JavaWrittenForms`, `ArduinoWrittenForms`, `PythonWrittenForms`, `ScalaWrittenForms`; none for Snap) rather than
 checking the language. Python's writer writes every type binding knows, so binding reports each type a Python source
 leaves out at its statement: a variable's where it is first assigned, a function's parameters and result (as
 `ParsedTypeInference` found them, else `Any`), a class's attributes.
@@ -458,6 +480,11 @@ has a stable id and English and German descriptions, and reports unlocated `Appl
 | | `python-attribute-values-in-constructor` | an attribute's value made for each object (a list, an object, a call) is assigned in the constructor: in the class body all objects would share it |
 | | `python-statements-in-main` | the statements of startup are written into `def main()`, called at the module's end (reported by the writer; `BeToPython.entryPoint`) |
 | | `python-names-kept-apart` | the same for Python (`lambda_`, a function `print` → `print_`) |
+| Scala | `scala-constructor-parameter-renamed` | a constructor parameter named like a member it does not just become is renamed (`alter2`), as Scala makes it a member |
+| | `scala-assigned-parameter-copied` | a parameter the function assigns is copied into a variable first (`var n2 = n`) |
+| | `scala-constructor-value-declared`, `scala-starting-value-written` | a value the constructor computes, or an attribute without a value, is declared in the class body with one |
+| | `scala-decimal-counter-as-while` | a loop counting in decimal numbers is a `while` loop |
+| | `scala-untyped-as-any`, `scala-names-kept-apart` | as Java's (`Any`; a keyword or library name gets another name) |
 | Snap | `snap-comments-without-block` | comments not on a block are removed |
 | | `snap-program-variables-start-with-value` | a program variable declared without a value starts with its type's default |
 

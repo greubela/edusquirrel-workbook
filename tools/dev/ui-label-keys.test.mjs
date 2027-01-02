@@ -42,10 +42,13 @@ test('workbook chrome labels exist in German, English and Danish, and every basi
 // Messages("<Key>") or MessageText.entryId("<Key>"), the ids of steps, patterns and behavior differences, the built-ins'
 // meanings, the Snap blocks of timed speech and the reasons of unsupported code (the enum's case names).
 const matches = (code, pattern) => [...code.matchAll(pattern)].map(found => found[1]);
+// A pattern several languages share is named after the language: s"$prefix-loop-variable-kept".
+const languagePrefixes = ['java', 'python', 'scala', 'arduino', 'snap'];
 function namedMessages(code) {
   const ids = [...matches(code, /PipelineStepInfo\("([\w-]+)"/g), ...matches(code, /\bstep(?:\[[^\n(]*\])?\("([\w-]+)"/g),
     ...matches(code, /(?:PatternInfo|TreePattern)\("([\w-]+)"/g), ...matches(code, /\bid(?:: String)? = "([\w-]+)"/g),
-    ...matches(code, /Messages\.(?:step|pattern)\("([\w-]+)"/g)];
+    ...matches(code, /Messages\.(?:step|pattern)\("([\w-]+)"/g), ...matches(code, /UntypedWritten\(\w+, "([\w-]+)"/g),
+    ...matches(code, /(?:PatternInfo\(|\bid = )s"\$(?:\{[^}]*\}|\w+)-([\w-]+)"/g).flatMap(id => languagePrefixes.map(prefix => `${prefix}-${id}`))];
   return [
     ...matches(code, /Messages\("([A-Za-z][\w-]*)"/g),
     ...matches(code, /MessageText\.entryId\("([A-Za-z][\w-]*)"/g),
@@ -60,9 +63,12 @@ function namedMessages(code) {
 
 // Every interaction-editor label is an entry `<Editor>-<Key>` of the one interactionEditor map, named in code as
 // InteractionEditorLabel.<Editor>("<Key>"); the test also rejects entries that nothing names, so the map holds no dead labels.
+// A component shared by languages is given its language's `InteractionEditorLabel.<Editor>` and names keys of it as language("<Key>").
 test('interaction editor labels exist in German, English and Danish, and every entry is used', () => {
   const code = scalaCode();
-  const labels = new Set(namedLabels(code, 'InteractionEditorLabel'));
+  const ofLanguage = matches(code, /\blanguage\("([A-Za-z]+)"\)/g);
+  const labels = new Set([...namedLabels(code, 'InteractionEditorLabel'), ...matches(code, /InteractionEditorLabel\.([A-Za-z]+)\)/g)
+    .flatMap(editor => ofLanguage.map(key => `${editor}-${key}`))]);
   assert(labels.size > 150, `only ${labels.size} labels found; the extraction patterns are out of date`);
   const messages = namedMessages(code);
   assert(messages.length > 200, `only ${messages.length} messages found; the extraction patterns are out of date`);

@@ -115,6 +115,8 @@ class StructureEditsSpec extends FunSuite {
 
     val (constructed, _) = edited(start, Request.AddConstructor(dog, "name: String, age: Int", assignAttributes = true))
     assert(constructed.text.startsWith("class Dog(var name: String, private var age: Int) {\n}"), constructed.text)
+    val (written, _) = edited(start, Request.AddConstructor(dog, "val name: String", assignAttributes = false))
+    assert(written.text.startsWith("class Dog(val name: String) {"), written.text)
     assertEquals(StructureEdits.applied(constructed, Request.AddConstructor(dog, "size: Int", assignAttributes = false)), Left(Refusal.Exists))
     val (renamed, _) = edited(constructed, Request.SetAttribute(dog, Some(variable(dog, "name")), Attribute("title", "String", visibility = BeVisibility.Public)))
     assert(renamed.text.startsWith("class Dog(var title: String, private var age: Int)"), renamed.text)

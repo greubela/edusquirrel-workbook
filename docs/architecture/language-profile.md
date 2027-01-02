@@ -6,7 +6,7 @@ switch. Conversions themselves are described in [programming conversions](progra
 ## Rules
 
 - **One `LanguageProfile` per language** (`vm.conversion.LanguageProfile`, one object next to each frontend:
-  `JavaProfile`, `PythonProfile`, `ArduinoProfile`, `SnapProfile`, `EvaProfile`). `LanguageProfile.of(language)` is the
+  `JavaProfile`, `PythonProfile`, `ScalaProfile`, `ArduinoProfile`, `SnapProfile`, `EvaProfile`). `LanguageProfile.of(language)` is the
   only switch on the language. A profile names its frontend's and writer's parts rather than reimplementing them, and
   every language answers every question (abstract members), so no language falls to another's rule through an `else`.
   - Languages read from source have a `ReadLanguageProfile` (named by their `LanguageFrontend`) with what binding needs:
@@ -15,7 +15,7 @@ switch. Conversions themselves are described in [programming conversions](progra
     writes a whole program.
 - **`ParsedProgram` has no language cases**: one type holding its frontend and its trees. What `SourceView`,
   `SourceUses`, `MainEntry`, `ControlFlow`, `AtomarModules` and `readState` ask per language, each language answers in its
-  `ParsedReading` (`JavaParsedReading`, `PythonParsedReading`, `ArduinoParsedReading`). A rule of one language only
+  `ParsedReading` (`JavaParsedReading`, `PythonParsedReading`, `ScalaParsedReading`, `ArduinoParsedReading`). A rule of one language only
   (BlueJ's loose code) reads that language's trees through `ParsedProgram.of`.
 - **How a language is shown is core**: the profile says `displayName`, `mark`, `view`, `charted` and `download`; the
   client keeps only what needs the DOM, the icon files (`UiIcon.of`) and the editors (`EvaEditorConfig.tabs` picks the

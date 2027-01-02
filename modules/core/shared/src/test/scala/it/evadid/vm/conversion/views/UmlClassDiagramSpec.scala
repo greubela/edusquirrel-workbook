@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.views
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, Scala}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.uml.{LibraryMembers, UmlClassDiagram, UmlClassOrigin}
@@ -22,6 +22,12 @@ class UmlClassDiagramSpec extends FunSuite {
     assert(!JavaUmlDiagram(source).classes.exists(_.name == "Turtle"), "the library is not part of the program")
     val diagram = ExternalUmlClasses.libraries(Java, source.availableDependencies)
     assert(box(diagram, "Turtle").functions.exists(_.name == "forward"))
+  }
+
+  test("a Scala class's attributes among its parameters are attributes; its constructor takes their names and types") {
+    val diagram = ModuleCodeUmlDiagram(ProgrammingStateTextBased.fromRaw("class Dog(private var age: Int = 1, name: String)\n", Scala))
+    assertEquals(box(diagram, "Dog").attributes.map(_.label), Seq("-age: Int"))
+    assertEquals(box(diagram, "Dog").functions.map(_.label), Seq("+Dog(age: Int = 1, name: String)"))
   }
 
   test("library boxes come from the state's dependencies, also while the program does not read") {

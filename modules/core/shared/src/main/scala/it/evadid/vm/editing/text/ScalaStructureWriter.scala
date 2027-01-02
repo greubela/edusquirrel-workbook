@@ -102,8 +102,9 @@ object ScalaStructureWriter extends StructureWriter {
   /** The parameters written in `parameters`, as the class then declares them. */
   private def separate(parameters: String): Vector[String] = {
     val header = s"class Parameters($parameters)"
-    ProgrammingStateConverter.source(header, Scala).declarations.allFunctions.find(_.isConstructor)
-      .fold(Vector(parameters))(_.parameters.map(_.text))
+    val declared = ProgrammingStateConverter.source(header, Scala).declarations
+    declared.allFunctions.find(_.isConstructor).fold(Vector(parameters))(_.parameters.map(parameter =>
+      declared.topLevelClasses.flatMap(_.attributes).find(_.name == parameter.name).fold(parameter.text)(_.code)))
   }
 
   override def inserted(ownerText: String, declaration: String, isStatic: Boolean, inModuleCode: Boolean): String =

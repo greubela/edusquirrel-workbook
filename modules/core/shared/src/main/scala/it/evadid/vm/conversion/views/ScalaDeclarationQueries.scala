@@ -16,8 +16,13 @@ private[conversion] object ScalaDeclarationQueries extends Declarations[ScalaAst
     def flags(modifiers: Vector[ScalaModifier], isStatic: Boolean, isFinal: Boolean = false) = DeclarationModifiers(ScalaProgramFacts.visibility(modifiers), isStatic,
       modifiers.contains(ScalaModifier.Abstract), isFinal || modifiers.contains(ScalaModifier.Final))
 
+    // A constructor's `private var name: String` declares an attribute of its own; the constructor takes `name: String`.
+    def signature(value: ScalaParameter[Parsed]): String =
+      if value.attribute.isEmpty then value.span.text(source)
+      else s"${value.name}: ${value.scalaType.spelling}" + value.default.fold("")(" = " + _.span.text(source))
+
     def parameter(value: ScalaParameter[Parsed]) = ParameterDeclaration(value.name, Some(value.scalaType.spelling + (if value.repeated then "*" else "")),
-      Some(ScalaTypeLowering.erased(value.scalaType)), value.span.text(source), hasDefault = value.default.nonEmpty)
+      Some(ScalaTypeLowering.erased(value.scalaType)), signature(value), hasDefault = value.default.nonEmpty)
 
     def function(value: ScalaFunctionDef[Parsed], owner: Option[String], isStatic: Boolean): FunctionDeclaration = FunctionDeclaration(value.name, owner,
       flags(value.modifiers, isStatic).copy(isAbstract = value.body.isEmpty), value.returnType.map(_.spelling), value.returnType.filter(_ != ScalaType.Unit).map(ScalaTypeLowering.erased),
