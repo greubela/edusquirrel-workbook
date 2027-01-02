@@ -4,10 +4,12 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.evacuation.evacuationFlow.graphic.panes.EvacuationFlowDrawer
 import it.evadid.evacuation.evacuationFlow.model.evagraph.EvaGraphModel
-import it.evadid.homepage.webElements.editor.evacuation.html.elements.EvaWebCanvas
+import it.evadid.homepage.webElements.editor.evacuation.html.elements.{EvaWebCanvas, ImageDrawer}
 import it.evadid.evacuation.shared.traits.graphic.{EvaCanvas, EvaMouseListener}
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowBackground, EvacuationFlowScenario}
 import org.scalajs.dom
+
+import scala.concurrent.ExecutionContext
 
 /** The drawing area of a flow scenario, shared by the line's preview, the scenario editor and the scenario player: as
   * large as the scenario's area (canvas pixels, recreated when that changes), with its background image below what
@@ -15,6 +17,7 @@ import org.scalajs.dom
   * canvas scaled.
   */
 object EvacuationFlowCanvas {
+  private given ExecutionContext = ExecutionContext.global
 
   def apply[T](value: Signal[T], scenarioOf: T => EvacuationFlowScenario, draw: (EvaCanvas[?], T) => Unit,
                   onClickAt: Option[Point[Double] => Unit] = None): HtmlElement = {
@@ -44,16 +47,10 @@ object EvacuationFlowCanvas {
       })
   }
 
-  /** The background's image once the browser decoded it, with its alpha. */
-  private def loaded(background: Option[EvacuationFlowBackground]): Signal[Option[(dom.html.Image, Int)]] = background match {
-    case None => Val(None)
-    case Some(EvacuationFlowBackground(dataUrl, alpha)) =>
-      val image = dom.document.createElement("img").asInstanceOf[dom.html.Image]
-      val decoded = EventBus[Unit]()
-      image.onload = _ => decoded.emit(())
-      image.src = dataUrl
-      decoded.events.map(_ => Some((image, alpha))).toSignal(None)
-  }
+  /** The background's image once the browser has loaded it, with its alpha; none for one that does not load. */
+  private def loaded(background: Option[EvacuationFlowBackground]): Signal[Option[(dom.html.Image, Int)]] =
+    background.fold(Val(None))(shown => Signal.fromFuture(ImageDrawer.load(shown.dataUrl).map(Some(_)).recover(_ => None))
+      .map(_.flatten.map(image => (image, shown.alpha))))
 
   /** The scenario as the original application shows it before the evacuation: routers with their people, exits and
     * connections.

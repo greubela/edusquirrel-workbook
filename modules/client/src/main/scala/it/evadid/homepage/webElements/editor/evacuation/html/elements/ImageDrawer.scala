@@ -11,20 +11,23 @@ import org.scalajs.dom.html.Image
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.util.Success
 
-/** Draws the evacuation editor's images on its canvases, each image loaded once. */
+/** Loads images for canvases, and draws the evacuation editor's own images on its canvases, each loaded once. Canvases
+  * only paint an image's element and never insert it into the page, so one element serves all of them.
+  */
 object ImageDrawer {
   private given ExecutionContext = ExecutionContext.global
 
   /** Each image's loaded element; an image that cannot be loaded stays failed and is never drawn. */
-  private val loaded = EvaDataCache[EvaImage, Image](ConsoleLogger("Evacuation images"), AsyncCacheFunction(load),
+  private val loaded = EvaDataCache[EvaImage, Image](ConsoleLogger("Evacuation images"), AsyncCacheFunction(image => load(source(image))),
     retryFailedOnNextFetch = false)
 
-  private def load(image: EvaImage): Future[Image] = {
+  /** The image at `url`, once it has loaded; it is not kept, as uploaded pictures are large data URLs. */
+  def load(url: String): Future[Image] = {
     val element = dom.document.createElement("img").asInstanceOf[Image]
     val result = Promise[Image]()
     element.addEventListener("load", (_: dom.Event) => result.trySuccess(element))
-    element.addEventListener("error", (_: dom.Event) => result.tryFailure(IllegalArgumentException(s"The image ${source(image).take(80)} did not load")))
-    element.src = source(image)
+    element.addEventListener("error", (_: dom.Event) => result.tryFailure(IllegalArgumentException(s"The image ${url.take(80)} did not load")))
+    element.src = url
     result.future
   }
 
