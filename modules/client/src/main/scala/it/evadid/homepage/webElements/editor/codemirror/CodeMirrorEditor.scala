@@ -143,6 +143,18 @@ case class CodeMirrorEditor(
     Seq("warning", "error", "info").flatMap(severity => sign.flatMap(element => Option(element.getAttribute(s"data-$severity")))
       .map(text => div(cls := s"hover-box__part hover-box__part--$severity", text))))), HoverBox.Placement.Below)
 
+  /** The messages of the signs in the line gutter. */
+  private val signed: Signal[Seq[Diagnostic]] =
+    diagnostics.combineWith(lineNotes).map((marked, notes) => (marked ++ notes).distinctBy(note => (note.line, note.message, note.severity)))
+
+  /** The line the reader last moved the cursor to, none once they type. */
+  private val cursorLine = Var(Option.empty[Int])
+
+  /** The messages of the sign on the cursor's line, said to readers the gutter is hidden from. */
+  private def signSaid: HtmlElement = span(cls := "sr-only", role := "status",
+    focusMoves.map((offset, text) => Some(SourceLines(text).line(offset))) --> cursorLine.writer,
+    child.text <-- signed.combineWith(cursorLine.signal).map((notes, line) => notes.filter(note => line.contains(note.line)).map(_.message).mkString("\n\n")).distinct)
+
   private val linkClicks = new EventBus[String]
   /** The names leading to a definition ([[definitions]]) clicked with Ctrl or Cmd held. */
   override val definitionClicks: EventStream[String] = linkClicks.events
@@ -234,6 +246,7 @@ case class CodeMirrorEditor(
     onMouseOver.map(signAt) --> hoveredSign,
     onMouseLeave.mapTo(None) --> hoveredSign,
     signBox,
+    signSaid,
     // Ctrl/Cmd+click on a name leading to a definition reports it instead of placing a cursor.
     onMouseMove.compose(_.withCurrentValueOf(definitions).map(linkAt)) --> pointedLinks.writer,
     onMouseLeave.mapTo(None) --> pointedLinks.writer,
@@ -260,7 +273,10 @@ case class CodeMirrorEditor(
         if !lifetime.isKilled && ctx.thisNode.ref.isConnected then {
           // The callback is required by the native CodeMirror API; Scala consumers observe the Var.
           val created = createEditor(EditorConfig(ctx.thisNode.ref, text.now(),
-            value => if !lifetime.isKilled then typedText.foreach(_.typed(value)),
+            value => if !lifetime.isKilled then {
+              cursorLine.set(None)
+              typedText.foreach(_.typed(value))
+            },
             language, flowchart.map(current => (source, heights) =>
               current.chart(source, libraries.now()).map(CodeMirrorFlowchartGutter.render(_, heights))),
             firstLineNumber = lineNumbers.now(), readOnly = true, completions = completions,
@@ -291,8 +307,7 @@ case class CodeMirrorEditor(
               changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs) *)))(using ctx.owner)
               lockedRanges.distinct.foreach(values => native.setLockedRanges(js.Array(values.map((from, to) =>
                 js.Dynamic.literal(from = from, to = to).asInstanceOf[js.Object]) *)))(using ctx.owner)
-              diagnostics.combineWith(lineNotes).map((marked, notes) => (marked ++ notes).distinctBy(note => (note.line, note.message, note.severity)))
-                .foreach(values => native.setLineNotes(js.Array(values.map(_.toJsNote) *)))(using ctx.owner)
+              signed.foreach(values => native.setLineNotes(js.Array(values.map(_.toJsNote) *)))(using ctx.owner)
               runFlags.foreach(values => native.setRunFlags(js.Array(values.map(_.toJs) *)))(using ctx.owner)
               lineNumbers.foreach(native.setFirstLineNumber)(using ctx.owner)
               caret.signal.foreach(_.foreach { offset =>

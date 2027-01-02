@@ -98,7 +98,7 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
       case node: PythonStatement[Parsed] => Vector(node)
       case _ => Vector.empty
     }
-    val ownAbstractBase = nodes.exists { case owner: PythonClassDef[Parsed] => owner.name == PythonUnsupported.abstractBase; case _ => false }
+    val marksAbstract = PythonUnsupported.abstractMark(nodes)
 
     def classes(nodes: Seq[PythonAstElement[Parsed]], outer: Option[String]): Vector[ClassDeclaration] = nodes.toVector.flatMap {
       case value: PythonClassDef[Parsed] =>
@@ -109,7 +109,7 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
             case statement if !statement.isInstanceOf[PythonComment[Parsed]] && !statement.isInstanceOf[PythonFunctionDef[Parsed]] && !statement.isInstanceOf[PythonAssignment[Parsed]] =>
               OtherMemberDeclaration(owner, statement.span, statement.span.text(source))
           }
-        val bases = value.bases.filterNot(base => !ownAbstractBase && PythonUnsupported.marksAbstract(base)).flatMap {
+        val bases = value.bases.filterNot(marksAbstract).flatMap {
           case PythonName(_, name) => Some(name)
           case PythonAttribute(_, _, name) => Some(name)
           case _ => None

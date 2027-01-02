@@ -111,6 +111,7 @@ private[conversion] object PythonToNeutral {
 
 private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram: Program[PythonModule[Adjusted]], context: PythonProgramContext) {
   private val ownCallables = context.callables
+  private val marksAbstract = PythonUnsupported.abstractMark(pythonProgram.globalCode.flatMap(_.statements) ++ pythonProgram.unusedCode.flatMap(_.statements))
   private val normalized = texts.view.mapValues(PythonSourceText(_)).toMap
 
   /** The text of the module `node` was read from. */
@@ -317,7 +318,11 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     // Its own reasons and its members' are the adjusting step's (PythonUnsupported): a member without a shared form
     // leaves the class without one, for that member's reason.
     val memberReason = members.collectFirst { case PythonUnsupportedStatement(_, reason, _) => reason }
-    if memberReason.nonEmpty then unsupported(definition, memberReason.get)
+    val superclasses = definition.bases.filterNot(marksAbstract).collect { case PythonName(_, name) => name }
+    // One superclass by its name, with the mark of an abstract class after it, as Python wants it.
+    val oneSuperclass = superclasses.size <= 1 && definition.bases.size == superclasses.size + definition.bases.takeRight(1).count(marksAbstract)
+    if !oneSuperclass then unsupported(definition, UnsupportedReason.OneSuperclass)
+    else if memberReason.nonEmpty then unsupported(definition, memberReason.get)
     else {
       val parsedMethods = methods.map { method =>
         val kind = if method.decorators.contains("staticmethod") then NeutralFunctionKind.StaticMethod
@@ -351,10 +356,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
         done :+ S.Field(name, field.typeHint.map(parsedType), value, isStatic = isStatic, origin = Some(field.location))
       }
 
-      def marksAbstract(base: PythonExpression[Adjusted]) = PythonUnsupported.marksAbstract(base) && !ownCallables(PythonUnsupported.abstractBase)
-
       S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, definition.span.relativeText(source(definition)),
-        origin = Some(definition.location), superclass = definition.bases.collectFirst { case base@PythonName(_, name) if !marksAbstract(base) => name },
+        origin = Some(definition.location), superclass = superclasses.headOption,
         abstraction = if definition.bases.exists(marksAbstract) then S.Abstraction.Declared else S.Abstraction.Unsaid)
     }
   }

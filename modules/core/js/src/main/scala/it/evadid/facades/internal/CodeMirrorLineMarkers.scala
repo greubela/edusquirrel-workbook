@@ -14,8 +14,8 @@ import scala.scalajs.js
   * wins): a button that runs a main method from its first line, holding the icon at `icon`, with `title` as its tooltip,
   * `label` as its name and `description` as its accessible description, disabled while `disabled` (what running
   * executes is analysed or cannot run; the shared `run-entry` class greys it out). A nonempty `warning` (running
-  * rewrites code first) marks it. The button carries its line as `data-line`; the editor's host handles its clicks.
-  * CodeMirror hides its gutters from assistive technology, so the buttons stay out of the tab order: the class
+  * rewrites code first) marks it. The button carries its flag's line as `data-line`; the editor's host handles its clicks.
+  * CodeMirror hides its gutters from assistive technology, so the editor's host says the notes' messages and the buttons stay out of the tab order: the class
   * diagram's flags are the accessible ones.
   *
   * Notes are `{line, message, severity, icon}`, e.g. what switching editors or languages changes in the element starting
@@ -36,12 +36,14 @@ private[evadid] final class CodeMirrorLineMarkers {
   val flagsEffect: EffectType[js.Array[js.Object]] = Libraries.StateEffect.define[js.Array[js.Object]]()
   val notesEffect: EffectType[js.Array[js.Object]] = Libraries.StateEffect.define[js.Array[js.Object]]()
 
-  /** Entries by line, the latest list of `effect` replacing them; `keep` chooses each line's entries from its list. */
+  /** Entries by line, the latest list of `effect` replacing them; `keep` chooses each line's entries from its list. Until
+    * the next list they stay at the text of their line while the document changes, as the diagnostics do.
+    */
   private def byLine(effect: EffectType[js.Array[js.Object]], keep: (js.Array[js.Dynamic], js.Dynamic) => Boolean): Field[js.Dictionary[js.Array[js.Dynamic]]] =
     Libraries.StateField.define[js.Dictionary[js.Array[js.Dynamic]]](js.Dynamic.literal(
       create = ((_: State) => js.Dictionary.empty[js.Array[js.Dynamic]]): js.Function1[State, js.Dictionary[js.Array[js.Dynamic]]],
       update = ((entries: js.Dictionary[js.Array[js.Dynamic]], transaction: Transaction) =>
-        transaction.effects.toSeq.filter(_.is(effect)).lastOption.fold(entries) { current =>
+        transaction.effects.toSeq.filter(_.is(effect)).lastOption.fold(if transaction.docChanged then moved(entries, transaction) else entries) { current =>
           val all = current.value.asInstanceOf[js.Array[js.Dynamic]].toSeq
           js.Dictionary(all.groupBy(_.line.asInstanceOf[Double].toInt.toString).toSeq.map { (line, values) =>
             line -> js.Array(values.foldLeft(Vector.empty[js.Dynamic])((kept, value) =>
@@ -49,6 +51,17 @@ private[evadid] final class CodeMirrorLineMarkers {
           } *)
         }): js.Function2[js.Dictionary[js.Array[js.Dynamic]], Transaction, js.Dictionary[js.Array[js.Dynamic]]]
     ))
+
+  /** `entries` at the lines their lines' starts have after `transaction`, those of joined lines together; none where the
+    * start was deleted.
+    */
+  private def moved(entries: js.Dictionary[js.Array[js.Dynamic]], transaction: Transaction): js.Dictionary[js.Array[js.Dynamic]] = {
+    val (before, after) = (transaction.startState.doc, transaction.newDoc)
+    js.Dictionary(entries.toSeq.filter(_._1.toInt <= before.lines).sortBy(_._1.toInt)
+      .flatMap((line, values) => Option(transaction.changes.mapPos(before.line(line.toInt).from, 1, Libraries.MapMode.TrackDel).asInstanceOf[Integer])
+        .map(start => after.lineAt(start).number.toString -> values))
+      .groupMap(_._1)(_._2).toSeq.map((line, values) => line -> js.Array(values.flatMap(_.toSeq) *)) *)
+  }
 
   private val flags = byLine(flagsEffect, (kept, _) => kept.isEmpty)
   private val notes = byLine(notesEffect, (_, _) => true)
@@ -91,7 +104,7 @@ private[evadid] final class CodeMirrorLineMarkers {
       val warnings = warned.map(text(_, "warning")).toSeq ++ others.map(text(_, "message"))
       val warningIcon = (warningNotes.map(text(_, "icon")) ++ warned.map(text(_, "warningIcon"))).find(_.nonEmpty).getOrElse("")
       if flag.isEmpty && warningNotes.isEmpty && warned.isEmpty && information.isEmpty then null
-      else new Marker(number, flag.fold("")(text(_, "title")), flag.fold("")(text(_, "label")), flag.fold("")(text(_, "icon")),
+      else new Marker(flag.fold(number)(_.line.toString), flag.fold("")(text(_, "title")), flag.fold("")(text(_, "label")), flag.fold("")(text(_, "icon")),
         flag.fold("")(text(_, "description")), flag.exists(value => text(value, "warning").nonEmpty),
         flag.exists(_.disabled.asInstanceOf[js.UndefOr[Boolean]].getOrElse(false)), flag.nonEmpty, warnings.mkString("\n\n"), errors.map(text(_, "message")).mkString("\n\n"),
         warningIcon, information.map(text(_, "message")).mkString("\n\n"), information.headOption.fold("")(text(_, "icon")),

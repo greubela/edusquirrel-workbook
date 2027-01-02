@@ -121,20 +121,19 @@ private[binding] object Inheritance {
   /** The first of the names `added` by `owner` that the shared tree takes for another one among the `inherited` ones, as it
     * tells names apart by their words alone.
     */
-  private def spelledAlike(owner: String, added: Seq[String], inherited: Seq[String]): Option[UnsupportedReason] = {
-    def words(name: String) = BeEntityName.fromCodeString(name).universalInterpretation()
-
+  private def spelledAlike(owner: String, added: Seq[String], inherited: Seq[String]): Option[UnsupportedReason] =
     added.flatMap(own => inherited.find(other => other != own && words(other) == words(own)).map(other =>
       UnsupportedReason.MembersSpelledAlike(owner, other, own))).headOption
-  }
+
+  private def words(name: String): String = BeEntityName.fromCodeString(name).universalInterpretation()
 
   /** An attribute and a method of `owner`, its own or inherited, of one name, which Python keeps in one place unless their
     * visibility gives them different names there ([[shown]]).
     */
   private def attributeAndMethod(owner: S.ClassDef, classes: Map[String, S.ClassDef]): Option[UnsupportedReason] = {
-    val attributes = (owner.fields ++ inheritedFields(owner, classes)).map(field => field.name -> shown(field.visibility)).toSet
-    (owner.methods.filterNot(isConstructor) ++ inheritedMethods(owner, classes)).find(method => attributes(method.name -> shown(method.visibility)))
-      .map(method => UnsupportedReason.MembersSpelledAlike(owner.name, method.name, s"${method.name}()"))
+    val attributes = (owner.fields ++ inheritedFields(owner, classes)).map(field => (words(field.name), shown(field.visibility)) -> field.name).toMap
+    (owner.methods.filterNot(isConstructor) ++ inheritedMethods(owner, classes)).flatMap(method =>
+      attributes.get((words(method.name), shown(method.visibility))).map(UnsupportedReason.MembersSpelledAlike(owner.name, _, s"${method.name}()"))).headOption
   }
 
   /** Python writes package-visible members as public ones, and another visibility as another name. */

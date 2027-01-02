@@ -19,6 +19,7 @@ In the text:
   warnings in yellow, below them the errors in red. Information has a sign of its own with a neutral box.
 - A message that knows its code underlines it too. One known only to be somewhere in a statement marks nothing in the
   text: its sign stands on the statement's first line.
+- Moving the cursor to a line says the messages of its sign to a screen reader, as the gutter is hidden from it.
 
 Consequences per action:
 

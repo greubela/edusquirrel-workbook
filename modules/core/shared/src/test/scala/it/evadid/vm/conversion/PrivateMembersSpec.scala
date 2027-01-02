@@ -111,7 +111,12 @@ class PrivateMembersSpec extends FunSuite {
   test("Java: an attribute and a method of one name need different visibilities, as Python has one place for both") {
     assertEquals(unsupported("class A { int size = 1; int size() { return size; } }", Java).map(_._2), Seq(MembersSpelledAlike("A", "size", "size()")))
     assertEquals(unsupported("class A { int size = 1; }\nclass B extends A { int size() { return 2; } }", Java).map(_._2), Seq(MembersSpelledAlike("B", "size", "size()")))
+    assertEquals(unsupported("class A { int maxSize = 1; int MaxSize() { return 1; } }", Java).map(_._2), Seq(MembersSpelledAlike("A", "maxSize", "MaxSize()")))
     assertEquals(unsupported("class A { private int size = 1; int size() { return size; } }", Java), Nil)
+    // Where opening a private attribute would make the two meet, only its use is refused.
+    val nested = "public class Main {\n    static class A { private int size = 1; }\n    static class B extends A { int size() { return 2; } }\n" +
+      "    public static void main(String[] args) { A a = new A(); System.out.println(a.size); }\n}\n"
+    assertEquals(unsupported(nested, Java), Seq("a.size" -> PrivateMember("size", "A")))
   }
 
   test("a message without a place of its own is at its statement, here the condition's if") {

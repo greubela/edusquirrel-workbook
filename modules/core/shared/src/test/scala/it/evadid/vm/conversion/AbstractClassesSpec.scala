@@ -5,6 +5,7 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineClass, BeFunctionWithoutBody}
+import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
@@ -96,8 +97,20 @@ class AbstractClassesSpec extends FunSuite {
     val own = "class ABC:\n    def f(self) -> int:\n        return 1\n\nclass A(ABC):\n    pass\n\nprint(A().f())\n"
     assertEquals(reasons(own, Python), Nil)
     assert(ProgrammingState.fromRaw(own, Python).toBeExpression.toJavaCode.contains("class A extends ABC {"))
+    assertEquals(reasons("class ABC:\n    pass\n\nclass B:\n    pass\n\nclass A(B, ABC):\n    pass\n", Python), Seq(UnsupportedReason.OneSuperclass))
     val python = ProgrammingState.fromRaw("abstract class ABC { abstract int f(); }\nclass B extends ABC { int f() { return 1; } }", Java).toBeExpression.toPythonCode
     assert(python.contains("class ABC_(ABC):") && python.contains("class B(ABC_):"), python)
+  }
+
+  test("each module's own classes and imports say whether its ABC marks an abstract class") {
+    def derived(modules: (String, String)*) =
+      ProgrammingStateTextBased(modules.toVector.map((path, text) => TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source), text)), Set.empty)
+        .toBeExpression.expression.subtree.collect { case defined: BeDefineClass => defined.name.spelling() -> defined.superclass.nonEmpty }.toMap
+
+    val base = "base.py" -> "class ABC:\n    def g(self) -> int:\n        return 1\n"
+    val f = "    @abstractmethod\n    def f(self) -> int:\n        pass\n"
+    assertEquals(derived(base, "main.py" -> "from base import ABC\n\nclass A(ABC):\n    pass\n").get("A"), Some(true))
+    assertEquals(derived(base, "main.py" -> s"from abc import ABC, abstractmethod\n\nclass A(ABC):\n$f").get("A"), Some(false))
   }
 
   test("what no language runs as an abstract class is unsupported, with its reason") {

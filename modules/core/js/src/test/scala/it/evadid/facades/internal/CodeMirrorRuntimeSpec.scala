@@ -226,7 +226,7 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
   }
 
   test("line notes of severity info share a neutral information sign; other notes the warning sign; each kind its column") {
-    withLibraries { _ =>
+    withLibraries { libs =>
       val parent = host()
       val handle = editor(parent, "a = [1]\nb = a[0]\nc = 2")
 
@@ -253,6 +253,12 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         assertEquals(signs(".cm-edusquirrel-line-error").map(sign => sign.getAttribute("data-error") -> sign.getAttribute("data-warning")), List("unknown name" -> "rewritten"),
           "a line with an error and a warning has one sign, the error's")
         assertEquals(signs(".cm-edusquirrel-line-note").length, 0)
+        // A line written above: until the next notes they stay at the text of their line, the second now.
+        viewIn(libs, parent).dispatch(js.Dynamic.literal(changes = js.Dynamic.literal(from = 0, insert = "\n")))
+        handle.setRunFlags(js.Array[js.Object](js.Dynamic.literal(line = 2, title = "run", label = "run", icon = "flag.svg")))
+        tick()
+      }.map { _ =>
+        assertEquals(signs(".cm-edusquirrel-line-marker").map(_.querySelectorAll(".cm-edusquirrel-run-flag, .cm-edusquirrel-line-error").length), List(2))
         handle.destroy()
       }
     }

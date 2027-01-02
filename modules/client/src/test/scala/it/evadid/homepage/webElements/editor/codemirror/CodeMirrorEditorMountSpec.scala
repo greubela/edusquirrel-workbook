@@ -91,23 +91,32 @@ class CodeMirrorEditorMountSpec extends EditorDomSuite {
     }
   }
 
-  test("shown code charts its flowchart while the reader shows it") {
+  test("shown code charts its flowchart while the reader shows it, and says the messages of the line the cursor moves to") {
     val flowchart = Var(false)
     val received = Var(List.empty[Boolean])
+    val moveTo = Var(Option.empty[Int => Unit])
     val createEditor: CodeMirror.EditorConfig => Future[CodeMirror.CodeMirrorHandle] = config =>
       Future.successful {
         received.update(_ :+ config.flowchart.nonEmpty)
+        moveTo.set(Some(config.onFocusAt))
         val ignore: js.Function1[js.Any, Unit] = _ => ()
         js.Dynamic.literal(getDoc = (() => config.doc): js.Function0[String], setDoc = ignore, setChangeMarks = ignore,
           setLockedRanges = ignore, setLineNotes = ignore, setRunFlags = ignore, setDiagnostics = ignore,
           setFirstLineNumber = ignore, setReadOnly = ignore, focus = (() => ()): js.Function0[Unit],
           destroy = (() => ()): js.Function0[Unit]).asInstanceOf[CodeMirror.CodeMirrorHandle]
       }
-    val editor = CodeMirrorEditor(CodeMirrorEditor.Content.Shown(Val("print(1)"), flowchart.signal), Python, createEditor = createEditor)
-    val close = mount(editor.getDomElement())
+    val editor = CodeMirrorEditor(CodeMirrorEditor.Content.Shown(Val("a = 1\nprint(b)"), flowchart.signal), Python, createEditor = createEditor,
+      lineNotes = Val(Seq(CodeMirrorEditor.Diagnostic(2, message = "unknown b"))))
+    val element = editor.getDomElement()
+    val close = mount(element)
+
+    def said = element.ref.querySelector("[role=status]").textContent
 
     pollUntil(received.now().nonEmpty).flatMap { _ =>
       assertEquals(received.now(), List(false), "no gutter while the reader hides the flowchart")
+      assertEquals(said, "")
+      moveTo.now().foreach(_(7))
+      assertEquals(said, "unknown b")
       flowchart.set(true)
       pollUntil(received.now().size == 2)
     }.map { _ =>

@@ -153,8 +153,8 @@ private[conversion] object ThrowsClausesLeftOut extends JavaTreePattern("java-th
 }
 
 /** Java lets the whole outermost class use the private members of the classes in it. The shared tree holds classes side by
-  * side, so those the other code of the outermost class uses are written without `private`; one a deriving class there
-  * declares too stays private, as that class would override it. The members of a class with a program start become global
+  * side, so those the other code of the outermost class uses are written without `private`; one that would then
+  * meet another member of its name ([[meets]]) stays private. The members of a class with a program start become global
   * code ([[MoveMainMethodsToGlobalCode]]), which has no private ones. Relevant: written back without `private`.
   */
 private[conversion] object PrivateMembersOfNestedClassesOpened extends JavaTreePattern("java-private-members-of-nested-classes-opened", relevant = true) {
@@ -198,9 +198,12 @@ private[conversion] object PrivateMembersOfNestedClassesOpened extends JavaTreeP
     }
   }
 
-  /** Whether `own`, a member of a deriving class, would override `member` or hide it once it is open. */
-  private def redeclares(own: JavaAstElement[Normalized], member: JavaAstElement[Normalized]): Boolean =
-    nameOf(own) == nameOf(member) && own.isInstanceOf[JavaMethodDef[?]] == member.isInstanceOf[JavaMethodDef[?]]
+  /** Whether `member`, once open, would meet `other`, a member of its class or a deriving one: overridden or hidden by a
+    * deriving class's of its kind, or an attribute and a method in the one place Python has for both.
+    */
+  private def meets(member: JavaAstElement[Normalized], other: JavaAstElement[Normalized], derived: Boolean): Boolean =
+    nameOf(other) == nameOf(member) && (if other.isInstanceOf[JavaMethodDef[?]] == member.isInstanceOf[JavaMethodDef[?]] then derived
+    else !modifiersOf(other).exists(Set(JavaModifier.Private, JavaModifier.Protected)))
 
   /** The members opened in the outermost class `outermost`, by where they stand. */
   private def opened(outermost: Owner): Vector[Origin] = {
@@ -211,7 +214,8 @@ private[conversion] object PrivateMembersOfNestedClassesOpened extends JavaTreeP
       others = classes.filterNot(_ eq owner)
       deriving = others.filter(other => Lineage.of(other, _.name, _.superclass.flatMap(byName.get).toSeq).contains(owner))
       member <- owner.members if modifiersOf(member).contains(JavaModifier.Private)
-      if others.exists(uses(_, owner, member)) && !deriving.exists(_.members.exists(redeclares(_, member)))
+      if others.exists(uses(_, owner, member)) && !owner.members.exists(meets(member, _, derived = false)) &&
+        !deriving.exists(_.members.exists(meets(member, _, derived = true)))
     } yield member.origin
   }
 

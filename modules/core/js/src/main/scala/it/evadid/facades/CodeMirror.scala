@@ -340,6 +340,7 @@ object CodeMirror {
 
     @js.native trait MapModeFactory extends js.Object {
       val TrackAfter: Int = js.native
+      val TrackDel: Int = js.native
     }
 
     @js.native trait TransactionFactory extends js.Object {

@@ -3,6 +3,7 @@ package it.evadid.vm.conversion.pythoncode
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.diagnostics.UnsupportedReason as Reason
 import it.evadid.vm.conversion.layer.Phase.Normalized
+import it.evadid.vm.conversion.layer.StructureType
 import it.evadid.vm.conversion.neutral.NeutralOperator
 
 /** Module 3: which valid Python has no shared form, and why. The adjusting step ([[AdjustPythonUnsupported]]) asks
@@ -81,8 +82,7 @@ private[conversion] object PythonUnsupported {
     case definition: PythonFunctionDef[Normalized] => function(definition)
     case definition: PythonClassDef[Normalized] =>
       Option.when(definition.decorators.nonEmpty)(Reason.ClassDecorators)
-        .orElse(Option.when(definition.bases.filterNot(marksAbstract).size > 1 ||
-          definition.bases.dropRight(1).exists(marksAbstract) || !definition.bases.forall(_.isInstanceOf[PythonName[?]]))(Reason.OneSuperclass))
+        // Its bases are the lowering's, which knows the module's names ([[abstractMark]]).
         .orElse(classShape(definition))
     case _ => None
   }
@@ -114,12 +114,20 @@ private[conversion] object PythonUnsupported {
       })(Reason.PythonClassBody))
   }
 
-  /** Whether the base `base` of a class marks it as abstract (`ABC`), which Python wants last; a program with a class of
-    * this name means its own.
+  /** Which bases of the classes of the module with `statements` mark them as abstract: `ABC`, unless the name is the
+    * program's own there, a class of the module or an import from another module than `abc`.
     */
-  def marksAbstract(base: PythonExpression[?]): Boolean = base match {
-    case PythonName(_, name) => name == abstractBase
-    case _ => false
+  def abstractMark(statements: Seq[PythonStatement[?]]): PythonExpression[?] => Boolean = {
+    def names(from: PythonImportFrom[?]) = from.importAll || from.written.exists(_._1 == abstractBase)
+
+    val imports = statements.collect { case from: PythonImportFrom[?] if names(from) => from.module == abstractModule }
+    val defined = statements.exists(_.asDefinition.exists(found => found.typeToDefine == StructureType.Class && found.identifierGiven == abstractBase))
+    val isPythons = !defined && (imports.isEmpty || imports.contains(true))
+
+    {
+      case PythonName(_, name) => isPythons && name == abstractBase
+      case _ => false
+    }
   }
 
   def isAbstract(method: PythonFunctionDef[?]): Boolean = method.decorators.contains(abstractDecorator)
