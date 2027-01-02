@@ -8,6 +8,8 @@ import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPa
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
 
+import scala.concurrent.Future
+
 import java.nio.charset.StandardCharsets.UTF_8
 
 /** What a download holds: the normalized program with the files of the libraries it uses, which an import knows again. */
@@ -56,25 +58,57 @@ class ProgramDownloadSpec extends FunSuite {
   private def module(name: String, text: String) =
     TextBasedProgramModule(ModuleIdPathBased(name), ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source), text)
 
-  test("a program of several modules is downloaded as one normalized program, as typed while it cannot be merged") {
-    val circle = Vector(
-      module("main.py", "from kreis import Kreis, zeichneKreis\n\nk = Kreis(3)\nk.radius += 1\nzeichneKreis(k)\n"),
-      module("kreis.py", "from turtle import *\n\n\nclass Kreis:\n    def __init__(self, radius: int):\n        self.radius = radius\n\n\ndef zeichneKreis(k: Kreis):\n    fd(k.radius)\n"))
-    val state = ProgrammingStateTextBased(circle, Set(KnownDependencies.turtle))
-    val written = new String(file(state, Python).bytes, UTF_8)
-    assert(written.contains("turtle.forward(k.radius)") && written.contains("k = Kreis(3)") && !written.contains("from kreis"), written)
-    val analysis = ProgrammingStateConverter.conversionAnalysis(state, Seq(Python), normalize = true)
-    assert(ProgramDownload.consequence(state, Python, analysis).exists(_.isInstanceOf[Consequence.Changes]), analysis.targets)
-    // What the one program leaves out of a module is named, as normalizing one module names it.
+  private def main(text: String) = module("main.py", text)
+
+  private val circle = module("kreis.py", "from turtle import *\n\nmaxRadius = 50\nzaehler = 0\n\n\nclass Kreis:\n    def __init__(self, radius: int):\n        self.radius = radius\n\n\n" +
+    "def zeichneKreis(k: Kreis):\n    global zaehler\n    zaehler += 1\n    fd(k.radius)\n")
+
+  /** The modules of a downloaded Python program by path. */
+  private def downloaded(modules: TextBasedProgramModule*) =
+    imported(file(ProgrammingStateTextBased(modules.toVector, Set(KnownDependencies.turtle)), Python)).map(_._1)
+
+  test("each Python module is downloaded normalized, with the imports of what it uses from the others as a library's are written") {
+    Future.traverse(Seq("from kreis import Kreis, zeichneKreis, maxRadius, zaehler\n\nk = Kreis(maxRadius)\nk.radius += 1\nzeichneKreis(k)\nprint(zaehler)\n",
+      "import kreis\n\nk = kreis.Kreis(kreis.maxRadius)\nk.radius += 1\nkreis.zeichneKreis(k)\nprint(kreis.zaehler)\n")) { text =>
+      downloaded(circle, main(text)).flatMap { files =>
+        assert(files("kreis.py").contains("def zeichne_kreis(k: Kreis):\n    global zaehler\n    zaehler = zaehler + 1\n    turtle.forward(k.radius)"), files)
+        assertEquals(files("main.py").trim, "import kreis\nfrom kreis import Kreis\n\nk: Kreis\ndef main():\n    global k\n    k = Kreis(kreis.max_radius)\n" +
+          "    k.radius = k.radius + 1\n    kreis.zeichne_kreis(k)\n    print(kreis.zaehler)\nmain()")
+        // Normalized once, a program stays as it is.
+        downloaded(files.toSeq.collect { case (name, text) if name != "turtle.py" => module(name, text.trim) }*).map(again => assertEquals(again, files))
+      }
+    }.flatMap(_ =>
+      // A class is known by its own name, so a variable may have the module's.
+      downloaded(circle, main("from kreis import Kreis\nkreis = Kreis(3)\n"))).map(files =>
+      assert(files("main.py").contains("from kreis import Kreis\n") && files("main.py").contains("    kreis = Kreis(3)"), files))
+  }
+
+  test("Python modules no import connects are downloaded as typed") {
+    Future.traverse(Seq(
+      // The variable hides the module whose function the program calls.
+      Seq(circle, main("from kreis import *\nkreis = Kreis(3)\nzeichneKreis(kreis)\n")),
+      // One program cannot tell functions of one name apart.
+      Seq(circle, main("from kreis import *\nx  =  Kreis(3)\n"), module("offen.py", "def zeichneKreis(k):\n    pass")),
+      // Another module's variable is set.
+      Seq(circle, main("import kreis\nkreis.zaehler  =  3\n")),
+      // A name is the other module's first, then its own.
+      Seq(circle, main("from kreis import zaehler\nprint(zaehler)\nzaehler  =  3\n")),
+      // The modules import each other.
+      Seq(module("a.py", "import b\ndef eins():\n    return  b.zwei()"), module("b.py", "import a\ndef zwei():\n    return  a.eins()"))))(modules =>
+       downloaded(modules*).map(files => modules.foreach(module =>
+        assertEquals(files(module.id.name).trim, module.text.trim))))
+  }
+
+  test("each Java class stays in its file, and what normalizing leaves out is named") {
     val java = ProgrammingStateTextBased(Vector("Main.java" -> "class Main {\n    public static void main(String[] args) {\n        Turtle.fd(Helper.twice(5));\n    }\n}",
       "Helper.java" -> "/* Doubles numbers. */\nclass Helper {\n    static int twice(int x) {\n        return 2 * x;\n    }\n}").map((name, text) =>
       TextBasedProgramModule(ModuleIdPathBased(name), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), text)), Set(KnownDependencies.turtle))
-    ProgrammingStateConverter.conversionAnalysis(java, Seq(Java)).targets(Java) match {
-      case Consequence.Changes(changes) => assert(changes.exists(change => change.message.getInLanguage(English) == "Left out: /* Doubles numbers. */" &&
+    val normalized = ProgrammingStateConverter.normalization(java).get.state.modules.map(module => module.id.name -> module.text).toMap
+    assert(normalized("Main.java").contains("Turtle.forward(Helper.twice(5))") && normalized("Helper.java").startsWith("class Helper"), normalized)
+    ProgramDownload.consequence(java, Java, ProgrammingStateConverter.conversionAnalysis(java, Seq(Java), normalize = true)) match {
+      case Some(Consequence.Changes(changes)) => assert(changes.exists(change => change.message.getInLanguage(English) == "Left out: /* Doubles numbers. */" &&
         change.location.exists(_.module.name == "Helper.java")), changes)
       case other => fail(other.toString)
     }
-    val unfinished = ProgrammingStateTextBased(circle :+ module("offen.py", "def zeichneKreis(k):\n    pass"), Set(KnownDependencies.turtle))
-    imported(file(unfinished, Python)).map((files, _) => assertEquals(files.keySet, Set("main.py", "kreis.py", "offen.py")))
   }
 }

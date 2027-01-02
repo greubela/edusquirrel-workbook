@@ -55,6 +55,22 @@ another language, then `convertible-dependencies`. The `ConvertedState` holds th
 definition-only modules first, the others in program order), which Python as written also runs its files in, and
 refuses when several modules define the same class or function arity; nothing is dropped or renamed.
 
+`ModuleConversion.rewriting` normalizes a program of one language, each module by itself (`modules-apart`). It reads the
+modules as one program, so that names fit, then tells them apart as the language's modules see each other
+(`LanguageProfile.moduleScope`):
+
+- **Shared** (Java): the program is written once and each class goes to the module that defines it.
+- **Own** (Python): each module's statements, by where reading found them (`ReadProgram.sourceOrigins`), are written by
+  themselves. [`PythonOwnModules`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonOwnModules.scala)
+  then gives each module the imports of what it uses from the others, in the form of a library's: a class by its name
+  (`from kreis import Kreis`), a function or variable through its module (`import kreis`, `kreis.zeichne_kreis(k)`), whose
+  value is always the current one. Reading takes `kreis.zeichne_kreis` of the program's own module `kreis` as
+  `zeichne_kreis`.
+
+It fails, and the program stays as typed, where several modules define one class or function, where a Python module has
+a name of its own like the module whose function or variable it uses there, sets another module's variable, or where modules import each other
+(`ProgramDownloadSpec`).
+
 A `PseudoProgrammingState(convertible, hash)` holds a convertible unconverted (deployed GdP answers; TEMPORARY editor
 states with drafts left after a forced commit). Readers use `ProgrammingState.readable` (converts without writing);
 `ProgrammingState.settled` converts an editor state once the latest answer is committed; deployed answers convert only on
@@ -575,9 +591,9 @@ path; `intrinsics` are information only. It is serializable and runs in the anal
 (`WorkerCommands.conversionAnalysis`).
 
 With `normalize`, it also holds the
-[`Normalization`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/Normalization.scala) of a one-module
-text state: the state read to `BeExpression` and written back (`StateConversion.rewritten`, formatted), when that
-changes its text, with the pattern changes on the way and `normalized-text` changes for the rest, line by line: a line
+[`Normalization`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/Normalization.scala) of a
+text state: each module written back from the shared tree (`ModuleConversion.rewriting`, formatted), when that
+changes the text, with the pattern changes on the way and `normalized-text` changes for the rest, line by line: a line
 changed (unless a pattern reports at it; with the words it leaves out, adds or replaces, e.g. „public ergänzt“), left out or added, blank lines, and once that indentation changes. The
 component editor's commit button then reads „Normalize“, lists these changes in its tooltip, marks the located ones
 in the gutter (`UncommittedMarks.notes`) and commits the normalized state.

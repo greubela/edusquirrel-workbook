@@ -94,9 +94,9 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
 
   private def defineParameter(parameter: NeutralParameter): ParseStep[BeDefineVariable] = defineVariable(parameter.name, declaredType(parameter.typeHint))
 
-  /** `parsed` built, recorded as coming from the source statement it was read from: definitions record their own. */
+  /** `parsed` built, recorded as coming from the source statement it was read from. */
   private def statement(parsed: NeutralStatement): ParseStep[BeExpression] = parsed match {
-    case _: S.ClassDef | _: S.FunctionDef => statementValue(parsed)
+    case _: S.ClassDef | _: S.FunctionDef => statementValue(parsed).flatMap(located(_, S.originOf(parsed)))
     case _ => statementValue(parsed).flatMap(built => S.originOf(parsed).fold(ParseStep.pure(built))(span =>
       ParseStep(context => (built, context.withSources(_.statement(built, span))))))
   }
@@ -233,7 +233,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
         }
       }
     } yield statement
-    case S.Comment(text) => ParseStep.pure(BeSingleLineComment(LanguageMap.universalMap(text)))
+    case S.Comment(text, _) => ParseStep.pure(BeSingleLineComment(LanguageMap.universalMap(text)))
     case S.Pass => ParseStep.pure(BeExpression.pass)
     case value: S.Unsupported if value.unparsable => located(BeExpressionUnparsable(value.source, value.reason, Some(language)), value.origin)
     case value: S.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason, value.definition.map(definition =>

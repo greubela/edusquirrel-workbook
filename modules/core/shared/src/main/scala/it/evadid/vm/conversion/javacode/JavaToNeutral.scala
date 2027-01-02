@@ -252,7 +252,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
     // Each member with the comments before it, and the comments after the last member.
     val (commented, trailing) = unit.statements.foldLeft((Vector.empty[(Vector[NeutralStatement], JavaStatement[Adjusted])], Vector.empty[NeutralStatement])) {
-      case ((done, pending), JavaComment(_, comment)) => (done, pending :+ S.Comment(comment))
+      case ((done, pending), value@JavaComment(_, comment)) => (done, pending :+ S.Comment(comment, Some(value.location)))
       case ((done, pending), member) if member.isTrivia => (done, pending)
       case ((done, pending), member) => (done :+ (pending -> member), Vector.empty)
     }
@@ -370,7 +370,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     }
 
     def assigned(statements: List[NeutralStatement], known: Set[String]): Set[String] = statements match {
-      case S.Comment(_) :: rest => assigned(rest, known)
+      case S.Comment(_, _) :: rest => assigned(rest, known)
       case S.Evaluate(E.ConstructSuper(arguments), _) :: rest if arguments.forall(readsOnly(_, known)) => assigned(rest, known)
       case S.AssignMember(E.Self, name, value, _) :: rest if readsOnly(value, known) => assigned(rest, known + name)
       case _ => known

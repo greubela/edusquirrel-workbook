@@ -8,9 +8,8 @@ import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import java.time.Instant
 
 /** Saving a program for use outside the workbook, the counterpart of [[ProgramImport]]: the program as the plain language
-  * runs it, in its own language normalized ([[ProgrammingStateConverter.normalization]]) or, of several modules, written
-  * as one program ([[ProgrammingStateConverter.mergeModules]], as modules use each other's names and only read together);
-  * in another language converted ([[ProgrammingStateConverter.convertToLanguage]]). A program with
+  * runs it, in its own language normalized, each module by itself ([[ProgrammingStateConverter.normalization]]);
+  * in another language converted, one of several languages as one program ([[ProgrammingStateConverter.convertToLanguage]]). A program with
   * a syntax error ([[ProgrammingStateConverter.unreadable]]) is not saved. In its own language valid code that has no
   * shared form is saved as typed, a Snap project as it is, with its generated images. With it go the files of the libraries it uses, in the language's format
   * ([[LanguageProfile.download]]).
@@ -45,9 +44,9 @@ object ProgramDownload {
       case changed => changed
     }
 
-  /** `state` in `language`, several modules of it with one in that language merged. */
+  /** `state` in `language`, modules of several languages with one in that language merged. */
   private[conversion] def converted(state: ProgrammingState, language: ProgrammingLanguage): PipelineResult[ProgrammingState] = state match {
-    case text: ProgrammingStateTextBased if text.modules.size > 1 && text.associatedLanguages(language) =>
+    case text: ProgrammingStateTextBased if text.associatedLanguages.size > 1 && text.associatedLanguages(language) =>
       ProgrammingStateConverter.mergeModules(text, language).map(_.state)
     case _ => ProgrammingStateConverter.convertToLanguage(state, language)
   }
@@ -56,15 +55,12 @@ object ProgramDownload {
 
   private def written(state: ProgrammingState, language: ProgrammingLanguage): PipelineResult[ProgrammingState] =
     if !own(state, language) then converted(state, language)
-    else ProgrammingStateConverter.unreadable(state).headOption.fold(PipelineResult.Succeeded(normalized(state, language)))(
+    else ProgrammingStateConverter.unreadable(state).headOption.fold(PipelineResult.Succeeded(normalized(state)))(
       PipelineResult.Failed(ProgrammingStateConverter.stateInfo, _))
 
-  /** `state` of `language`, without syntax errors, normalized; as it is where it has no shared form. */
-  private def normalized(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = state match {
-    case typed: ProgrammingStateTextBased => converted(typed, language).toOption.fold(typed) {
-      case text: ProgrammingStateTextBased => ProgrammingStateConverter.normalization(text).fold(text)(_.state)
-      case other => other
-    }
+  /** `state` without syntax errors normalized; as it is where it has no shared form. */
+  private def normalized(state: ProgrammingState): ProgrammingState = state match {
+    case text: ProgrammingStateTextBased => ProgrammingStateConverter.normalization(text).fold(text)(_.state)
     case other => other
   }
 }

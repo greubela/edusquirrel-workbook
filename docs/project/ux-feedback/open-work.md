@@ -33,6 +33,7 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | **The computed run stops at a variable without a value**, as Python does; now the variable counts as 0. Until then such a task runs in the editor (PRIMM sheet 1). | small |
 | **The computed console shows the given input** behind its prompt, as a terminal does; now the next output follows in the same line. | small |
 | **A Java variable named like a method it is set from** (`int size = size();`) becomes Python that stops at the start, as the variable hides the function there. The writer should keep the names apart. | small |
+| **A Java class calling a method of a class below it** with a cast around it (`(int) (2 * x + Main.three())`) is normalized to `Integer.parseInt(…)`, which does not compile, as the method's result is not known there yet. | small |
 | **Normalizing Java keeps a block comment before a class**; now it is left out, which the changes name. | small |
 
 ## LLM hints

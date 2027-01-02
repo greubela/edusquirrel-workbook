@@ -82,11 +82,11 @@ class PipelineOverviewSpec extends munit.FunSuite {
       "ProjectLayout.packing" -> ProjectLayout.packing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), Instant.EPOCH).steps,
       "ConvertibleReading.converting" -> ConvertibleReading.converting.steps,
       "ModuleConversion.converting" -> ModuleConversion.converting.steps,
-      "ModuleConversion.merging" -> ModuleConversion.merging.steps)
+      "ModuleConversion.merging" -> ModuleConversion.merging.steps, "ModuleConversion.rewriting" -> ModuleConversion.rewriting.steps)
   }
 
   private val reported = (Vector(
-    StateConversion.converting.steps, ModuleConversion.converting.steps, ModuleConversion.merging.steps, Pipelines.parse.steps, Pipelines.rawComparable.steps, Pipelines.definitionPaths.steps,
+    StateConversion.converting.steps, ModuleConversion.converting.steps, ModuleConversion.merging.steps, ModuleConversion.rewriting.steps, Pipelines.parse.steps, Pipelines.rawComparable.steps, Pipelines.definitionPaths.steps,
     MainEntry.starting.steps, Pipelines.completions.steps, SourceSteps.snapStructure.steps, SourceSteps.snapDocument.steps) ++
     Pipelines.textReadings.flatMap(reading => Vector(reading.sourceView.steps, reading.umlDiagram.steps, reading.formatting.steps)) ++ Vector(
     fragments,
