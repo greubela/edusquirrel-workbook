@@ -31,6 +31,7 @@ import it.evadid.workbook.interactions.blockchain.TeachingChain
 import it.evadid.workbook.interactions.compression.CompressionExperiment
 import it.evadid.workbook.interactions.evacuation.{EvacuationExperiment, EvacuationFloorPlan, EvacuationFlowScenario}
 import it.evadid.workbook.interactions.pixel.{BinaryPixelImage, PixelGuessingAnswer}
+import it.evadid.workbook.interactions.sketch.SketchAnswer
 import it.evadid.workbook.interactions.network.NetworkAnswer
 import it.evadid.workbook.interactions.plot.PlotAnswer
 import it.evadid.workbook.interactions.qr.QrCode
@@ -304,6 +305,8 @@ object InteractionFormat {
   case object BinaryPixelInteractionFormat extends Typed[BinaryPixelImage, Unit, Unit]("BinaryPixelInteractionFormat")
 
   case object PixelGuessingInteractionFormat extends Typed[PixelGuessingAnswer, Unit, Unit]("PixelGuessingInteractionFormat")
+
+  case object LineSketchInteractionFormat extends Typed[SketchAnswer, Unit, Unit]("LineSketchInteractionFormat")
 
   case object CoordinatePlotInteractionFormat extends Typed[PlotAnswer, Unit, Unit]("CoordinatePlotInteractionFormat")
 

@@ -57,7 +57,7 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | --- | --- |
 | **Safari:** submitting failed, students had to switch to Chrome. Reproduce. | unclear |
 | **Snap, chapter 3, tasks 3 and 4** suddenly could no longer be edited. Investigate. | unclear |
-| **Image editor for sketch tasks.** "Sketch the output, e.g. in Paint" (PRIMM 2.1 and similar) needs a drawing field instead of a text field. | medium to large |
+| **Sketch tasks on paper or in Paint.** "Sketch the output, e.g. in Paint" (PRIMM 2.1 and similar) is to use the [sketch with lines](../../lookandfeel/line-sketch.md) as its prediction instead of a text field (`PredictRunInteraction.withSketchPrediction`), and its texts are to stop naming Paint. | small |
 | **Evaluating the study mode's answers.** They are [saved only](../../architecture/workbook-interaction-architecture.md#the-study-modes-questions); showing them to teachers would name who disliked a task, so an evaluation without names fits a study better. Needs a design of its own. | medium |
 | **More pictures of real bags in the embroidery workbook**, as motivation: bags that learners stitched, near the masterpiece (8.1) for example. | small, content, needs photos |
 | **Old sites point to the local editors.** Later, once both editors are live: kmeans.eu leads to the cluster lab (`/editor/cluster-lab`), netvisard.de to the network trainer (`/editor/network-trainer`). Keep these two addresses stable. | small, on the old sites |
@@ -95,7 +95,7 @@ From the review of all migrated workbooks. Andre wants all three; the open quest
 
 | To-do | Effort |
 | --- | --- |
-| **Further kinds of prediction.** [Predict and run](../../lookandfeel/predict-run.md) asks for the prediction in words or as a choice among drawings; numbers and places in a picture are allowed (`PredictRunInteraction.Prediction`), without a factory method until an exercise uses them. Still missing is a small drawing tool (the image editor for sketch tasks above), which is to be an interaction of its own first. The compression workbook's `PreviousAnswer` could be replaced by it. | medium |
+| **Further kinds of prediction.** [Predict and run](../../lookandfeel/predict-run.md) asks for the prediction in words or as a choice among drawings; numbers and places in a picture are allowed (`PredictRunInteraction.Prediction`), without a factory method until an exercise uses them. The compression workbook's `PreviousAnswer` could be replaced by it. | medium |
 | **Value tables instead of free text.** Questions about values while a program runs, such as `i mod 2` in embroidery 5.1 (seven number fields), become an `AnswerTableInteraction` with expected values. No new type; values computed from a run are left out. | small, content |
 | **Verify progress** (an idea for later, not decided). An interaction that shows the navigation of some sections or tasks again and turns green once a requirement such as “two of these three sections” is met; the learner ticks nothing, as the workbook knows what was done. First use: the phishing workbook, which states the requirement as text until then. “x of y” exists for the exercises of one box (`ExerciseSelection.required`, `InteractionProgress.ofSelection`), not yet across sections: reuse that rule. To decide: what counts as done for a section, and whether it is an interaction at all, as it has no answer of its own. | medium |
 

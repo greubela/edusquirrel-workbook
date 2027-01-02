@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.StringAsIsCodec
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.NumberSpinner
+import it.evadid.homepage.webElements.basic.{NumberSpinner, PaintTools}
 import it.evadid.homepage.webElements.editor.clustering.PointPlot
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.ContentFrame
 import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
@@ -36,10 +36,8 @@ case object PointGroupsRenderer extends AnswerView.Factory[PointGroupsInteractio
       if changed != state.now() then state.set(changed)
     }
 
-    def color(group: Option[Int], name: Signal[String]): HtmlElement = button(typ := "button", cls := "point-groups__color",
-      aria.pressed <-- chosen.map(current => (current == group).toString),
-      group.map(index => span(cls := s"cluster-lab__swatch ${PointPlot.colorClass(index)}")), span(child.text <-- name),
-      onClick --> (_ => wanted.set(group)))
+    def color(group: Option[Int], name: Signal[String]): HtmlElement =
+      PaintTools.tool(name, group.map(index => cls := PointPlot.colorClass(index)), chosen.map(_ == group), () => wanted.set(group))
 
     /** What makes the point at `index` a button that takes the chosen colour. */
     def point(index: Int): Modifier[SvgElement] = {
@@ -61,7 +59,7 @@ case object PointGroupsRenderer extends AnswerView.Factory[PointGroupsInteractio
       div(cls := "point-groups__controls",
         label(cls := "point-groups__count", span(child.text <-- text(InteractionEditorLabel.PointGroups("Count"))),
           NumberSpinner.whole(count, 1, ClusterAlgorithm.maxK, number => state.update(_.withCount(number)))),
-        div(cls := "point-groups__colors", role := "group", aria.label <-- text(InteractionEditorLabel.PointGroups("Colors")),
+        PaintTools(text(InteractionEditorLabel.PointGroups("Colors")),
           children <-- count.map(number => (0 until number).map(index => color(Some(index), groupName(index))) :+ color(None, text(InteractionEditorLabel.PointGroups("Erase")))))),
       div(cls := "step-panel__frame", figure),
       p(cls := "point-groups__hint", child.text <-- text(InteractionEditorLabel.PointGroups("Hint")))))))

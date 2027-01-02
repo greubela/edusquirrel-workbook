@@ -54,6 +54,8 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.flowChain.Fl
 import it.evadid.workbook.interactions.plot.CoordinatePlotInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.plot.CoordinatePlotRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.table.AnswerTableRenderer
+import it.evadid.workbook.interactions.sketch.LineSketchInteraction
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sketch.LineSketchRenderer
 import it.evadid.workbook.interactions.pixel.{BinaryPixelInteraction, PixelGuessingInteraction}
 import it.evadid.workbook.interactions.network.NetworkTrainingInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.network.NetworkTrainingRenderer
@@ -160,6 +162,7 @@ object HtmlRenderFactory {
       case h: UnicodeComparisonInteraction => Some(UnicodeComparisonRenderer)
       case p: BinaryPixelInteraction => Some(BinaryPixelRenderer)
       case g: PixelGuessingInteraction => Some(PixelGuessingRenderer)
+      case s: LineSketchInteraction => Some(LineSketchRenderer)
       case e: NetworkTrainingInteraction => Some(NetworkTrainingRenderer)
       case t: AnswerTableInteraction => Some(AnswerTableRenderer)
       case c: FlowChainInteraction => Some(FlowChainRenderer)

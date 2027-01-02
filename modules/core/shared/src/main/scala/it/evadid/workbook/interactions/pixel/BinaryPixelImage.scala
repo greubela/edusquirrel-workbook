@@ -1,9 +1,12 @@
 package it.evadid.workbook.interactions.pixel
 
+import it.evadid.core.datastructures.geometry.Point
 import upickle.default.*
 
 case class PixelPosition(row: Int, column: Int) derives ReadWriter {
   require(row >= 0 && column >= 0, "Pixel coordinates must be nonnegative")
+
+  def toPoint: Point[Double] = Point(column.toDouble, row.toDouble)
 }
 
 /** Row-major binary image. Bounds keep authored classroom canvases reasonably small. */

@@ -23,7 +23,7 @@ class PersistedNamesSpec extends FunSuite {
     assertEquals(InteractionFormat.registry.names, Set(
       "TextInteractionFormat", "LabeledCheckboxInteractionFormat", "ChoiceInteractionFormat",
       "SqlCommandExerciseFormat", "QrCodeInteractionFormat",
-      "BinaryPixelInteractionFormat", "PixelGuessingInteractionFormat", "CoordinatePlotInteractionFormat",
+      "BinaryPixelInteractionFormat", "PixelGuessingInteractionFormat", "LineSketchInteractionFormat", "CoordinatePlotInteractionFormat",
       "MailboxFormat",
       "AnswerTableInteractionFormat", "FlowChainInteractionFormat", "ImageMarksInteractionFormat", "PointGroupsInteractionFormat", "UnicodeComparisonInteractionFormat", "BlockchainInteractionFormat",
       "Sha256InteractionFormat", "SquareMiddleHashInteractionFormat", "ReorderInteractionFormat",

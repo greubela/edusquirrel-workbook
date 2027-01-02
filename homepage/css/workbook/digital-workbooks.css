@@ -83,6 +83,25 @@ button.pixel-cell:not([aria-disabled="true"]) { cursor: pointer; }
 .pixel-picture { display: grid; grid-template-columns: repeat(var(--columns), 0.9rem); border: 1px solid var(--color-border-soft); }
 .pixel-picture > span { height: 0.9rem; background: var(--color-pixel-off); box-shadow: inset 0 0 0 0.5px var(--color-border-soft); }
 .pixel-picture > .pixel-picture__on { background: var(--color-pixel-on); }
+/* A colour shown before its name. */
+.color-swatch { display: inline-block; width: 0.8em; height: 0.8em; margin-inline-end: var(--space-sm); border-radius: var(--radius-pill); background: var(--cluster-color); }
+
+/* Colours and an eraser to paint or draw with (PaintTools). */
+.paint-tools { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.paint-tools__tool:is(*, :hover, :focus):not(:disabled) { display: inline-flex; align-items: center; padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-button-border); border-radius: var(--radius-sm); background: var(--color-surface-base); color: var(--color-text-primary); cursor: pointer; }
+.paint-tools__tool[aria-pressed="true"]:not(:disabled) { background: var(--color-background-colored); border-color: var(--color-accent-strong); }
+.paint-tools__tool:focus-visible:not(:disabled) { box-shadow: var(--shadow-focus); }
+
+.line-sketch { display: flex; flex-direction: column; gap: var(--space-sm); }
+.line-sketch__grid { width: 100%; max-width: 26rem; background: var(--color-surface-base); border: 1px solid var(--color-border-soft); touch-action: none; user-select: none; cursor: crosshair; }
+.line-sketch__grid:focus-visible { outline: 2px solid var(--color-accent-active); outline-offset: 2px; }
+.line-sketch__point { r: 0.07px; fill: var(--color-text-secondary); opacity: 0.6; }
+.line-sketch__pointed { r: 0.2px; fill: none; stroke: var(--color-accent-active); stroke-width: 0.06px; }
+.line-sketch__start { r: 0.2px; fill: var(--color-accent-active); }
+.line-sketch__line { stroke-width: 0.16px; stroke-linecap: round; }
+.line-sketch__line--begun { stroke-dasharray: 0.3 0.3; }
+.line-sketch__hint { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+
 .pixel-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-block: var(--space-md); }
 .pixel-feedback, .pixel-probe { color: var(--color-text-secondary); }
 

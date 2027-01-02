@@ -11,6 +11,7 @@ import it.evadid.workbook.interactions.basic.{NumberInteraction, TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceOption
 import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
+import it.evadid.workbook.interactions.sketch.LineSketchInteraction
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 
@@ -36,11 +37,11 @@ final case class PredictRunInteraction(override val elementId: ElementId, progra
 
 object PredictRunInteraction {
   /** The kinds of question a prediction can be. */
-  type Prediction = TextInteraction | NumberInteraction | WorkbookContentChoiceInteraction | ImageMarksInteraction
+  type Prediction = TextInteraction | NumberInteraction | WorkbookContentChoiceInteraction | ImageMarksInteraction | LineSketchInteraction
 
   /** `element` as a prediction: one of its kinds, and ungraded. */
   def asPrediction(element: WorkbookElement): Option[Prediction] = element match {
-    case question: (TextInteraction | NumberInteraction | WorkbookContentChoiceInteraction | ImageMarksInteraction) =>
+    case question: (TextInteraction | NumberInteraction | WorkbookContentChoiceInteraction | ImageMarksInteraction | LineSketchInteraction) =>
       Option.when(question.gradingElements.isEmpty)(question)
     case _ => None
   }
@@ -55,6 +56,11 @@ object PredictRunInteraction {
   def withTextPrediction(elementId: ElementId, program: ProgrammingState, predictionId: ElementId,
       hintCards: Seq[LanguageMapContentId] = Nil): PredictRunInteraction =
     PredictRunInteraction(elementId, program, drawing(InteractionEditorLabel.PredictRun("Result"), program), TextInteraction(predictionId, hintCards = hintCards))
+
+  /** As [[withTextPrediction]], with the learner sketching what `program` draws instead of describing it. */
+  def withSketchPrediction(elementId: ElementId, program: ProgrammingState, predictionId: ElementId,
+      hintCards: Seq[LanguageMapContentId] = Nil): PredictRunInteraction =
+    PredictRunInteraction(elementId, program, drawing(InteractionEditorLabel.PredictRun("Result"), program), LineSketchInteraction(predictionId, hintCards = hintCards))
 
   /** The learner picks what `program` draws among what each of `programs` draws, `program` among them, then runs it. The
     * choice is saved as the answer `predictionId`; `hintCards` help with it.

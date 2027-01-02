@@ -39,7 +39,6 @@
 .cluster-color-9 { --cluster-color: var(--color-cluster-9); }
 .cluster-lab__table { border-collapse: collapse; }
 .cluster-lab__table :is(th, td) { padding: var(--space-xs) var(--space-md) var(--space-xs) 0; text-align: start; font-variant-numeric: tabular-nums; }
-.cluster-lab__swatch { display: inline-block; width: 0.8em; height: 0.8em; margin-inline-end: var(--space-sm); border-radius: var(--radius-pill); background: var(--cluster-color); }
 /* The curves over k, drawn as a coordinate plot (.coordinate-plot__*), and the dendrogram in the Analyze tab. */
 .cluster-curve { display: block; width: 100%; height: auto; }
 .coordinate-plot__point.cluster-curve__point--current { fill: var(--color-accent-strong); r: calc(1.5 * var(--plot-point-radius)); }
@@ -55,8 +54,4 @@
 .point-groups__count { display: flex; align-items: center; gap: var(--space-sm); }
 .point-groups__count .number-spinner { flex: none; }
 .point-groups__count input { width: 4em; padding: var(--space-xs) var(--space-sm); border: var(--interaction-border); border-radius: var(--radius-sm); background: var(--color-surface-base); }
-.point-groups__colors { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-.point-groups__color:is(*, :hover, :focus):not(:disabled) { display: inline-flex; align-items: center; padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-button-border); border-radius: var(--radius-sm); background: var(--color-surface-base); color: var(--color-text-primary); cursor: pointer; }
-.point-groups__color[aria-pressed="true"]:not(:disabled) { background: var(--color-background-colored); border-color: var(--color-accent-strong); }
-.point-groups__color:focus-visible:not(:disabled) { box-shadow: var(--shadow-focus); }
 .point-groups__hint { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-sm); }

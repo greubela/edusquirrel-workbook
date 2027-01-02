@@ -125,9 +125,9 @@ Looks: [flowchart chain](../lookandfeel/flow-chain.md).
 Predicting what a program does before running it is one interaction, `PredictRunInteraction` (core
 `interactions/predictRun`), with another inside: its `prediction`, its child as a slide is a slideshow's, saved by
 reference. So every kind of question exists once, with its own answer, format and editor. The kinds allowed are one
-union type, `PredictRunInteraction.Prediction` (text, number, choice, places in a picture), and ungraded, as a check
+union type, `PredictRunInteraction.Prediction` (text, number, choice, places in a picture, sketch), and ungraded, as a check
 would tell the result (`asPrediction`); the companion has a factory method for each kind in use (`withTextPrediction`,
-`withDrawingChoice`). The run holds the `program` and its `result` as [derived content](derived-content.md), rendered
+`withSketchPrediction`, `withDrawingChoice`). The run holds the `program` and its `result` as [derived content](derived-content.md), rendered
 only once it is there. The result is not saved, as it follows from the program.
 
 Its own answer is only whether the program ran. Whether there is a prediction is not saved with it, as it follows from
@@ -157,6 +157,10 @@ Guessing a covered pixel picture is `PixelGuessingInteraction` (core `interactio
 pictures to choose from and the covered one of each round, the answer (`PixelGuessingAnswer`) the fields uncovered and
 the pictures named per round. Which pictures are still possible, whether a round is solved and how many fields it took
 are derived. Looks: [guessing a covered picture](../lookandfeel/pixel-guessing.md).
+
+Sketching with lines is `LineSketchInteraction` (core `interactions/sketch`): the element holds the size of the grid and the
+colours, the answer (`SketchAnswer`) the lines between its points with their colours. It is ungraded, so a prediction can be one.
+Looks: [sketching with lines](../lookandfeel/line-sketch.md).
 
 Items are dragged with pointer events through the client's `PointerDrag` (reorder tasks, the assignment board, marks in
 a picture, SQL blocks), so mouse, touch and pen work alike; matching lines and the block editor have their own pointer
