@@ -153,7 +153,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       ProgrammingStateConverter.conversionAnalysis(pythonProgram, Seq(AppLanguage.Java, AppLanguage.Python))),
     Sample(ProgramFormCommands.shownCode, ProgramFormCommands.ShownCodeRequest(pythonProgram, AppLanguage.Python, whole = true),
       ShownCode.project(pythonProgram, AppLanguage.Python)),
-    Sample(ProgramFormCommands.drawing, ProgramFormCommands.DrawingRequest(pythonProgram), TurtleDrawingScenes.drawingScene(drawn).left.map(_.text)),
+    Sample(ProgramFormCommands.drawing, ProgramFormCommands.DrawingRequest(TurtleGraphic(drawn)), TurtleDrawingScenes.drawingScene(drawn).left.map(_.text)),
     Sample(ProgramFormCommands.drawingComparison, ProgramFormCommands.DrawingComparisonRequest(TurtleGraphic(drawn),
       TurtleGraphic(drawn), ShapeComparison()), TurtleDrawingScenes.assess(TurtleGraphic(drawn), TurtleGraphic(drawn), ShapeComparison()).left.map(_.text)),
     Sample(QrCommands.calculateQrCode, QrCommands.CalculateQrCodeRequest("https://example.invalid/?q=1", QrErrorCorrection.Q),

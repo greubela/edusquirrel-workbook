@@ -49,8 +49,9 @@ and the latest results are kept (`EvaDataCache`).
   answer, 610 KB of JSON, takes about 50 ms to write in the worker and 30 ms to read on the page.
 - **The jobs are written once** (`ProgramFormCommands.execution`): the workers run them, and the page itself only where
   no worker answers: none can be loaded or its answer cannot be read (`ExecutionClientChain`). A job that failed, ran
-  out of time or was interrupted by another's time-out is not repeated there, as the page would block for as long. The
-  forms of one program share its analysis there.
+  out of time or was interrupted by another's time-out is not repeated there, as the page would block for as long. Each
+  job stands alone: the forms of one program share its analysis in `ProgramForms`, whose drawing and comparison send
+  the drawn commands, not the program, so no worker interprets a program twice.
 - The page's shared workers make them side by side, each job on the first free one
   ([`PageWorkers.programForms`](../../modules/client/src/main/scala/it/evadid/homepage/control/singletons/PageWorkers.scala),
   [worker backend](worker-execution-backend.md)); a stopped worker is replaced on the next request. Results for

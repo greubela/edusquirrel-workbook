@@ -58,8 +58,10 @@ final class ProgramForms(worker: ExecutionClient, val workers: ProgramWorkers = 
   def code(state: ProgrammingState, language: ProgrammingLanguage, whole: Boolean = false): Future[ShownCode] =
     codes.loadAsFuture(ShownCodeRequest(state, language, whole))
 
-  /** What `state` draws from its start, or why it shows no drawing. */
-  def drawing(state: ProgrammingState): Future[Either[MessageText, TurtleScene]] = drawings.loadAsFuture(DrawingRequest(state))
+  /** What `state` draws from its start, or why it shows no drawing: the scene of its analysis's drawing. */
+  def drawing(state: ProgrammingState): Future[Either[MessageText, TurtleScene]] =
+    analysis(state).flatMap(_.drawing.fold(reason => Future.successful(Left(reason)),
+      commands => drawings.loadAsFuture(DrawingRequest(TurtleGraphic(commands)))))
 
   /** What `state` draws from `entry` in its static run against `target`, or why it cannot be compared. */
   def comparison(state: ProgrammingState, entry: ProgramEntry, target: TurtleGraphic, comparison: ShapeComparison)
