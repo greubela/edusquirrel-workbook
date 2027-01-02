@@ -6,21 +6,8 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import org.scalajs.dom
 import scala.util.{Failure, Success}
 
-/** Where block `number` lies in a block image, as fractions (0 to 1) of the image's width and height. */
-final case class SnapBlockRegion(number: Int, left: Double, top: Double, width: Double, height: Double) {
-  def contains(x: Double, y: Double): Boolean = left <= x && x <= left + width && top <= y && y <= top + height
-}
-
-object SnapBlockRegion {
-  /** The innermost block at `x`, `y` (fractions of the image): the smallest region holding the point, as a C-shaped
-    * block's region holds the blocks in its slots.
-    */
-  def innermostAt(regions: Seq[SnapBlockRegion], x: Double, y: Double): Option[SnapBlockRegion] =
-    regions.filter(_.contains(x, y)).minByOption(region => region.width * region.height)
-}
-
 /** Choosing a block of a Snap project by pointer: the blocks whose comments' last line `numberIn` names
-  * ([[SnapPreviewRenderer.renderBlocks]]); the block under the pointer is marked, a click chooses its number. `chosen`
+  * ([[SnapPreviewRenderer.numberedImage]]); the block under the pointer is marked, a click chooses its number. `chosen`
   * is the chosen block's number. Without `choose` the chosen block is only shown.
   */
 final case class BlockPicking(numberIn: String => Option[Int], withoutNumber: String => String, chosen: Signal[Option[Int]],
@@ -57,16 +44,17 @@ final case class SnapBlockPicker(xml: Signal[String], picking: BlockPicking, con
   private def pointer(region: SnapBlockRegion): Element = div(cls := "snap-block-picker__pointer", aria.hidden := true,
     styleAttr := f"top: calc(${region.top * 100}%.3f%% + min(${region.height * 50}%.3f%%, 1.4rem))")
 
-  private def image(project: String, language: HumanLanguage): Element = canvasTag(
-    cls := "be-program-snap-renderer__canvas", aria.label := "Block program preview", widthAttr := 1, heightAttr := 1,
+  private def image(project: String, language: HumanLanguage): Element = img(
+    SnapPreviewEditor.imageLook,
     onMountCallback { ctx =>
       regions.set(Vector.empty)
       SnapCodeEditorImpl.whileMounted(session.readyToPreview(language, ctx.thisNode.ref, ctx.owner), ctx.owner) {
         case Success(_) =>
           renderingError.set(None)
           session.changeLanguage(language)
-          Var.set(regions -> session.renderBlocksInto(project, ctx.thisNode.ref, config, picking.numberIn, picking.withoutNumber),
-            drawn -> true)
+          val image = session.numberedImage(project, config, picking.numberIn, picking.withoutNumber)
+          image.foreach(_.showIn(ctx.thisNode.ref))
+          Var.set(regions -> image.fold(Vector.empty)(_.regions), drawn -> true)
         case Failure(error) => Var.set(renderingError -> Some(s"Block preview unavailable: ${error.getMessage}"), drawn -> true)
       }
     })

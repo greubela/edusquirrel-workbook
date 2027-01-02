@@ -9,7 +9,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Sha
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 
 /** The programs both embroidery workbooks explore, without stitches (they come in the chapter on stitching), and the
   * two exercises made of them (docs/lookandfeel/workbooks/embroidery.md): a program to explore is a find-line
@@ -46,9 +46,11 @@ object EmbroideryExplorations {
   val editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig(
     allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system))
 
-  /** The Python program of the statements `code`, whose turtle commands name their module (`turtle.forward(100)`). */
+  /** The Python program of the statements `code`, whose turtle commands name their module (`turtle.forward(100)`), taken as
+    * it is: nothing is read while the workbook is built.
+    */
   def program(code: String): ProgrammingState =
-    ProgrammingState.fromRaw("import turtle\n\n" + code, Python, Set(KnownDependencies.turtle))
+    ProgrammingStateTextBased.single(Python, ("import turtle\n\n" + code).trim, Set(KnownDependencies.turtle))
 
   /** `code` to explore: which statement draws its line `lineIndex`. */
   def explore(id: String, code: String, lineIndex: Int): FindLineProgrammingExercise =

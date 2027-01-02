@@ -13,9 +13,10 @@ reply, never by waiting. In `WebWorkerExecutionClient` a reply it cannot accept 
 messages naming no request and closure fail all pending requests. A request's time limit counts from its `Started`, so
 a request waiting behind others or for Pyodide to load spends none. The limit ends only a worker that no longer answers
 (a program that never yields) and terminates it: that request fails with `ExecutionTimedOut`, the others pending with
-`ExecutionInterrupted`. Execution never falls back to the GUI thread.
+`ExecutionInterrupted`. A client never falls back to the GUI thread; only `PageWorkers.programForms` lists the page
+itself behind its worker, so that a page whose worker cannot be loaded still shows and checks programs.
 
-`fullInfo.workers.execution` and `PageWorkers.analysis` are `SharedWorkerExecutionClient`s: one worker for all their
+`PageWorkers.page.execution` and the worker of `PageWorkers.programForms` are `SharedWorkerExecutionClient`s: one worker for all their
 requests, created on the first request (`prepare()` creates it ahead), replaced on the next request after it stopped,
 and an interrupted request is sent once more, to the replacement. The execution worker claims a preheated worker
 ([pool configuration](browser-startup-loading.md#configuration)), loads Pyodide as soon as it is created
@@ -26,14 +27,14 @@ selection: [execution clients](execution-clients.md).
 
 ```scala
 import it.evadid.vm.worker.WorkerCommands
-import it.evadid.homepage.control.model.FullInfo
+import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.state.snap.SnapScalaModel
 import scala.concurrent.{ExecutionContext, Future}
 
-def parseBlocks(fullInfo: FullInfo, xml: String)
+def parseBlocks(worker: ExecutionClient, xml: String)
     (using ExecutionContext): Future[Seq[SnapScalaModel.Element]] =
   WorkerCommands.parseSnapXml.sendCommandTo(
-    fullInfo.workers.execution, WorkerCommands.ParseSnapXmlRequest(xml, "block")
+    worker, WorkerCommands.ParseSnapXmlRequest(xml, "block")
   ).map(_.result)
 ```
 
@@ -50,10 +51,10 @@ cannot mix. The Pyodide facade can also run on the main thread (`createInstance(
 a worker.
 
 ```scala
-def pythonExample(fullInfo: FullInfo)
+def pythonExample(worker: ExecutionClient)
     (using ExecutionContext): Future[WorkerCommands.RunPythonResult] =
   WorkerCommands.runPython.sendCommandTo(
-    fullInfo.workers.execution, WorkerCommands.RunPythonRequest("print('Hello')\n6 * 7")
+    worker, WorkerCommands.RunPythonRequest("print('Hello')\n6 * 7")
   ).map(_.result) // value = 42, stdout = "Hello\n"
 ```
 

@@ -4,6 +4,7 @@ import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingScenes, TurtleScene}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic.CheckedDrawing
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, English, EvaLanguage, German, HumanLanguage, Java, ProgrammingLanguage, Python, Rust, SnapLanguage}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -207,14 +208,14 @@ class ProjectDownloadSpec extends EditorDomSuite {
 
   test("the drawing of a program is saved as an image or embroidery file while the program draws something") {
     val recorder = Recorder()
-    val drawn = Var(Option.empty[CheckedDrawing])
+    val drawn = Var(Option.empty[TurtleScene])
     val close = mount(ProjectDownloadButton.perLanguage(Val(program), Seq(Java), _ => Val(Availability.Available), Val("Download"), Val("as _"),
       InteractionEditorTexts.messages, "square", drawn.signal, recorder, () => LocalZone.instantOf(LocalDateTime.of(2026, 11, 27, 13, 5, 9))))
 
     def button(format: String) = Option(dom.document.querySelector(s"button[aria-label='as $format']").asInstanceOf[dom.html.Button])
 
     assertEquals(button("DST"), None)
-    drawn.set(TurtleGradingLogic.checked(TurtleGraphic(Seq(TurtleCommand.Forward(50.0)))).toOption)
+    drawn.set(TurtleDrawingScenes.drawingScene(Seq(TurtleCommand.Forward(50.0))).toOption)
     Seq("SVG", "DST").foreach(format => button(format).getOrElse(fail(format)).click())
     pollUntil(recorder.saved.size == 2, recorder.saved.toString).map { _ =>
       assertEquals(recorder.saved.map(file => (file._1, file._2)).toSet, Set(("2026-11-27_13-05-09_square.svg", "image/svg+xml"),

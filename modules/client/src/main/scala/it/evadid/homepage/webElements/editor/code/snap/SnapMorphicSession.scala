@@ -19,16 +19,16 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
   private val resources = Var(SnapSessionResources())
   private val palette = new SnapPaletteInstaller(resources)
 
-  override def renderPreviewInto(xml: String, canvas: Canvas, config: SnapCodeEditorConfig): Unit =
-    if !resources.now().cyclesRunning then SnapPreviewRenderer.render(xml, canvas, config, humanLanguage.now())
+  override def previewImage(xml: String, config: SnapCodeEditorConfig): Option[SnapBlockImage] =
+    Option.unless(resources.now().cyclesRunning)(SnapPreviewRenderer.image(xml, config, humanLanguage.now()))
 
-  /** Render `xml`'s blocks into `canvas` with the places of its numbered blocks ([[SnapPreviewRenderer.renderBlocks]]);
-    * none while the session's own world runs.
+  /** `xml`'s blocks with the places of its numbered blocks ([[SnapPreviewRenderer.numberedImage]]); none while the
+    * session's own world runs.
     */
-  def renderBlocksInto(xml: String, canvas: Canvas, config: SnapCodeEditorConfig, numberIn: String => Option[Int],
-      withoutNumber: String => String): Vector[SnapBlockRegion] =
-    if resources.now().cyclesRunning then Vector.empty
-    else SnapPreviewRenderer.renderBlocks(xml, canvas, config, humanLanguage.now(), numberIn, withoutNumber)
+  def numberedImage(xml: String, config: SnapCodeEditorConfig, numberIn: String => Option[Int],
+      withoutNumber: String => String): Option[SnapBlockImage] =
+    Option.unless(resources.now().cyclesRunning)(
+      SnapPreviewRenderer.numberedImage(xml, config, humanLanguage.now(), numberIn, withoutNumber))
 
   override def removeAllLibraries(includeDefaultLibraries: Boolean): Unit = palette.removeAllLibraries(includeDefaultLibraries)
 
@@ -96,7 +96,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     startWorldCycles()
     // Dialog layout may settle one frame after mount; refit once parent has real size.
     layout.fitAfterLayout()
-    CanvasVisibility.warnIfUnexpectedlyEmpty(getClass.getSimpleName, answer.toSnapXml, canvas)
+    CanvasVisibility.warnIfUnexpectedlyEmpty(getClass.getSimpleName, answer.toSnapXml, CanvasVisibility.appearsEmpty(canvas))
 
   /** Replaces the open project with `projectXml`, unless a slot is being edited. */
   private def openProject(projectXml: String): Boolean =

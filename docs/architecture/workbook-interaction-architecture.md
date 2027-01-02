@@ -300,7 +300,7 @@ val syncStatus = reporters.sync.report.map(_.status)
 
 Costly drawings and previews show the latest result ([`LatestResult`](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/LatestResult.scala),
 [latest results while typing](../project/latest-results-while-typing.md)): they redraw shortly after the answer changes
-(`ProgramAnalyzer.restingDelay`; answers already change only after a pause in typing) and keep the previous drawing,
+(`PreviewRuns.restingDelay`; answers already change only after a pause in typing) and keep the previous drawing,
 dimmed below a status line ([`LatestResultStatus`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/LatestResultStatus.scala)), meanwhile.
 
 Content shown in cards (overview lines, the editor side panel and its tabs) lies in a [content frame](../lookandfeel/content-frame.md)

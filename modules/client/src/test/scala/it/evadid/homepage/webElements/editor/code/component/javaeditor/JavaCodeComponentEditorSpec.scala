@@ -268,7 +268,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val state = Var(read("public class Main {\n  public static void main(String[] args) {\n    System.out.println(1);\n" +
       "    Score.board.show(2);\n  }\n}", Set(KnownDependencies.system)))
     val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"),
-      config = allShown, analyzer = LocalWorker.analyzer())
+      config = allShown, forms = LocalWorker.programForms())
     mountedAsync(view(component)) { root =>
       def box(name: String) = classes(root).find(_.getAttribute("data-uml-class") == name)
 
@@ -297,7 +297,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       "class Second {\n  public static void main(String[] args) {\n    forward(2);\n  }\n\n  static void helper() {}\n}"
     val state = answer(source)
     val runs = Var(Vector.empty[StructurePath])
-    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer(),
+    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), forms = LocalWorker.programForms(),
       runMain = Some(main => runs.update(_ :+ main)))
     mountedAsync(view(component)) { root =>
       def flags = {
@@ -323,7 +323,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val state = answer(source)
     val Vector(main) = ProgrammingStateConverter.mainEntries(state.now()).orThrow.map(_.path): @unchecked
     val runs = Var(Vector.empty[StructurePath])
-    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer(),
+    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), forms = LocalWorker.programForms(),
       runMain = Some(path => runs.update(_ :+ path)))
     val owner = ManualOwner()
     val printed = component.printedFlags.observe(using owner)
@@ -344,7 +344,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("the answer's dependencies decide which libraries exist: a turtle it lacks is an unknown class, one it has a library") {
     val source = "public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n}"
     val state = Var(ProgrammingStateTextBased.fromRaw(source, Java))
-    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer())
+    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), forms = LocalWorker.programForms())
     mountedAsync(view(component)) { root =>
       diagram(root)
       pollUntil(all(root, ".uml-class--unknown").nonEmpty, "the analysis marks the turtle unknown").flatMap { _ =>
@@ -683,7 +683,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val trace = it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource.Run(
       it.evadid.vm.execution.ProgramEngine.Pyodide, Val(FeedbackState.NotRequested), _ => (), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))),
-      EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
+      EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), forms = LocalWorker.programForms())
     val side = selectableTabs(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
@@ -707,7 +707,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val trace = it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource.Run(
       it.evadid.vm.execution.ProgramEngine.Pyodide, Val(FeedbackState.NotRequested), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))),
-      EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
+      EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), forms = LocalWorker.programForms())
     val side = selectableTabs(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
@@ -775,7 +775,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val trace = it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource.Run(
       it.evadid.vm.execution.ProgramEngine.Pyodide, annotation.signal, request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))),
-      EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
+      EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), forms = LocalWorker.programForms())
     val owner = ManualOwner()
     val sideTabs = Var(Vector.empty[String])
     eva.sideTabRequests.foreach(key => sideTabs.update(_ :+ key))(using owner)

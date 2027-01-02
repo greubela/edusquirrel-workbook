@@ -36,8 +36,7 @@ is the one place mapping places to statements, used by the view and the grader a
    again: a text by `ProgrammingStateConverter.read`, whose `ReadProgram.sourceOrigins` gives each statement's span in
    that text; a Snap project by `readSnap` after [`SnapBlockMarks`](../../modules/core/shared/src/main/scala/it/evadid/vm/state/snap/SnapBlockMarks.scala)
    numbered its command blocks.
-2. The written program runs as a `Static` request through the run service (`ExecutionContextInformation.run`,
-   cached per page): each turtle command's log entry carries its call site (`ProgramLogEntry.Module.site`, the line or
+2. The written program runs as a `Static` request through `ProgramForms.run` (cached per page): each turtle command's log entry carries its call site (`ProgramLogEntry.Module.site`, the line or
    block number), and `TurtleGraphic.lineCommands` names, per drawn line, the command that drew it. Together this gives
    each drawn line's statement (`WrittenStatements.drawnBy`); the view shows the drawing once the run ended.
 3. A line of a text belongs to the innermost statement covering it (`statementOn`); the answer stores its first line. In
@@ -73,7 +72,7 @@ Its `overview` for reviewers ([look](../lookandfeel/class-overview.md)) uses the
 language does not show it.
 
 The Snap tab shows the marked project in a [`SnapBlockPicker`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/snap/SnapBlockPicker.scala)
-instead of the plain preview: `SnapPreviewRenderer.renderBlocks` opens it in a temporary Snap world, as previews do, adds
+instead of the plain preview: `SnapPreviewRenderer.numberedImage` opens it in the Snap world all previews share, adds
 each custom block's definition under its prototype hat below the scripts (as Snap's block editor shows it), reads each
 block's number from its comment, takes the marks off and draws the image with each numbered block's bounds as fractions
 of it. The picker marks the hovered and the chosen block with an absolutely placed background over the image, so

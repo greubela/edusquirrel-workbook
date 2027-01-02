@@ -8,7 +8,8 @@ import it.evadid.core.util.error.{FailureCause, SerializedException}
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{RunProgramRequest, RunProgramResult}
 import it.evadid.vm.execution.python.PythonConsoleProgram
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, ExecutionWorker, FeedbackRunningBehavior}
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
+import it.evadid.workbook.interactions.programming.forms.ExecutionWorker
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramLogEntry, ProgramLogEvent, ProgramRecording, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
@@ -49,10 +50,8 @@ object ProgramTraceAnnotator {
     * error ([[failed]]), exceeds its limits or runs out of time ends the annotation with what it logged so far
     * ([[FeedbackRun.Ended]]), its log as the parts it sent; only a failure of the execution itself fails it.
     */
-  private[programming] def runInPyodide(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation,
-      worker: ExecutionWorker, partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = {
-    given ExecutionContext = execution.futureExecutionContext
-
+  private[programming] def runInPyodide(state: ProgrammingState, run: ProgramRunRequest, worker: ExecutionWorker,
+      partial: ProgramRunRecord => Unit)(using ExecutionContext): FeedbackRun[ProgramRunRecord] = {
     val asWritten = RunnableProgram.runsAsWritten(state)
     val written = RunnableProgram.writtenFiles(state)
 

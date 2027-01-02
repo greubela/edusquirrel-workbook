@@ -180,7 +180,7 @@ class MonksWorkbookSpec extends FunSuite {
 
   test("the snowflake starts with a koch method drawing one straight line, called by main with 270 and depth 3") {
     val code = startingCode("k4")
-    assert(code.contains("koch(270, 3);") && code.contains("Turtle.forward(laenge);"), code)
+    assert(code.contains("koch(270.0, 3);") && code.contains("Turtle.forward(laenge);"), code)
     assertEquals(ProgramFixtures.drawing(read(code)).size, 1)
   }
 
@@ -279,7 +279,7 @@ class MonksWorkbookSpec extends FunSuite {
 
   /** The snowflake's starting code with `curve` as the body of `koch` and `main` as the body of `main`. */
   private def snowflake(curve: String, main: String): String =
-    startingCode("k4").replace("Turtle.forward(laenge);", curve).replace("koch(270, 3);", main)
+    startingCode("k4").replace("Turtle.forward(laenge);", curve).replace("koch(270.0, 3);", main)
 
   List("k4").foreach { id =>
     test(s"$id solved with the sample Koch method draws the target, also after switching through Snap") {

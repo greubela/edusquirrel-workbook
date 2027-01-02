@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
+import it.evadid.workbook.interactions.programming.forms.ShownCode
 import com.raquo.laminar.DomApi
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.TextFormat
@@ -52,7 +53,7 @@ object WorkbookContentView {
     (if inline then span(cls := "language-map-content") else div(cls := "language-map-content")).amend(
       child <-- current.map(Kind.of).distinct.map {
         case Kind.Code => framed(CodeView(current.map {
-          case code: LanguageMapContent.Code => Some(CodeView.authored(code))
+          case code: LanguageMapContent.Code => Some(ShownCode.authored(code))
           case _ => None
         }, fullInfo.signals.currentLanguage, fullInfo.signals.flowchartShown, SnapCodeEditorConfig()))
         // Until the kind switch replaces this element, other content is read as an image source.

@@ -10,8 +10,11 @@ import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, 
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.session.AllWorkbookInfo
 import upickle.default.*
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.core.util.io.TestFiles
 import it.evadid.workbook.support.LanguageMapUsage
+import it.evadid.vm.conversion.{Consequence, ProgrammingStateConverter}
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
 
 class WorkbookDefinitionsSpec extends FunSuite {
   private val factories = WorkbookRegister.pages
@@ -95,6 +98,35 @@ class WorkbookDefinitionsSpec extends FunSuite {
       assertEquals(readBinary[Workbook](writeBinary[Workbook](workbook)), workbook, workbook.workbookId)
       for serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike) do
         assertEquals(serializer.deserialize(serializer.serialize(workbook)), workbook, workbook.workbookId)
+    }
+
+    // Workbooks hold their programs as written, unread (`ProgrammingStateTextBased.single`); typed text is read
+    // (`fromRaw`). A program that reading would change, or cannot read, would differ from the same program typed.
+    test(s"$name workbook's written programs are the programs they would be read as") {
+      def programs(json: ujson.Value): Seq[ProgrammingStateTextBased] = json match {
+        case ujson.Obj(fields) if fields.contains("modules") && fields.contains("dependencies") => Seq(read[ProgrammingStateTextBased](json))
+        case ujson.Obj(fields) => fields.values.toSeq.flatMap(programs)
+        case ujson.Arr(items) => items.toSeq.flatMap(programs)
+        case _ => Nil
+      }
+      for
+        program <- programs(writeJs[Workbook](factory().createWorkbook)).distinct
+        module <- program.singleModules
+      do assertEquals(ProgrammingStateTextBased.readModule(module.text, module.associatedLanguage, program.availableDependencies), module)
+    }
+
+    // Starting programs stay as written; the editor converts them to the workbook's language when it opens, silently only
+    // where that changes nothing.
+    test(s"$name workbook's starting programs open in its programming language without a question") {
+      val workbook = factory().createWorkbook
+      val asked = for
+        language <- workbook.metadata.languages.defaultProgrammingLanguage.toSeq
+        exercise <- workbook.allChildrenFullSubtree.collect { case exercise: ProgrammingExercise => exercise }
+        if exercise.editorConfig.allowedLanguages.contains(language) && exercise.initProgram.associatedLanguage != language
+        consequence = ProgrammingStateConverter.conversionAnalysis(exercise.initProgram, Seq(language)).targets(language)
+        if consequence != Consequence.Unchanged
+      yield s"${exercise.elementId.text}: $consequence"
+      assertEquals(asked, Nil)
     }
 
     test(s"$name workbook names only language-map entries that exist in German or for all languages") {
