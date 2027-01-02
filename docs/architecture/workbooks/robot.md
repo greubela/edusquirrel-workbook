@@ -38,7 +38,9 @@ solves it when it turns every start world into its target. Looks and texts: [rob
   (`workbook-interactions.css`, `.robot-world__*`, with the `--color-robot-*` tokens of `colors.css`). Step panels share
   their frame (`.step-panel__frame`, green when correct).
 - **Download.** Outside the workbook the robot works like the turtle: the first command opens a window with the world,
-  every command changes it, and a refused command ends the program with the workbook's message. The library's file
+  every command changes it, and a refused command ends the program with the workbook's message. After each command that
+  changes the world the program waits 0.3 seconds (`PAUSE`, `_pause`), so that the robot's way shows; questions, and a
+  program without a window, do not wait. The library's file
   `Robot` (in Python `robot`) repeats the rules of `RobotWorld` in a private class, beside one for the window, because a
   downloaded program runs without the workbook; `RobotLibraryFilesSpec` compares both languages with them in every
   quest's world. They repeat the drawing of `RobotWorldScene` for the same reason, which no test compares. The window has the workbook's colours (`--color-robot-*`). The start world is text at the top of the

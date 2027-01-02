@@ -123,8 +123,9 @@ class Robot:
 
     @staticmethod
     def __call(command):
-        Robot.__world = (Robot.__world or _World.of(Robot.__START)).after(command)
-        _Window.show(Robot.__world)
+        before = Robot.__world or _World.of(Robot.__START)
+        Robot.__world = before.after(command)
+        _Window.show(Robot.__world, Robot.__world is not before)
         return Robot.__world
 
 
@@ -231,15 +232,19 @@ class _World:
 class _Window:
     """A window with a picture of the robot's world.
     It repeats the workbook's picture (RobotWorldScene), as a downloaded program runs without it."""
+    # How long the window shows the world after a command that changes it, in milliseconds.
+    _pause = 300
     _canvas = None
 
     @staticmethod
-    def show(world):
+    def show(world, changed):
         if _Window._canvas is None:
             _Window._open()
         _Window._canvas.delete("all")
         _Window._draw(world)
         _Window._canvas.update()
+        if changed:
+            _Window._canvas.after(_Window._pause)
 
     @staticmethod
     def _open():
