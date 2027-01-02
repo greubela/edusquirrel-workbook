@@ -34,6 +34,7 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | **The computed console shows the given input** behind its prompt, as a terminal does; now the next output follows in the same line. | small |
 | **A Java variable named like a method it is set from** (`int size = size();`) becomes Python that stops at the start, as the variable hides the function there. The writer should keep the names apart. | small |
 | **Normalizing Java keeps a block comment before a class**; now it is left out, which the changes name. | small |
+| **Comments in a class body, between its methods, survive a conversion**, in Java and Python; now they are left out without a message. Design needed: how the program tree keeps them. | medium |
 
 ## LLM hints
 
