@@ -105,7 +105,8 @@ The editor's download ([`ProjectDownload`](../../modules/client/src/main/scala/i
 writes `toBytes` in the state's language's format: `BlueJ(title)` for Java, otherwise a single `.py`, Snap `.xml` or
 `.evacode` file, named `InfoUtil.downloadName` (time, then subject). Into another language the program is first converted
 as a language switch converts it (`convertToLanguage`), so a download fails where the switch is blocked, for the same
-reason. Eva commits the editor's drafts first, as a switch does; while drafts stay behind it saves nothing, as the file
+reason. In its own language it is saved as written, unless it has a syntax error (`ProgrammingStateConverter.unreadable`):
+then nothing is saved. Valid code Eva only cannot convert is saved. Eva commits the editor's drafts first, as a switch does; while drafts stay behind it saves nothing, as the file
 would not hold what the editor shows. Why nothing was saved stands in Eva's
 [notices row](../lookandfeel/messages.md#notices-row-after-an-action) and, in an exercise's Code row, beside the buttons
 (`ProjectDownloadSpec`, `EvaEditorSpec`).
