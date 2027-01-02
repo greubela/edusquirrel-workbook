@@ -113,7 +113,8 @@ private[scalacode] object ScalaBlocks {
 
     def unended(token: SourceToken): Boolean = {
       val text = token.text(source)
-      unfinished(text) || before.get(token.start).contains("@") || token.kind == TokenKind.Open || token.kind == TokenKind.Symbol || closesCondition(token)
+      // `end if` is complete.
+      unfinished(text) && !before.get(token.start).contains("end") || before.get(token.start).contains("@") || token.kind == TokenKind.Open || token.kind == TokenKind.Symbol || closesCondition(token)
     }
 
     /** The blocks open at `state` closed down to `kept` regions, each ending with its last token or comment. */

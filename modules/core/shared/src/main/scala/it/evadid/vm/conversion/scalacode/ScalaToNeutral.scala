@@ -499,7 +499,12 @@ private final class ScalaToNeutral(texts: Map[ModuleId, String], program: Progra
     */
   private def called(path: Seq[String], arguments: Seq[NeutralExpression]): NeutralExpression = path match {
     case Seq("print") => E.Call(Seq("print_inline"), arguments)
+    case Seq("Console", printer) => called(Seq(printer), arguments)
+    case Seq("Console" | "System", "out", printer) => called(Seq(printer), arguments)
+    case Seq("Console", "err", printer) => called(Seq("System", "err", printer), arguments)
     case _ if facts.functions.contains(path.mkString(".") -> arguments.size) => E.Call(path, arguments)
+    // Other functions of the library have no shared built-in; a plain call would print as Python's `math.…`.
+    case Seq("math" | "Math", name) if !SharedOperations.spells(AppLanguage.Scala, path) => unsupportedValue(UnsupportedReason.Construct(s"${path.head}.$name(...)"))
     case _ => SharedOperations.unsupportedCall(AppLanguage.Scala, path)
       .orElse(SharedOperations.misfitting(AppLanguage.Scala, path, arguments, facts.classes.keySet)).fold(E.Call(path, arguments))(unsupportedValue)
   }

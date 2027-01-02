@@ -232,7 +232,7 @@ private[scalacode] final class ScalaGrammar(source: String, module: ModuleId, la
   private def cases[$: P](close: Int): P[Vector[ScalaCatch[Parsed]]] = P((gapWithComments ~ catchCase(close)).rep(1)).map(_.toVector)
 
   private def catchCase[$: P](close: Int): P[ScalaCatch[Parsed]] =
-    captured(P(keyword("case") ~ ws ~ (name.map(Option(_)) | "_".!.map(_ => None)) ~ typed.? ~ ws ~ symbol("=>") ~ (
+    captured(P(keyword("case") ~ ws ~ (name.map(Option(_)) | "_".!.map(_ => None)) ~ (ws ~ symbol(":") ~ ws ~ caughtType).? ~ ws ~ symbol("=>") ~ (
       indented | captured(P((gap ~ !RBRACE ~ !keyword("case") ~ Index.filter(_ < close) ~ statement).rep)).map((range, read) =>
         ScalaBlock(range, read.flatMap(_._2).toVector))))).map {
       case (range, (variable, caught, body)) => ScalaCatch(range, variable, caught, body)
@@ -379,6 +379,11 @@ private[scalacode] final class ScalaGrammar(source: String, module: ModuleId, la
         Right(if name == "this" then ScalaThis[Parsed](range) else ScalaName[Parsed](range, name)))))
 
   // Types
+
+  /** The type of a caught error, before the `=>` that starts what handles it: `A | B` is none a class has. */
+  private def caughtType[$: P]: P[ScalaType] = P(Index ~ simpleType ~ (ws ~ symbol("|") ~ ws ~ simpleType).rep ~ Index).map {
+    case (start, first, others, end) => if others.isEmpty then first else ScalaType.Other(source.substring(start, end))
+  }
 
   def scalaType[$: P]: P[ScalaType] = P(Index ~ (simpleType | otherType) ~ (ws ~ (symbol("=>") | symbol("|") | symbol("&")) ~ ws ~ scalaType).rep ~ Index).map {
     case (_, only, Seq(), _) => only
