@@ -28,9 +28,9 @@ class ReadIntrinsicCallsSpec extends FunSuite {
     assertEquals(read(Python, S.Evaluate(E.Call(Seq("Math", "pow"), Seq(a, b)))), Seq(S.Evaluate(E.Call(Seq("Math", "pow"), Seq(a, b)))))
   }
 
-  test("a call of a built-in whose arguments fit none of its forms stays as written and is reported in every language") {
+  test("a call of a built-in whose arguments fit none of its forms stays, a library's by its full name, and is reported in every language") {
     Seq(Java -> "class Main { public static void main(String[] args) { int a = Math.round(1.5, 2); } }" -> "Math.round(1.5, 2)",
-      Python -> "from random import randint\nprint(randint(6))" -> "randint(6)",
+      Python -> "from random import randint\nprint(randint(6))" -> "random.randint(6)",
       AppLanguage.ArduinoC -> "void setup() { int a = abs(1, 2); }\nvoid loop() { }" -> "abs(1, 2)").foreach { case ((language, source), kept) =>
       val unsupported = ProgrammingState.fromRaw(source, language).toBeExpression.expression.subtree.collect { case node: BeExpressionUnsupported => node }.toList
       assertEquals(unsupported.map(node => (node.originalSource, node.reason)), List((kept, UnsupportedReason.SharedArguments)), language)

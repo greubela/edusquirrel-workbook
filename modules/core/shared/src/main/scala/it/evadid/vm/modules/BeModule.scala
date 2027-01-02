@@ -73,10 +73,9 @@ object ModuleCommand {
 }
 
 /**
-  * A predefined module: a library of static functions programs call as `<name>.<function>(…)` (the turtle
-  * also unqualified in Python). Its functions carry `intrinsic`, so every frontend, printer and the
-  * interpreter recognise them; `dependency` holds the definitions a printed program needs, where printing
-  * adds them. Executing a program records each call as a typed command `C`.
+  * A predefined module: a library of static functions programs call as `<name>.<function>(…)`. Its
+  * functions carry `intrinsic`, so every frontend, printer and the interpreter recognise them; `dependency` is the
+  * library whose file a program that uses them imports or takes along. Executing a program records each call as a typed command `C`.
   */
 sealed abstract class BeModule[C](val name: String, val intrinsic: BeIntrinsic) {
   /** The module's functions as static methods of a class named `name`. */

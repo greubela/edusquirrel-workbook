@@ -4,9 +4,8 @@ import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, SourceKind}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.execution.{ExecutionOutcome, ModuleInputs, ProgramLogEntry, ProgramRun, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, ModuleInputs, ProgramLogEntry, ProgramRun, ProgramRunRequest}
 import it.evadid.vm.modules.{ModuleCommand, RobotCommand, RobotFunctionality}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite

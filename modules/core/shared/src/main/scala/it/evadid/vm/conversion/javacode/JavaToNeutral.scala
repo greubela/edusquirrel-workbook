@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.layer.Phase.Adjusted
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.intrinsics.{ConversionIntrinsics, OperatorIntrinsics}
 import it.evadid.vm.conversion.project.ModuleId
-import it.evadid.vm.conversion.layer.{SourceLines, StructureType}
+import it.evadid.vm.conversion.layer.StructureType
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
 import it.evadid.vm.conversion.intrinsics.SharedOperations

@@ -78,6 +78,11 @@ It fails, and the program stays as typed, where the modules are not one program 
   start would run where the original does not;
 - modules import each other.
 
+A Python program also stays as typed, in one module too, where the written text would use a name that its imports no
+longer give it. Names from the libraries are written in full in the source that is kept as well
+(`from math import sqrt` with `[sqrt(x) for x in …]` becomes `[math.sqrt(x) for x in …]`), and `from math import *` gives every
+name of Python's own module (`PythonLibraryModule.all`).
+
 A `PseudoProgrammingState(convertible, hash)` holds a convertible unconverted (deployed GdP answers; TEMPORARY editor
 states with drafts left after a forced commit). Readers use `ProgrammingState.readable` (converts without writing);
 `ProgrammingState.settled` converts an editor state once the latest answer is committed; deployed answers convert only on
