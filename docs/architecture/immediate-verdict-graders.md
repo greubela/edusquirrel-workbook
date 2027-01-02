@@ -10,6 +10,7 @@ the submission review. A renderer never decides correctness itself.
 | `SquareMiddleHashInteraction` | `FindHashCollision` (`HashCollisionGrader`), `FindHashPreimage(target)` (`HashPreimageGrader`) | none |
 | `BlockchainInteraction` | `MineChain(n)`: the first `n` blocks hold data and every block is valid (`MinedChainGrader`) | `ExploreChain` |
 | `BinaryPixelInteraction` | with `expected`: image equals target (`PixelTargetGrader`) | without `expected` |
+| `PixelGuessingInteraction` | every round names its picture (`PixelGuessingGrader`) | none |
 | `NetworkTrainingInteraction` | with `minimumPercent`: the network classifies that percentage of its data set's test images correctly (`NetworkAccuracyGrader`) | without `minimumPercent` |
 
 1. **One grader per graded task, derived from the element** (like `FindLineProgrammingExercise.gradingElements`), not

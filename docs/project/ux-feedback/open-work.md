@@ -107,7 +107,6 @@ with existing interactions; implementing them in full needs a new interaction, e
 | To-do | Effort |
 | --- | --- |
 | **Network editor.** Drawing hidden neurons and their connections (part 2, chapter 3, tasks 2, 5 and 6), including the simplified five-pixel network of option 2; today a detector table, a pixel canvas with fixed detectors and four threshold neurons. Own design session. | large |
-| **Guessing game with game state.** Guessing digits by naming fields, with rounds and score (part 2, chapter 3, task 3); today played on paper. Own design session. | medium |
 
 ## Ideas for new workbooks
 
