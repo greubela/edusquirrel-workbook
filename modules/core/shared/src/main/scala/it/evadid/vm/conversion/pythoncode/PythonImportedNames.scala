@@ -21,7 +21,7 @@ private[pythoncode] object PythonImportedNames {
         PythonLibraryModule.of(name).map(module => module -> Vector(as.getOrElse(name) -> Seq(name))))
       Option.when(modules.forall(_.nonEmpty))(modules.flatten)
     case statement: PythonImportFrom[Normalized] if statement.level == 0 => PythonLibraryModule.of(statement.module).map(module =>
-      Vector(module -> (if statement.importAll then module.offered.toVector.map(name => name -> module.written(name))
+      Vector(module -> (if statement.importAll then module.all.toVector.map(name => name -> module.written(name))
       else statement.written.map((written, name) => written -> module.written(name)))))
     case _ => None
   }

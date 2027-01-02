@@ -32,7 +32,7 @@ object ProjectDownloadButton {
     */
   def apply(language: Signal[ProgrammingLanguage], labels: ProgrammingExecutionLabels, availability: Signal[Availability],
       download: Observer[ProgrammingLanguage]): Element =
-    button(typ := "button", cls := "eva-editor__download", title <-- unexplained(labels.download, availability),
+    button(typ := "button", cls := "eva-editor__download", aria.label <-- labels.download, title <-- unexplained(labels.download, availability),
       disabled <-- language.map(!ProgramDownload.supports(_)),
       aria.disabled <-- availability.map(_.disabled),
       UiIcon.Download.element, span(child.text <-- labels.download),

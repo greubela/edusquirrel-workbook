@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, ProgrammingProjectFormat, ProjectCodec, RawProgram, SourceKind, TextBasedProgramModule}
+import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, ProgrammingProjectFormat, ProjectCodec, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.execution.ModuleInputs
 import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.vm.modules.RobotFunctionality
@@ -15,7 +15,6 @@ import munit.FunSuite
 
 import scala.concurrent.Future
 
-import java.nio.charset.StandardCharsets.UTF_8
 
 /** What a download holds: the normalized program with the files of the libraries it uses, which an import knows again. */
 class ProgramDownloadSpec extends FunSuite {
@@ -109,6 +108,20 @@ class ProgramDownloadSpec extends FunSuite {
       // A class is known by its own name, so a variable may have the module's.
       downloaded(circle, main("from kreis import Kreis\nkreis = Kreis(3)\n"))).map(files =>
       assert(files("main.py").contains("from kreis import Kreis\n") && files("main.py").contains("    kreis = Kreis(3)"), files))
+  }
+
+  test("what a program imports from a library stays imported, also where its source is kept as typed") {
+    Future.traverse(Seq(
+      // Python's math has more than the workbook's.
+      "from math import *\nprint(sin(2))\n" -> Seq("import math\n", "print(math.sin(2))"),
+      "from math import sqrt\nprint([sqrt(x) for x in [1, 4]])\n" -> Seq("import math\n", "print([math.sqrt(x) for x in [1, 4]])"),
+      "from turtle import *\ndef ecke(n, laenge=3):\n    fd(laenge)\n    begin_fill()\necke(3)\n" ->
+        Seq("import turtle\n", "def ecke(n, laenge=3):\n    turtle.fd(laenge)\n    turtle.begin_fill()"),
+      // The program's own variable hides the module, and a function's import is no longer the module's.
+      "from random import randint\nrandom  =  randint(1, 6)\n" -> Seq("from random import randint\nrandom  =  randint(1, 6)"),
+      "import os\ndef ort():\n    return  os.getcwd()\nprint(ort())\n" -> Seq("import os\ndef ort():\n    return  os.getcwd()"))) { (text, kept) =>
+      downloaded(main(text)).map(files => assert(kept.forall(files("main.py").contains), files))
+    }
   }
 
   test("source kept as typed names the program's functions as the normalized modules define them") {

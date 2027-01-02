@@ -3,8 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.core.datastructures.language.MessageText
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, ProgrammingLanguage}
-import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.datastructures.language.AppLanguage.{English, ProgrammingLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSingleLineComment}
@@ -117,17 +116,24 @@ private[conversion] object ModuleConversion {
 
     override def apply(state: ProgrammingStateTextBased): PipelineResult[ProgrammingStateTextBased] = {
       val language = state.associatedLanguage
+      val scope = LanguageProfile.of(language).map(_.moduleScope)
+
+      def connected(written: Vector[TextBasedProgramModule]): PipelineResult[Vector[TextBasedProgramModule]] = scope match {
+        case Some(ModuleScope.Own(connected)) => connected(state.modules, written).fold(notApart)(PipelineResult.Succeeded(_))
+        case _ => PipelineResult.Succeeded(written)
+      }
+
       if state.modules.size == 1 then Pipeline.continue(StateConversion.rewritten(language)(state)) {
-        case text: ProgrammingStateTextBased => PipelineResult.Succeeded(text)
+        case text: ProgrammingStateTextBased =>
+          connected(state.modules.zip(text.modules).map((module, written) => written.copy(id = module.id))).map(_ => text)
         case _ => notApart
       }
       else {
         val alone = readAlone(state)
         if clashes(alone).nonEmpty then notApart
         else Pipeline.continue(StateConversion.reading(state.copy(modules = ordered(alone)))) { read =>
-          val apart = LanguageProfile.of(language).map(_.moduleScope) match {
-            case Some(ModuleScope.Own(connected)) => Pipeline.continue(statementsApart(read, state))(written =>
-              connected(state.modules, written).fold(notApart)(PipelineResult.Succeeded(_)))
+          val apart = scope match {
+            case Some(_: ModuleScope.Own) => Pipeline.continue(statementsApart(read, state))(connected)
             case _ => classesApart(read, state, alone)
           }
           apart.map(modules => state.copy(modules = modules))

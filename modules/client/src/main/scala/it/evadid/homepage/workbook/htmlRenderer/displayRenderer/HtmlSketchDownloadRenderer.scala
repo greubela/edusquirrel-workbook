@@ -30,7 +30,7 @@ object HtmlSketchDownloadRenderer extends LineBasedRenderingFactory[SketchDownlo
     val failure = Var(Option.empty[MessageText])
 
     def save(program: Signal[ProgrammingState], availability: Signal[Availability] = Val(Availability.Available)): Element =
-      button(cls := "btn-primary", disabled <-- solved.map(!_), aria.disabled <-- availability.map(_.disabled),
+      button(cls := "btn-primary", aria.label <-- fullInfo.signals.textSignal(download.label), disabled <-- solved.map(!_), aria.disabled <-- availability.map(_.disabled),
         program.changes --> (_ => failure.set(None)),
         onClick.compose(_.sample(program, availability).filterNot(_._2.disabled)) --> ((current, _) =>
           failure.set(ProjectDownloadButton.save(current, ArduinoC, download.name))),
