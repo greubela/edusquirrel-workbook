@@ -76,7 +76,8 @@ object ProjectDownloadButton {
     ProjectDownload.download(state, language, InfoUtil.downloadName(projectName, time), downloader = downloader, now = () => time).left.toOption
   }
 
-  private def failureNote(failure: Signal[Option[MessageText]], messages: Signal[MessageText => String]): Element =
+  /** Why nothing was saved ([[save]]), shown beside a download's button while there is a `failure`. */
+  def failureNote(failure: Signal[Option[MessageText]], messages: Signal[MessageText => String]): Element =
     span(cls := "eva-editor__error", role := "alert", hidden <-- failure.map(_.isEmpty),
       child.text <-- failure.combineWith(messages).map((reason, message) => reason.fold("")(message)))
 }
