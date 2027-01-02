@@ -1107,6 +1107,7 @@ textarea.workbook-interaction {
 
 /* A step's legend takes its height from the box, its board the rest. */
 :is(.workbook-content__drawing, .content-preview__drawing) .turtle-step { grid-template-rows: minmax(0, 1fr) auto; }
+:is(.workbook-content__drawing, .content-preview__drawing) .turtle-step .turtle-legend { height: auto; }
 
 /* Robot world (RobotWorldScene): bricks, marks, cubes and the robot, isometric; colours in colors.css. */
 .robot-world svg { display: block; width: 100%; max-height: 16rem; }
