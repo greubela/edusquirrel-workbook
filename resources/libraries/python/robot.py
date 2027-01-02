@@ -129,7 +129,8 @@ class Robot:
 
 
 class _World:
-    """A robot's world and its rules; a command leads to a new world."""
+    """A robot's world and its rules; a command leads to a new world.
+    It repeats the workbook's rules (RobotWorld), as a downloaded program runs without it."""
     _steps = [(0, -1), (1, 0), (0, 1), (-1, 0)]
 
     def __init__(self, x, y, heading, bricks, marks, cubes):
@@ -228,7 +229,8 @@ class _World:
 
 
 class _Window:
-    """A window with a picture of the robot's world."""
+    """A window with a picture of the robot's world.
+    It repeats the workbook's picture (RobotWorldScene), as a downloaded program runs without it."""
     _canvas = None
 
     @staticmethod

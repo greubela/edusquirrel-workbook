@@ -39,7 +39,7 @@ object WorkbookEvaEditor {
         fullInfo.homepage.structureEditorConfig.runnerVar),
       Option.when(runs(exercise))(SteppedRuns(
         RequestedAnnotation.of(fullInfo.interactions, exercise, AnnotationFormat.ProgramRunFormat, fullInfo.loggerSystemInfo.uiAndDomLogger,
-          ProgramTraceSource.learnerRun(ProgramEngine.Pyodide, ProgramRunAnnotator.inputsOf(exercise))),
+          ProgramRunAnnotator.learnerRun(ProgramEngine.Pyodide, ProgramRunAnnotator.inputsOf(exercise))),
         exercise match {
           case programming: ProgrammingExercise => programming.editorConfig.debugSteps
           case _ => ExecutionLimits.defaultRecordedSteps

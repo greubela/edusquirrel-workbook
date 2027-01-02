@@ -142,7 +142,8 @@ object DerivedContentView {
           case WorldSource.RunStart(elementId) => for {
             exercise <- sources.exercise(elementId)
             start <- exercise.startWorld
-          } yield panel(start, ProgramRunRequest(inputs = exercise.inputs), None)
+            // Run as tests run it, so the line and the test of this world show the same run.
+          } yield panel(start, ProgramRunRequest.graded().copy(inputs = exercise.inputs), None)
           // Steps start from a start world ([[ContentView.problems]]).
           case WorldSource.TargetOf(_, _) => None
         }

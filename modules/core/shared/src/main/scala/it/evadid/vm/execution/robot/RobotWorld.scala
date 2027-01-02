@@ -29,7 +29,8 @@ final case class RobotPosition(x: Int, y: Int, heading: Heading)
   * stack of bricks, a mark or a cube; `height` is Robot Karol's world height, kept so that a world exports as read.
   * Grids are indexed by row, then column (`bricks(y)(x)`), as Robot Karol's are.
   *
-  * The world's rules live here and nowhere else ([[apply]], [[answer]], [[sameAs]]): the interpreter applies each call of
+  * The world's rules live here ([[apply]], [[answer]], [[sameAs]]). Only the library's files `Robot.java` and `robot.py`
+  * repeat them, as a downloaded program runs without the workbook; `RobotLibraryFilesSpec` compares them. In the workbook the interpreter applies each call of
   * the robot library to the run's world, and a run in Pyodide reaches the same rules through the worker's bridge
   * ([[RobotBridge]]). They are Robot Karol's: the robot cannot leave the grid, enter a cube or climb more than one
   * brick; it lays and lifts bricks on the field ahead and sets marks on its own field.

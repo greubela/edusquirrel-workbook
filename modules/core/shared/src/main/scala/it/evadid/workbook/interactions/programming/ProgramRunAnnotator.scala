@@ -44,7 +44,7 @@ final case class ProgramRunAnnotator(override val runningBehavior: FeedbackRunni
     * traced for the console, by the engine the user prefers ([[ExecutionContextInformation.preferredEngine]]).
     */
   override def ownRequest(execution: ExecutionContextInformation): AnnotationRequest =
-    AnnotationRequest.Run(ProgramRunRequest(recordCalls = true, engine = execution.preferredEngine, inputs = inputs))
+    ProgramRunAnnotator.learnerRun(execution.preferredEngine, inputs)(AnnotationRequest.OfAnswer)
 
   /** Only runs that may run on a worker of their own count against the limit: a static run needs no worker, and a run
     * bounded by its limits waits for the shared one ([[ProgramStop.Limits]]).
@@ -65,6 +65,15 @@ object ProgramRunAnnotator {
   /** What the learner's own runs of `interaction`'s answer read; none where it offers no runs. */
   def inputsOf(interaction: WorkbookInteractionElement[?]): ModuleInputs =
     interaction.annotators.collectFirst { case runs: ProgramRunAnnotator => runs.inputs }.getOrElse(ModuleInputs.none)
+
+  /** The learner's run `request` by `engine` reading `inputs`: the answer's own run is the whole program's, traced for the
+    * console. The one place the learner's runs (Run, the run after a change, the green flags, the debugger) get both.
+    */
+  def learnerRun(engine: ProgramEngine, inputs: ModuleInputs = ModuleInputs.none)(request: AnnotationRequest): AnnotationRequest = request match {
+    case AnnotationRequest.OfAnswer => AnnotationRequest.Run(ProgramRunRequest(recordCalls = true, engine = engine, inputs = inputs))
+    case AnnotationRequest.Run(run) => AnnotationRequest.Run(run.copy(engine = engine, inputs = inputs))
+    case other => other
+  }
 
   /** Runs `run` of `state` by the engine it names: the one place that hands a run to its engine, for the answer's runs
     * ([[ProgramRunAnnotator.annotate]]) and any other program's ([[result]]). Parts arrive as `partial`; a run that

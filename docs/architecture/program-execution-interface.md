@@ -173,9 +173,10 @@ before.
 included, share one run. The learner's own runs use the engine the user prefers
 (`ExecutionContextInformation.preferredEngine`, from the setting) and read the exercise's inputs
 (`ProgrammingExercise.inputs`: input lines, pins, a robot's start world): `OfAnswer`, the run after a change, becomes
-`ProgramRunAnnotator.ownRequest`, the whole program traced for the console; Eva's Run, green flags, debugger and live
-mode complete their requests with both (`ProgramTraceSource.learnerRun`), and the previews of the answer's own run
-(`ContentView.Steps`, `StaticTurtleDrawing`) analyse it with the same inputs (`ProgramAnalysisRequest`). Tests, and the
+the whole program traced for the console; Eva's Run, green flags, debugger and live
+mode complete their requests with both (`ProgramRunAnnotator.learnerRun`), and the previews of the answer's own run
+(`ContentView.Steps`, `StaticTurtleDrawing`) analyse it with the same inputs (`ProgramAnalysisRequest`). A robot task's
+line reads them too but runs as tests do (`ProgramRunRequest.graded`), so it shows the world its test judges. Tests, and the
 previews showing what a test judges, name inputs of their own. The debugger asks for
 `Run(ProgramRunRequest(recording = Steps, recordCalls = true, engine = Pyodide))` (`SteppedRuns`), the live mode runs
 `LiveProgram.request` ([live mode](program-analysis-and-execution.md#live-mode)). Graders judging

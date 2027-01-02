@@ -45,7 +45,7 @@ class Robot {
         return world;
     }
 
-    /** A robot's world and its rules; a command leads to a new world. */
+    /** A robot's world and its rules; a command leads to a new world. It repeats the workbook's rules (RobotWorld), as a downloaded program runs without it. */
     private static class World {
         final int x, y, heading;
         final int[][] bricks, marks, cubes;
@@ -168,7 +168,7 @@ class Robot {
         }
     }
 
-    /** A window with a picture of the robot's world. */
+    /** A window with a picture of the robot's world. It repeats the workbook's picture (RobotWorldScene), as a downloaded program runs without it. */
     private static class Window {
         private static javax.swing.JFrame window;
         private static volatile World shown;
