@@ -58,8 +58,7 @@ private[conversion] object PythonOwnModules {
     }
 
     /** The names in the parts of it that are kept as text ([[PythonKeptText]]), which it does not define. */
-    val mentioned: Set[String] = PythonBindings.withHidden(code, own ++ libraries).flatMap((node, hidden) =>
-      PythonKeptText.names(text, node).filterNot(hidden)).toSet
+    val mentioned: Set[String] = PythonBindings.mentioned(text, code, own ++ libraries)
 
     /** Whether it uses a name that the imports of its source gave it ([[PythonLibraryModule.all]] with a `*`) and its own
       * no longer do, or imports everything of a module where that is not possible, in a function.
