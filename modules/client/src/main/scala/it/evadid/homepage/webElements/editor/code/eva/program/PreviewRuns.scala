@@ -73,8 +73,7 @@ object PreviewRuns {
 
   /** Why the run a step panel shows is incomplete ([[incomplete]]), below the panel; nothing for a complete run. */
   def problemLine(latest: Signal[LatestResult[?, ProgramRunRecord]], text: LanguageMapContentId => Signal[String],
-      failed: LanguageMapContentId = InteractionEditorLabel.ProgramData("Failed"),
-      limit: LanguageMapContentId = InteractionEditorLabel.ProgramData("Limit")): Modifier[HtmlElement] =
+      failed: LanguageMapContentId, limit: LanguageMapContentId): Modifier[HtmlElement] =
     child.maybe <-- latest.map(_.value.flatMap(shown => incomplete(shown.outcome, text, failed, limit))).distinct
       .map(_.map(problem => p(cls := "step-panel__problem", child.text <-- problem)))
 

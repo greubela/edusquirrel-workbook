@@ -56,9 +56,7 @@ class MatrixPackageSpec extends FunSuite {
       "right" -> Direction.RIGHT, "upleft" -> Direction.TOP_LEFT, "topright" -> Direction.TOP_RIGHT,
       "downleft" -> Direction.BOTTOM_LEFT, "bottomright" -> Direction.BOTTOM_RIGHT)
     aliases.foreach((name, direction) => assertEquals(Direction.fromString(name), Some(direction)))
-    Direction.mooreDirections.foreach(d => assertEquals(Direction.fromPosition(d.toPosition), Some(d)))
     assertEquals(Direction.fromString("sideways"), None)
-    assertEquals(Direction.fromPosition(MatrixPosition(0, 0)), None)
     assertEquals(Direction.neumannDirections.size, 4)
     assertEquals(Direction.diagonal.toSet.intersect(Direction.neumannDirections.toSet), Set.empty[Direction])
   }

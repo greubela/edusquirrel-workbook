@@ -21,7 +21,7 @@ object EvacuationStep {
     require(maxSteps > 0, "Step limit must be positive")
 
     if (new FloorMatrix(initialState.floorMatrix).savePositions.isEmpty) {
-      Evacuation(initialState, List(initialState), List(0))
+      Evacuation(List(initialState), List(0))
     } else {
 
       var stepList: ListBuffer[Int] = ListBuffer(0)
@@ -46,7 +46,7 @@ object EvacuationStep {
       })
 
 
-      Evacuation(initialState, stateList.toList, stepList.toList)
+      Evacuation(stateList.toList, stepList.toList)
     }
   }
 

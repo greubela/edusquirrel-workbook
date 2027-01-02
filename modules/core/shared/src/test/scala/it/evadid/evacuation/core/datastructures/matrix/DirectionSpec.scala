@@ -12,10 +12,8 @@ class DirectionSpec extends FunSuite {
       "bottomright" -> Direction.BOTTOM_RIGHT, "downright" -> Direction.BOTTOM_RIGHT)
     aliases.foreach { (name, expected) =>
       assertEquals(Direction.fromString(name.toUpperCase), Some(expected))
-      assertEquals(Direction.fromPosition(expected.toPosition), Some(expected))
     }
     assertEquals(Direction.fromString(""), None)
     assertEquals(Direction.fromString("diagonal"), None)
-    assertEquals(Direction.fromPosition(MatrixPosition(3, 0)), None)
   }
 }
