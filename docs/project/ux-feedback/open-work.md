@@ -11,6 +11,17 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | **Class diagram of an unreadable draft.** With an unclosed bracket the parser no longer reads the class, so the UML view shows only an empty module box. Needs fault-tolerant structure recognition in the parser. | medium |
 | **More VS Code shortcuts.** Formatting and Ctrl+click exist; find out which others students miss. | small each |
 | **Class diagram: `math.pow` typed in Python counts as unused.** It is read as `**`, so the library box hides it although the program calls it. Applies once the diagram shows only the members a program uses. | small |
+| **Calls of the original turtle with named or paired values.** From reading the code, not tried: `circle(50, extent=90)` draws a whole circle, `goto((10, 20))` does not move, and `circle(50, None, 6)` takes the steps for the angle, since the recording in Pyodide (`PythonRuntime`) drops or misreads these values. They should draw as plain Python does. | small |
+| **Functions with a decorator or default values run from a call only in Pyodide** (`@lru_cache`, `def f(a, top=5)`). The interpreter reports them as not defined, so tests that count data or commands cannot use them. No exercise needs it so far. | medium |
+| **Arduino C: a variable created in a block and used after it** is declared inside the block, so the code does not compile. Java already declares it before the block; use the same rule from one place. | small |
+| **`ord` of a text with several characters** stops in Python, while the Java made from it silently takes the first character. Report it on the existing way. | small |
+| **Java: `c == 'H'` for a rejected `char c`** is still rewritten to `"H".equals(c)`, which is always false. Low priority, as `char c` is reported anyway. | small |
+| **Messages around classes.** A Java class with both `main` and a superclass gets no message of its own; the completion offers private members; a message at a locked language tab ends with two punctuation marks ("erreichbar.: t.__name"). | small each |
+| **The simulator's message about objects** ("does not support object operations") exists in English only and does not point to "With Pyodide". | small |
+| **A comment directly before a class** moves to the global code in Python and Scala instead of staying with the class. | small |
+| **`PythonMethodEditing` needs a neutral name**, as Arduino, Scala and `.jsh` use it too. After the libraries from files. | small |
+| **A Python function body without indentation is not reported as an error**, so such a program is still downloaded. Low priority. | small |
+| **Running objects in our own simulator**, with the output of an object as in the other runs. Decided, not built. Abstract classes that come from a library follow later. | medium |
 | **Move the boxes of a class diagram by drag and drop**, as in BlueJ, on the [graph model](../../architecture/graph-drawings.md). To settle then: whether the positions are saved with the answer, and how arrows run around boxes placed freely. | medium |
 | **Compact graph layout with fixed connection points**, as a further [layout method](../../architecture/graph-drawings.md) beside the layered one. Andre's model is Tim Hegemann's work on orthogonal drawings ([WueOrtho](https://github.com/WueGD/wueortho), Apache-2.0). It also routes arrows around freely placed boxes, so it goes with drag and drop. | medium |
 | **The table diagram of the SQL editor on the same graph model**, once an edge can end at a row of its box. | small to medium |
@@ -64,6 +75,17 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Old sites point to the local editors.** Later, once both editors are live: kmeans.eu leads to the cluster lab (`/editor/cluster-lab`), netvisard.de to the network trainer (`/editor/network-trainer`). Keep these two addresses stable. | small, on the old sites |
 | **Licenses.** Decided: our code AGPLv3 or later, like the bundled Snap; workbook texts and our own images CC BY-NC-SA 4.0 for now. Not in effect yet: Andre puts them in place in person, with legal advice. Until then add no license files, neither ours nor the AGPL text for Snap. | legal, not a coding task |
 | **Half points in the correction CSV.** The teachers' CSV (`ReviewSheet`) writes "2.5", which German Excel does not read as a number. | small |
+| **Scale of five answers on a phone.** The steps of a rating scale (`.likert-row`) wrap unevenly, two of them share a line; on narrow screens each step gets its own line. Affects the study mode and the survey of the monks workbook. | small |
+| **A workbook's author stands in two places**, in `DigitalWorkbookCatalog` (card on the start page) and in `WorkbookMetadata.author` (title bar). The card should read it from the workbook; mind the order of initialization described in `WorkbookRegister`. | small to medium |
+| **Axes on the selection cards** differ between the fixed picture and the moving drawing (grey with a large arrowhead, blue-grey with a small one); use one style. Look at it again first. | small |
+| **Rename `ExerciseContainer` to `WorkbookBox`.** Decided; a mechanical commit of its own once no other branch changes the workbooks. Saved names and ids stay. | small |
+| **Autonomous weapons: move the tasks with the external NetVisard to our network trainer.** The workbook still links to NetVisard. | medium |
+| **Evacuation 5.1: prediction and measured times in one diagram** instead of typing the numbers over by hand. The experiment lacks the door width as an input. Needs a design of its own, low priority. | medium |
+| **Simulations for a single workbook** (ideas, not decided): two chains side by side (blockchain 5.1), page visits and an advertising network (tracking). Each would be a new building block for one workbook. | larger |
+| **Proofread the translations** of the sewing machine texts (Danish, Spanish, French, Turkish, Ukrainian) and of the new PRIMM texts (English, Danish). | small, content |
+| **PRIMM workbooks: check the details.** Seen once: line numbers and lines not matching in the program preview (2.2, 4.2), backticks in the text (2.4, 4.3), pen colours given in starting programs although [drawings](../../lookandfeel/turtle-drawings.md) avoid them. | small |
+| **Unused files in the bundled Snap.** Nothing refers to `morphic.dist.js` and `morphic.dist.txt` in `turtlestitchsrc` (about 400 KB); they are not part of the published Snap. Delete them. | small |
+| **Try on real devices:** the needles for marking places in a picture on a tablet and a phone, and a downloaded DST file on a real embroidery machine, with sharp corners and a change of colour. | small, not a coding task |
 | **Permission for the saliency maps** by Peter Eisert (autonomous weapons, marked `third-party`): ask him; Andre does this in person. | small, not a coding task |
 | **Make the place of grading more obvious**, e.g. an arrow fading in beside the panel that points to the check button when nobody checks for 10 s after answering. Designed in its own thread. | medium |
 | **Mark follow-up tasks.** A later [programming exercise stage](../../architecture/programming-exercise-stages.md) continues the learner's program from the task before; so far learners notice it only by their code being there again. Show it in the task's line, and with it perhaps which step an older hint belongs to. A design with pictures first, then a PR of its own. | small to medium |
@@ -125,5 +147,6 @@ with existing interactions; implementing them in full needs a new interaction, e
 ## On hold
 
 - Event hat block, flowchart tooltips, run status.
+- Limiting the attempts of an exercise. The number of attempts is only shown for now.
 - **Low-threshold keyword check:** an accepted answer that counts when the text contains one of its words, ignoring case
   ("farb", "colo", "farve"), as a cheap alternative to LLM grading of short answers. Little benefit expected.
