@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.component
 
-import it.evadid.core.datastructures.graph.{ArrowType, ElkEdge, ElkPort, LayeredLayout}
+import it.evadid.core.datastructures.graph.{ArrowType, CompactLayout, ElkEdge, ElkPort, GraphSpacing, LayeredLayout}
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
@@ -189,7 +189,8 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
 }
 
 object UmlStructureSelector {
-  private val layout = LayeredLayout(gap = 42, headRoom = 30, trackGap = 12)
+  private val spacing = GraphSpacing(gap = 42, headRoom = 30, trackGap = 12)
+  private val layout = CompactLayout(LayeredLayout(spacing), spacing)
 
   /** Classes of one name have a box each, by their origin: in several modules, or unknown beside the library's (`turtle.spin`). */
   private def boxId(className: String, origin: UmlClassOrigin): String =

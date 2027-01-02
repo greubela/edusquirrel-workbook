@@ -34,6 +34,7 @@
     "markdown": "Imagine you want to show a person especially well-matched advertising. **Name** three pieces of information about the person that could help you especially well."
   },
   "information": "Information",
+  "s1PersonATitle": "Search queries and advertising profile of person A",
   "s1ExampleTitle": "Example: person A",
   "s1Example": {
     "markdown": "Below you see the search history of a person. We call them **person A**. Based on this search history, several guesses about person A can be made. Not all of them are equally certain. The more often something is mentioned in different ways, the more certain it is."

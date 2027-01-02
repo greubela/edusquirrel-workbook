@@ -21,7 +21,7 @@ import upickle.default.*
   */
 final case class TurtleScene(lines: Seq[TurtleScene.RenderedLine], angles: Seq[TurtleScene.RenderedAngle],
     marker: Option[Point[Double]] = None, frame: Seq[Point[Double]] = Nil, texts: Seq[TurtleGraphic.Label] = Nil,
-    heading: Option[Double] = None, template: Seq[TurtleScene.RenderedLine] = Nil)
+    heading: Option[Double] = None, template: Seq[TurtleScene.RenderedLine] = Nil) derives ReadWriter
 
 object TurtleScene:
 
@@ -35,7 +35,7 @@ object TurtleScene:
         value => LineToRender(value._1, value._2, value._3))
   }
 
-  enum LineResult:
+  enum LineResult derives ReadWriter:
     case Correct, Unexpected, Duplicate, WrongColor, Missing, Neutral
     /** Step-by-step replay: the segment drawn by the current step, and segments of later steps. */
     case Current, Upcoming
@@ -43,7 +43,7 @@ object TurtleScene:
   /** `color` is the pen color the program drew the line in, where a view is to show it: only [[LineResult.Neutral]] lines
     * appear in it, every other result has a color of its own.
     */
-  final case class RenderedLine(start: Point[Double], end: Point[Double], result: LineResult, jump: Boolean, color: Option[RGBColor] = None)
+  final case class RenderedLine(start: Point[Double], end: Point[Double], result: LineResult, jump: Boolean, color: Option[RGBColor] = None) derives ReadWriter
 
   /** The CSS color a line or text drawn in `color` appears in; none for the ink color, which follows the page's theme. Black,
     * the turtle's first color, is ink, so that it stays visible on a dark surface.
@@ -56,7 +56,7 @@ object TurtleScene:
   /** `graphic`'s texts in ink, for a comparison, whose colors are results. */
   private def inkLabels(graphic: TurtleGraphic): Seq[TurtleGraphic.Label] = graphic.renderLabels.map(_.copy(color = None))
 
-  final case class RenderedAngle(vertex: Point[Double], fromHeading: Double, degrees: Double, lineBefore: Int, lineAfter: Int)
+  final case class RenderedAngle(vertex: Point[Double], fromHeading: Double, degrees: Double, lineBefore: Int, lineAfter: Int) derives ReadWriter
 
   /** `graphic`'s drawn lines as a template band. */
   def template(graphic: TurtleGraphic): Seq[RenderedLine] =

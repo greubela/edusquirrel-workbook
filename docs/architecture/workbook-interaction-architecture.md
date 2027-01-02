@@ -61,8 +61,8 @@ first parameter; only the composition root (`HtmlFullWorkbookApp`, startup) hold
 the page instance. An editable interaction's overview shows one card: its preview on top,
 the button opening the editor below (`AtomarLineRendering.editorCard`; an `AnswerView.Card` lays it out as its line, `AnswerView.content`, whose editor
 opens beside the task's hints and checks through `TaskEditorShell`). A click on the preview opens the editor too
-(`ClickToEdit`, shared with the program card), unless the preview itself is operated (`AnswerView.Card.operatedPreview`: a
-find-line task picks its line there). Programming exercises share one rendering,
+(`ClickToEdit`, shared with the program card), unless the preview itself is operated (`AnswerView.Preview.Operated`: a
+find-line task picks its line there, the mailbox switches its folders and only its messages open the editor). Programming exercises share one rendering,
 [`ProgrammingExerciseLine`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/ProgrammingExerciseLine.scala):
 that card with the answer's `CodeView`, then the exercise's own overview cards; the button opens Eva
 beside the `TaskSidePanel`: the Aufgabe tab with the task and the exercise's side cards, then its Test and Tipp tabs. The unified `HtmlProgrammingExerciseRenderer` derives Eva's
@@ -106,7 +106,7 @@ but running text lies in a [content frame](../lookandfeel/content-frame.md), the
 
 Assigning items to categories is one interaction, `AssignmentInteraction` (core `interactions/assignment`): its `flow`
 says whether every change is graded (`immediateFeedback`) and whether each item needs a reason first (`reasons`), its
-`layout` how it looks (`Lines` connected by lines, a `Board` of fields opened in full screen to place items, its line showing a box per category with a square per item in its judged colour, a `Scale` for surveys).
+`layout` how it looks (`Lines` connected by lines, a `Board` of fields opened in full screen to place items, its line showing a card per category with a square per item in its judged colour, a `Scale` for surveys).
 The companion builds the common configurations (`matching`, `likert`, `sortingImmediateFeedback`, `sortingWithReason`).
 Several items can share a category and unused categories act as distractors. A wrong placement stays and is marked
 until moved; the answer holds only what the learner chose (categories and reasons by index), no attempts or error
@@ -152,6 +152,11 @@ Dividing drawn points into groups is `PointGroupsInteraction` (core `interaction
 points by their group, the answer (`PointGroupsAnswer`) the number of groups and the group of each point. The grader
 compares which points are together, never the colours. It is no `AssignmentInteraction`, whose categories are given:
 here the learner decides how many there are. Looks: [groups of points](../lookandfeel/point-groups.md).
+
+Guessing a covered pixel picture is `PixelGuessingInteraction` (core `interactions/pixel`): the element holds the
+pictures to choose from and the covered one of each round, the answer (`PixelGuessingAnswer`) the fields uncovered and
+the pictures named per round. Which pictures are still possible, whether a round is solved and how many fields it took
+are derived. Looks: [guessing a covered picture](../lookandfeel/pixel-guessing.md).
 
 Items are dragged with pointer events through the client's `PointerDrag` (reorder tasks, the assignment board, marks in
 a picture, SQL blocks), so mouse, touch and pen work alike; matching lines and the block editor have their own pointer
@@ -289,8 +294,8 @@ Feedback views derive everything from the history; nothing is stored separately:
   [`InteractionProgress.ofTask`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/InteractionProgress.scala)
   (the least of its interactions', but interacted once any is answered) and jumps to the task. Where the sections' dependencies are not linear
   ([`SectionDependencies`](../../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/SectionDependencies.scala)),
-  `SectionGraph` draws them at the right edge in a [`GraphPane`](graph-drawings.md). `SectionPath` repeats the sections with their points below the
-  header's title, collapsible to a chevron. See [the navigation rail](../lookandfeel/workbook-navigation.md).
+  `SectionGraph` draws them at the right edge in a [`GraphPane`](graph-drawings.md). `SectionPath` repeats the sections with their points, and the lines
+  between them (`SectionGraphPane`), below the header's title, collapsible to a chevron. See [the navigation rail](../lookandfeel/workbook-navigation.md).
 
 ```scala
 val reporters = fullInfo.reporters.reportersFor(exercise)
@@ -300,7 +305,7 @@ val syncStatus = reporters.sync.report.map(_.status)
 
 Costly drawings and previews show the latest result ([`LatestResult`](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/LatestResult.scala),
 [latest results while typing](../project/latest-results-while-typing.md)): they redraw shortly after the answer changes
-(`ProgramAnalyzer.restingDelay`; answers already change only after a pause in typing) and keep the previous drawing,
+(`PreviewRuns.restingDelay`; answers already change only after a pause in typing) and keep the previous drawing,
 dimmed below a status line ([`LatestResultStatus`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/LatestResultStatus.scala)), meanwhile.
 
 Content shown in cards (overview lines, the editor side panel and its tabs) lies in a [content frame](../lookandfeel/content-frame.md)

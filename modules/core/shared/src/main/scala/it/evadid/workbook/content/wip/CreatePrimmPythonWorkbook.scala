@@ -12,7 +12,7 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.basic.{NumberInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.TextInteraction.{ContentForLlmInteraction, LlmHelp, TextCheck}
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.vm.types.StringLiteral
 import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 import it.evadid.workbook.interactions.programming.ProgrammingTestGrader
@@ -22,15 +22,17 @@ import it.evadid.workbook.interactions.table.{AnswerTableInteraction, EditableTa
 import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.elements.structure.ExerciseContainer
-import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.elements.display.{ContentDisplay, LabeledWorkbookElement}
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, TermLabel}
 import it.evadid.workbook.elements.display.CollapsibleInstructionElement
 
 /** The PRIMM worksheets by Maximilian Droste, one workbook per [[PrimmEdition]] and one section per worksheet:
   * [[PrimmPythonCourse]] and [[PrimmPythonExamples]] hold their structure and each edition's language map its texts, all maintained
   * here; see [the migration notes](docs/project/digital-workbook-migration.md).
   *
-  * Everything stands in a box: a worksheet shows its introduction, its program in two columns (the program text, the
-  * explanations of its parts), then its tasks in PRIMM order. Running code happens in the embedded editor, starting
+  * Everything stands in an exercise container, which gives the worksheet its structure: its introduction, its program
+  * (in two columns with softer titles of their own, the program text and the explanations of its parts), then its tasks
+  * in PRIMM order. Running code happens in the embedded editor, starting
   * from the worksheet's program; programming tasks offer the editor's AI hints. Beside the program, the line shows the
   * turtle drawing on turtle worksheets and the console on the others. Max's staged hints of a text or choice task are
   * its hint cards, shown one after another. Element IDs follow the worksheet stem and the task and subtask positions
@@ -68,8 +70,8 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
       ContentDisplay.text(ElementId(s"primm-$stem-image"), key(s"${stem}Image"))))
     val p = s"primm-${nameFromKey(stem)}-program"
     val columns = ColumnPanel(ElementId(s"$p-columns"), Seq(
-      ExerciseContainer(ElementId(s"$p-text-box"), key("programTextTitle"), List(text(s"${stem}Program"))),
-      ExerciseContainer(ElementId(s"$p-helpers-box"), key("codeHelpersTitle"),
+      LabeledWorkbookElement.group(ElementId(s"$p-text-box"), key("programTextTitle"), TermLabel, List(text(s"${stem}Program"))),
+      LabeledWorkbookElement.group(ElementId(s"$p-helpers-box"), key("codeHelpersTitle"), HintLabel,
         List.tabulate(sheet.helpers)(index => collapsible(s"${stem}Helper${index}Title", s"${stem}Helper${index}Text")))))
     val program = ExerciseContainer(ElementId(s"$p-box"), key("programTitle"),
       Option.when(sheet.programIntro)(text(s"${stem}ProgramIntro")).toList :+ columns)
@@ -167,10 +169,11 @@ object CreatePrimmPythonWorkbook {
   val comparePrediction: Seq[String] = Seq("comparePredictionHint0", "comparePredictionHint1")
 
   /** `code` as a program of the course's editors (Python only for now; the programs are language states, so further
-    * editor languages need no new content), with the libraries they offer.
+    * editor languages need no new content), with the libraries they offer. The code is taken as written: nothing is
+    * read while the workbook is built.
     */
   def program(code: String): ProgrammingState =
-    ProgrammingState.fromRaw(code, Python).updateDependencies(_ ++ ProgrammingEditorConfig.python.allowedDependencies.toSet)
+    ProgrammingStateTextBased.written(Python, code, ProgrammingEditorConfig.python.allowedDependencies.toSet)
 
   /** A worksheet: its `program` stands beside the explanations of its parts (`helpers` of them), after the text
     * `<stem>ProgramIntro` where `programIntro` says so. */

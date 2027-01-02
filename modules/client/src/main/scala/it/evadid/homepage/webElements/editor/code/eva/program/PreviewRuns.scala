@@ -3,7 +3,6 @@ package it.evadid.homepage.webElements.editor.code.eva.program
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.state.{LatestResult, LoadableSignals}
 import it.evadid.core.datastructures.language.MessageText
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramRunRecord, ProgramRunRequest}
@@ -14,7 +13,7 @@ import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
 
 import scala.concurrent.{ExecutionContext, Future}
-import scala.concurrent.duration.FiniteDuration
+import scala.concurrent.duration.*
 
 /** How previews run a program: as a static run of the answer they show ([[AnnotationFormat.ProgramRunFormat]],
   * [[AnnotationRequest.Run]]), the one way Eva's Run and the graders run it too, so equal runs are shared and an
@@ -29,12 +28,19 @@ final case class PreviewRuns(reader: ProgrammingState => AnnotationReader[Progra
     * for `delay`, so typing stays responsive: a run that cannot start keeps the previous one, outdated with the reason
     * ([[PreviewRuns.outcome]]).
     */
-  def latest(source: Signal[ProgrammingState], run: ProgramRunRequest, delay: FiniteDuration = ProgramAnalyzer.restingDelay)
+  def latest(source: Signal[ProgrammingState], run: ProgramRunRequest, delay: FiniteDuration = PreviewRuns.restingDelay)
     (using ExecutionContext): Signal[LatestResult[ProgrammingState, ProgramRunRecord]] =
     LoadableSignals.latestResultOf(source, delay.toMillis.toInt)(this.run(_, run).map(PreviewRuns.outcome))
 }
 
 object PreviewRuns {
+  /** How long an answer rests before previews analyse or run it ([[PreviewRuns.latest]]).
+    * Short: answers already change only after a pause in typing
+    * ([[it.evadid.homepage.webElements.editor.commits.DraftCommits.commitDelayMillis]]), so waiting longer only delays the
+    * drawing; the delay still merges changes that follow each other closely into one.
+    */
+  val restingDelay: FiniteDuration = 200.millis
+
   /** Runs of `exercise`'s answers, in the feedback control of `interactions`' current session: an answer of its history
     * records them; another state (e.g. a submitted answer on the grading page) shares them without recording.
     */

@@ -22,15 +22,20 @@ object MailNotice {
 
 /** UI decisions are independent of DOM, fullscreen and synchronization services. Every learner action on a mail
   * changes the bound answer as the [[Mailbox]] of `taskMails` does; folder, selection, draft and notices are transient view state.
+  * The folder chosen last is the caller's (`chosenFolder`), who may show it outside the editor too.
   */
 class MailboxEditorController(val state: Var[MailboxState], taskMails: Seq[Mail], val allowCompose: Boolean, now: () => Instant = () => Instant.now(),
-    hoverDwellMillis: Int = MailLink.checkMillis) {
+    hoverDwellMillis: Int = MailLink.checkMillis, chosenFolder: Var[Option[MailFolder]] = Var(None)) {
   /** The mailbox as the answer leaves it. */
   val mailbox: Signal[Mailbox] = state.signal.map(Mailbox(taskMails, _))
 
   def mailboxNow: Mailbox = Mailbox(taskMails, state.now())
 
-  val folder = Var(mailboxNow.openingFolder)
+  /** The folder shown: the chosen one; until one is chosen, the one the mailbox opens in, also once that is empty. */
+  val folder: Var[MailFolder] = {
+    val opening = mailboxNow.openingFolder
+    chosenFolder.bimap(_.getOrElse(opening))(Some(_))
+  }
   val selection = Var(Option.empty[String])
   val draft = Var(Option.empty[MailDraft])
   val notice = Var(MailNotice.Simulation)

@@ -683,6 +683,12 @@ object ProgrammingStateTextBased {
   def single(language: ProgrammingLanguage, text: String, dependencies: Set[BeDependency]): ProgrammingStateTextBased =
     SingleModule.of(language, text, dependencies).state
 
+  /** The program an author writes as `text` ([[single]]), without the blank lines around it: reading keeps none, so the
+    * program equals the same one typed.
+    */
+  def written(language: ProgrammingLanguage, text: String, dependencies: Set[BeDependency]): ProgrammingStateTextBased =
+    single(language, text.trim, dependencies)
+
   /** The empty program of `language`. */
   def empty(language: ProgrammingLanguage): ProgrammingStateTextBased = single(language, "", Set.empty)
 

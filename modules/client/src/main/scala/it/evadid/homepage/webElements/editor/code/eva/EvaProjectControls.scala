@@ -1,15 +1,16 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import it.evadid.core.datastructures.state.LoadableSignals
+import it.evadid.homepage.control.singletons.PageWorkers
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.worker.WorkerCommands.ConversionAnalysisRequest
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.download.{ProjectDownloadButton, ProjectImportDialog}
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.core.datastructures.state.Loadable
-import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic
 
 /** What Eva does with the answer as a whole, at the start of its footer, below the editor: its
   * history (reset, back, forward, latest; [[it.evadid.homepage.webElements.editor.AnswerHistory]]) and the project upload and download ([[transfers]]),
@@ -37,14 +38,11 @@ object EvaProjectControls {
     * `config` does. Each download warns of what it changes, or names why it cannot be written ([[downloadable]]). With `offersDrawing`, a program that draws lines also offers its drawing.
     */
   def lineTransfers(answer: Var[ProgrammingState], languages: Seq[ProgrammingLanguage], environment: EvaEditorEnvironment,
-      config: Signal[EvaEditorConfig], downloadAs: Signal[String], offersDrawing: Boolean, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared): Seq[Modifier[HtmlElement]] = {
-    lazy val availability = downloadable(answer.signal, languages, environment.labels.conversion, analyzer)
+      config: Signal[EvaEditorConfig], downloadAs: Signal[String], offersDrawing: Boolean, forms: ProgramForms = PageWorkers.programForms): Seq[Modifier[HtmlElement]] = {
+    lazy val availability = downloadable(answer.signal, languages, environment.labels.conversion, forms)
 
-    lazy val drawing = if !offersDrawing then Val(None) else analyzer.statusOf(answer.signal.distinct).map {
-      case Loadable.Ready(analysis) =>
-        analysis.drawing.toOption.flatMap(commands => TurtleGradingLogic.checked(TurtleGraphic(commands)).toOption).filter(_.drawn.nonEmpty)
-      case _ => None
-    }
+    lazy val drawing = if !offersDrawing then Val(None) else LoadableSignals.latestOf(answer.signal.distinct)(forms.drawing)
+      .map(_.toOption.flatMap(_.toOption).filter(_.lines.nonEmpty))
 
     Seq(offered(config, _.projectDownload, ProjectDownloadButton.perLanguage(answer.signal, languages, availability(_), environment.labels.execution.download,
       downloadAs, environment.labels.messages, environment.mode.projectName, drawing)),
@@ -53,9 +51,9 @@ object EvaProjectControls {
 
   /** What downloading `program` in each of `languages` changes, as the download's control shows it. */
   def downloadable(program: Signal[ProgrammingState], languages: Seq[ProgrammingLanguage], texts: Signal[EvaConversionTexts],
-      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared): ProgrammingLanguage => Signal[Availability] = {
+      forms: ProgramForms = PageWorkers.programForms): ProgrammingLanguage => Signal[Availability] = {
     val requests = program.distinct.map(ConversionAnalysisRequest(_, languages, normalize = true))
-    val analysis = requests.combineWith(analyzer.conversionStatusOf(requests), texts)
+    val analysis = requests.combineWith(LoadableSignals.latestOf(requests)(forms.conversion), texts)
     language => analysis.map((request, found, texts) =>
       texts.download(EvaConversionController.downloadOf(language, found, request.state))).distinct
   }
