@@ -1065,6 +1065,7 @@
   "LineSketch-Blue": "Blå",
   "LineSketch-Green": "Grøn",
   "LineSketch-Yellow": "Gul",
+  "LineSketch-Color": {"template": "Farve _"},
   "LineSketch-Erase": "Visk ud",
   "LineSketch-Hint": "Klik på en linjes start og slutning.",
   "ClusterLab-TabDisplay": "Visning",

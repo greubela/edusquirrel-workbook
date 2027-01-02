@@ -144,6 +144,7 @@
   "LineSketch-Blue": "Bleu",
   "LineSketch-Green": "Vert",
   "LineSketch-Yellow": "Jaune",
+  "LineSketch-Color": {"template": "Couleur _"},
   "LineSketch-Erase": "Effacer",
   "LineSketch-Hint": "Clique sur le début et la fin d'une ligne.",
   "LikertScale-Clear": "Effacer la sélection",

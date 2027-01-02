@@ -1065,6 +1065,7 @@
   "LineSketch-Blue": "Blue",
   "LineSketch-Green": "Green",
   "LineSketch-Yellow": "Yellow",
+  "LineSketch-Color": {"template": "Colour _"},
   "LineSketch-Erase": "Erase",
   "LineSketch-Hint": "Click the start and the end of a line.",
   "ClusterLab-TabDisplay": "Display",

@@ -1,5 +1,6 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.workbook.interactions.ItemFeedback
 import it.evadid.workbook.interactions.qr.EncodedQrCodes.encoded
 import it.evadid.workbook.abstractions.WorkbookId
@@ -36,7 +37,7 @@ import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
 import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
 import it.evadid.workbook.interactions.pixel.*
-import it.evadid.workbook.interactions.sketch.{LineSketchInteraction, SketchColor}
+import it.evadid.workbook.interactions.sketch.LineSketchInteraction
 import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader, SortingMethod}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader}
@@ -105,7 +106,7 @@ object WorkbookElementSamples {
       ImageMarksInteraction(ElementId("image-marks"), content("marks/image"), Some(content("marks/question")),
         List(Bounds.fromPoints(Point(0.1, 0.2), Point(0.3, 0.7)))),
       PointGroupsInteraction(ElementId("point-groups"), List(List(Point(1.5, 2.0), Point(2.0, 2.0)), List(Point(9.0, 7.0)))),
-      LineSketchInteraction(ElementId("line-sketch"), 5, 4, List(SketchColor.Blue, SketchColor.Red), List(content("sketch/hint"))),
+      LineSketchInteraction(ElementId("line-sketch"), 5, 4, Some(List(RGBColor.blue, RGBColor(255, 136, 0, 128))), List(content("sketch/hint"))),
       PixelGuessingInteraction(ElementId("pixel-guessing"), List(PixelPreset(content("pixels/first"), BinaryPixelImage.fromRows(List("10"))),
         PixelPreset(content("pixels/second"), BinaryPixelImage.fromRows(List("11")))), List(1, 0)),
       BinaryPixelInteraction(ElementId("pixels"), content("pixels/title"), BinaryPixelImage.blank(1, 2),

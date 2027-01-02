@@ -1,20 +1,12 @@
 package it.evadid.workbook.interactions.sketch
 
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.workbook.interactions.pixel.PixelPosition
 import upickle.default.ReadWriter
-import upickle.implicits.key
-
-/** The colours of a sketch, each with the name a turtle program and the web call it by. */
-enum SketchColor(val webName: String) derives ReadWriter {
-  @key("red") case Red extends SketchColor("red")
-  @key("blue") case Blue extends SketchColor("blue")
-  @key("green") case Green extends SketchColor("green")
-  @key("yellow") case Yellow extends SketchColor("yellow")
-}
 
 /** A line between two points of the grid. */
-case class SketchLine(from: PixelPosition, to: PixelPosition, color: SketchColor) derives ReadWriter {
+case class SketchLine(from: PixelPosition, to: PixelPosition, color: RGBColor) derives ReadWriter {
   /** Whether both lie on the same two points, whichever they start from. */
   def covers(other: SketchLine): Boolean = Set(from, to) == Set(other.from, other.to)
 }

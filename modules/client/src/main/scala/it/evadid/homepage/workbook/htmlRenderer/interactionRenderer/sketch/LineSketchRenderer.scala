@@ -2,6 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sketch
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.StringAsIsCodec
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
@@ -20,29 +21,22 @@ case object LineSketchRenderer extends AnswerView.Factory[LineSketchInteractionF
   override def answerView(fullInfo: FullInfo, e: LineSketchInteraction, answer: AnswerBinding[State[LineSketchInteractionFormat.type]]): AnswerView = {
     val state = answer.answer
     // The colour in hand, none for the eraser.
-    val tool = Var(e.colors.headOption)
+    val tool = Var(e.palette.headOption.map(_._1))
     // Where the line begun starts, and the grid point pointed at, by the pointer or the arrow keys.
     val start = Var(Option.empty[PixelPosition])
     val pointed = Var(Option.empty[PixelPosition])
 
     def text(label: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(label)
 
-    def colorName(color: SketchColor): LanguageMapContentId = color match {
-      case SketchColor.Red => InteractionEditorLabel.LineSketch("Red")
-      case SketchColor.Blue => InteractionEditorLabel.LineSketch("Blue")
-      case SketchColor.Green => InteractionEditorLabel.LineSketch("Green")
-      case SketchColor.Yellow => InteractionEditorLabel.LineSketch("Yellow")
-    }
-
     def change(changed: SketchAnswer): Unit = if changed != state.now() then state.set(changed)
 
-    def take(color: Option[SketchColor]): Unit = {
+    def take(color: Option[RGBColor]): Unit = {
       tool.set(color)
       start.set(None)
     }
 
-    def paint(color: Option[SketchColor], name: LanguageMapContentId): HtmlElement = PaintTools.tool(text(name),
-      color.map(shown => styleAttr := s"background: ${shown.webName}"), tool.signal.map(_ == color), () => take(color))
+    def paint(color: Option[RGBColor], name: Signal[String]): HtmlElement = PaintTools.tool(name,
+      color.map(shown => styleAttr := s"background: ${shown.webText}"), tool.signal.map(_ == color), () => take(color))
 
     /** A press at `at`, given in steps of the grid: begins a line, ends the one begun, or erases. */
     def press(at: Point[Double]): Unit = {
@@ -90,7 +84,7 @@ case object LineSketchRenderer extends AnswerView.Factory[LineSketchInteractionF
       }
     }
 
-    def line(from: PixelPosition, to: PixelPosition, color: SketchColor, extra: String = ""): SvgElement = svg.line(svg.cls := s"line-sketch__line $extra", svg.stroke := color.webName,
+    def line(from: PixelPosition, to: PixelPosition, color: RGBColor, extra: String = ""): SvgElement = svg.line(svg.cls := s"line-sketch__line $extra", svg.stroke := color.webText,
       svg.x1 := from.column.toString, svg.y1 := from.row.toString, svg.x2 := to.column.toString, svg.y2 := to.row.toString)
 
     def dot(at: PixelPosition, name: String): SvgElement = svg.circle(svg.cls := name, svg.cx := at.column.toString, svg.cy := at.row.toString)
@@ -122,8 +116,9 @@ case object LineSketchRenderer extends AnswerView.Factory[LineSketchInteractionF
       onBlur --> (_ => pointed.set(None)))
 
     AnswerView.Inline(div(cls := "workbook-interaction line-sketch",
-      PaintTools(text(InteractionEditorLabel.LineSketch("Tools")), e.colors.map(color => paint(Some(color), colorName(color))),
-        paint(None, InteractionEditorLabel.LineSketch("Erase"))),
+      PaintTools(text(InteractionEditorLabel.LineSketch("Tools")), e.palette.zipWithIndex.map { case ((color, name), index) =>
+          paint(Some(color), name.fold(fullInfo.signals.textSignal(InteractionEditorLabel.LineSketch("Color"), Seq((index + 1).toString)))(text)) },
+        paint(None, text(InteractionEditorLabel.LineSketch("Erase")))),
       grid,
       p(cls := "line-sketch__hint", child.text <-- text(InteractionEditorLabel.LineSketch("Hint")))))
   }

@@ -1,5 +1,6 @@
 package it.evadid.core.datastructures.color
 
+import it.evadid.core.util.io.JsonText
 import munit.FunSuite
 
 class ColorPackageSpec extends FunSuite {
@@ -49,6 +50,13 @@ class ColorPackageSpec extends FunSuite {
     List("red", "#ff0000", "#f00", "rgb(255,0,0)").foreach(text => assertEquals(RGBColor.parse(text), Some(RGBColor(255, 0, 0)), text))
     List("", "1,2", "1,2,3,4,5", "1,x,2", "1,x,2,3", "1,,2,3", "0,300,0", "-1,0,0", "not a colour").foreach { text =>
       assertEquals(RGBColor.parse(text), None, text)
+    }
+  }
+
+  test("a colour is stored as the web writes it, its alpha where it is not opaque") {
+    for ((color, text) <- Seq(RGBColor(255, 136, 0) -> "#ff8800", RGBColor(255, 136, 0, 10) -> "#ff88000a", RGBColor.transparent -> "#00000000")) {
+      assertEquals(JsonText.write(color), s"\"$text\"")
+      assertEquals(JsonText.read[RGBColor](s"\"$text\""), color)
     }
   }
 }
