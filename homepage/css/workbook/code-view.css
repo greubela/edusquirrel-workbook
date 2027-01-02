@@ -56,10 +56,6 @@
     width: max-content;
 }
 
-.snap-block-picker__surface > canvas {
-    display: block;
-}
-
 .snap-block-picker__surface--picking {
     cursor: pointer;
 }

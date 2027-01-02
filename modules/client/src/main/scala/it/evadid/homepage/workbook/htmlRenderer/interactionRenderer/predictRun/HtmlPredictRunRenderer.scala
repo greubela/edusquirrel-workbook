@@ -12,7 +12,8 @@ import it.evadid.workbook.abstractions.InteractionFormat.{PredictRunInteractionF
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.homepage.control.singletons.PageWorkers
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import it.evadid.workbook.reports.GradedPart
@@ -21,7 +22,7 @@ import it.evadid.workbook.reports.GradedPart
   * ([[AnswerView]]), and the result, which the button that runs the program covers until then. Once it ran, the
   * prediction is shown, but nothing in it can be used. The prediction's hints stand in the line's rail.
   */
-class HtmlPredictRunRenderer(analyzer: => ProgramAnalyzer) extends AnswerView.Factory[PredictRunInteractionFormat.type, PredictRunInteraction] {
+class HtmlPredictRunRenderer(forms: => ProgramForms) extends AnswerView.Factory[PredictRunInteractionFormat.type, PredictRunInteraction] {
 
   override protected def createRendering(fullInfo: FullInfo, element: PredictRunInteraction): AtomarLineRendering =
     AtomarLineRendering.partCardLine(fullInfo, GradedPart.whole(element),
@@ -51,7 +52,7 @@ class HtmlPredictRunRenderer(analyzer: => ProgramAnalyzer) extends AnswerView.Fa
         predictionView(fullInfo, prediction).map(view => children <-- view.allElementsSignal))),
       resultCard(fullInfo, element, div(child <-- wasRun.map(
         if _ then resultView(fullInfo, element)
-        else runCover(fullInfo, predicted, () => analyzer.analyse(element.program).foreach(_ => answer.answer.set(true)))))))
+        else runCover(fullInfo, predicted, () => forms.analysis(element.program).foreach(_ => answer.answer.set(true)))))))
   }
 
   private def programCard(fullInfo: FullInfo, element: PredictRunInteraction): ElementCard = {
@@ -64,7 +65,7 @@ class HtmlPredictRunRenderer(analyzer: => ProgramAnalyzer) extends AnswerView.Fa
     ElementCard(fullInfo, element.result.label, div(cls := "predict-run__result", result))
 
   private def resultView(fullInfo: FullInfo, element: PredictRunInteraction): Element =
-    ElementCard.derived(DerivedContentView.Sources(fullInfo, analyzer = analyzer), element.result).contentElement
+    ElementCard.derived(DerivedContentView.Sources(fullInfo, forms = forms), element.result).contentElement
 
   /** The view of the prediction's own answer, whatever its kind. */
   private def predictionView[F <: InteractionFormat](fullInfo: FullInfo, prediction: WorkbookInteractionElement[F]): Option[DomElementCollection] =
@@ -80,5 +81,5 @@ class HtmlPredictRunRenderer(analyzer: => ProgramAnalyzer) extends AnswerView.Fa
         if ready then InteractionEditorLabel.PredictRun("FinalHint") else InteractionEditorLabel.PredictRun("PredictFirst")))))
 }
 
-/** The one renderer of the page, which runs programs with the page's shared analyses. */
-object HtmlPredictRunRenderer extends HtmlPredictRunRenderer(ProgramAnalyzer.shared)
+/** The one renderer of the page, which runs programs in the page's program forms. */
+object HtmlPredictRunRenderer extends HtmlPredictRunRenderer(PageWorkers.programForms)

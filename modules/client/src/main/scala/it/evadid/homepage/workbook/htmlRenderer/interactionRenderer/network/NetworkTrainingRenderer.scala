@@ -13,9 +13,9 @@ case object NetworkTrainingRenderer extends AnswerView.Factory[NetworkTrainingIn
   override def answerView(fullInfo: FullInfo, e: NetworkTrainingInteraction, answer: AnswerBinding[State[NetworkTrainingInteractionFormat.type]]): AnswerView = {
     val network = answer.answer.signal.map(_.network).distinct
     val data = NetworkTrainerData(fullInfo, e, answer.answer.now().network)
-    AnswerView.Card(if e.trains then InteractionEditorLabel.NetworkEditor("Title") else InteractionEditorLabel.NetworkEditor("Drawing"), div(cls := "network-preview", data.binder,
+    AnswerView.Card(if e.trains then InteractionEditorLabel.NetworkEditor("Title") else InteractionEditorLabel.NetworkEditor("Drawing"), AnswerView.Preview.Shown(div(cls := "network-preview", data.binder,
       NetworkDrawing.of(fullInfo, e, network, classes = data.classes(network)),
-      Option.when(e.trains)(p(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NetworkEditor("Trained"), answer.answer.signal.map(current => Seq(current.trainedImages.toString)))))),
+      Option.when(e.trains)(p(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NetworkEditor("Trained"), answer.answer.signal.map(current => Seq(current.trainedImages.toString))))))),
       () => editor(fullInfo, e, answer))
   }
 

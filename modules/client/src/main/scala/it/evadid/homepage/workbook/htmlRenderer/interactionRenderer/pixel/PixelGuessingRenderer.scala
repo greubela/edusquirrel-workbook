@@ -18,9 +18,7 @@ case object PixelGuessingRenderer extends AnswerView.Factory[PixelGuessingIntera
     val state = answer.answer
     val rounds = e.secrets.indices
 
-    def solved(answer: PixelGuessingAnswer, round: Int): Boolean = answer.rounds(round).solves(e.secrets(round))
-
-    val shown = Var(rounds.find(!solved(state.now(), _)).getOrElse(0))
+    val shown = Var(rounds.find(!e.solved(state.now(), _)).getOrElse(0))
 
     def text(label: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(label)
 
@@ -43,29 +41,29 @@ case object PixelGuessingRenderer extends AnswerView.Factory[PixelGuessingIntera
         aria.label <-- fullInfo.signals.textSignal(InteractionEditorLabel.PixelEditor("Coordinate"), Seq((at.row + 1).toString, (at.column + 1).toString))
           .combineWith(pixel, text(InteractionEditorLabel.PixelGuessing("Covered"))).map((place, pixel, covered) => s"$place: ${pixel.fold(covered)(PixelGrid.digit)}"),
         child.text <-- pixel.map(_.fold("?")(PixelGrid.digit)),
-        unusable <-- ofRound((answer, round) => solved(answer, round) || answer.rounds(round).opened.contains(at)),
+        unusable <-- ofRound((answer, round) => e.solved(answer, round) || answer.rounds(round).opened.contains(at)),
         onClick --> (_ => play(_.open(at))))
     }
 
     def picture(index: Int): HtmlElement = {
-      val found = ofRound((answer, round) => solved(answer, round) && e.secrets(round) == index)
+      val found = ofRound((answer, round) => e.solved(answer, round) && e.secrets(round) == index)
       val wrong = ofRound((answer, round) => answer.rounds(round).guesses.contains(index) && e.secrets(round) != index)
       button(typ := "button", cls := "pixel-guess", cls("pixel-guess--found") <-- found, cls("pixel-guess--wrong") <-- wrong,
-        unusable <-- ofRound((answer, round) => solved(answer, round) || !e.possible(answer, round).contains(index)),
+        unusable <-- ofRound((answer, round) => e.solved(answer, round) || !e.possible(answer, round).contains(index)),
         PixelGrid.small(e.pictures(index).image),
         span(child.text <-- text(e.pictures(index).label).combineWith(found, wrong).map((name, found, wrong) =>
           if found then s"✓ $name" else if wrong then s"✗ $name" else name)),
         onClick.filter(_ => e.possible(state.now(), shown.now()).contains(index)) --> (_ => play(_.guess(index))))
     }
 
-    val status = ofRound((answer, round) => (solved(answer, round), answer.rounds(round).fields(e.secrets(round)), e.possible(answer, round)))
+    val status = ofRound((answer, round) => (e.solved(answer, round), e.fields(answer, round), e.possible(answer, round)))
       .combineWith(text(InteractionEditorLabel.PixelGuessing("Open")), text(InteractionEditorLabel.PixelGuessing("Solved")), Signal.combineSeq(e.pictures.map(picture => text(picture.label))))
       .map((solved, fields, possible, open, done, names) =>
         if solved then done.filledIn(possible.map(names) :+ fields.toString) else open.filledIn(Seq(fields.toString, possible.size.toString)))
 
     AnswerView.Inline(div(cls := "workbook-interaction pixel-guessing",
       div(cls := "pixel-guessing__rounds", role := "group", aria.label <-- text(InteractionEditorLabel.PixelGuessing("Rounds")),
-        SideTabControls.Choices.named[Int](rounds, round => text(InteractionEditorLabel.PixelGuessing("Round")).combineWith(state.signal.map(solved(_, round)).distinct)
+        SideTabControls.Choices.named[Int](rounds, round => text(InteractionEditorLabel.PixelGuessing("Round")).combineWith(state.signal.map(e.solved(_, round)).distinct)
           .map((name, done) => name.filledIn(Seq((round + 1).toString)) + (if done then " ✓" else "")), shown.signal, shown.set).buttons),
       div(cls := "pixel-canvases",
         PixelGrid(e.rows, e.columns, text(InteractionEditorLabel.PixelGuessing("Secret")), field),

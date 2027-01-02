@@ -55,10 +55,10 @@ answer, and a practice mailbox without expected folders is not graded.
 
 `HtmlMailboxRenderer` opens `MailboxEditor` fullscreen through `TaskEditorShell`, beside the task's Test and Tipp
 tabs; the editor itself knows nothing of grading.
-In its line the task shows the mailbox small (`MailboxLists.preview`): the folders and the first messages, not operable;
-a click on it opens the editor. Preview and editor share the folder list and the message list (`MailboxLists`) and the
-folder they start in (`Mailbox.openingFolder`: the first that holds messages, so a sorted mailbox does not show an
-empty inbox).
+In its line the task shows the mailbox small (`MailboxLists.preview`): a click on a folder switches to
+it, a click on the messages opens the editor in the folder shown. Preview and editor share the folder list and the message
+list (`MailboxLists`) and the folder chosen last, which the renderer holds as view state; until one is chosen they start
+in `Mailbox.openingFolder`, the first that holds messages, so a sorted mailbox does not show an empty inbox.
 `MailboxEditorController` turns UI actions into changes of the bound answer Var.
 A link hover is recorded only once the pointer or keyboard focus has rested on it
 for `MailLink.checkMillis` without a click, so pointing on the way to a click is no

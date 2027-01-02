@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.workbook.abstractions.ElementId
 
@@ -13,7 +14,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.eva.*
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.homepage.control.analysis.LocalWorker
 import it.evadid.vm.state.*
 import org.scalajs.dom
@@ -93,7 +94,7 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   private class Fixture(source: ProgrammingState, languages: List[ProgrammingLanguage] = List(SnapLanguage, Python, Java),
-      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, human: Signal[HumanLanguage] = Val(English),
+      forms: ProgramForms = PageWorkers.programForms, human: Signal[HumanLanguage] = Val(English),
       workbookLanguage: Option[Var[ProgrammingLanguage]] = None,
       tabContent: EvaEditorTab.Binding => Modifier[HtmlElement] = _ => emptyMod) {
     val state = Var(source)
@@ -125,7 +126,7 @@ class EvaEditorSpec extends EditorDomSuite {
     }
     val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(
       EvaEditorLabels.fromContent(_ => Val("_"), human.map(language => InteractionEditorTexts.messagesIn(language))), human), Some(choices),
-      language = workbookLanguage.map(WorkbookLanguage(_, Val(languages))), analyzer = analyzer)
+      language = workbookLanguage.map(WorkbookLanguage(_, Val(languages))), forms = forms)
     val close = mount(editor.getDomElement())
   }
 
@@ -331,7 +332,7 @@ class EvaEditorSpec extends EditorDomSuite {
 
   test("other tabs stay disabled until the analysis arrives; a blocked tab then names its reason and cannot be chosen") {
     val source = ProgrammingState.fromRaw("class Unfinished {", Java)
-    val f = new Fixture(source, analyzer = LocalWorker.analyzer())
+    val f = new Fixture(source, forms = LocalWorker.programForms())
     val others = tabsInDom.filterNot(_.getAttribute("aria-selected") == "true")
     assertEquals(others.map(_.getAttribute("aria-disabled")), Seq("true", "true"), "pending")
     assertEquals(tab("Java").getAttribute("aria-disabled"), "false", "the answer's own language")
@@ -354,7 +355,7 @@ class EvaEditorSpec extends EditorDomSuite {
         |    forward(size);
         |  }
         |}""".stripMargin, Java)
-    val f = new Fixture(source, List(Java, Python), analyzer = LocalWorker.analyzer())
+    val f = new Fixture(source, List(Java, Python), forms = LocalWorker.programForms())
     pollUntil(tab("Python").getAttribute("aria-disabled") == "false", "the analysis enables Python", attempts = 1000).flatMap { _ =>
       val python = tab("Python")
       assert(python.querySelector(".availability-sign--warning") != null, "a warning icon beside the language icon")
@@ -375,7 +376,7 @@ class EvaEditorSpec extends EditorDomSuite {
         |  }
         |}""".stripMargin, Java)
     val workbook = Var[ProgrammingLanguage](Python)
-    val f = new Fixture(changing, List(Java, Python), analyzer = LocalWorker.analyzer(), workbookLanguage = Some(workbook))
+    val f = new Fixture(changing, List(Java, Python), forms = LocalWorker.programForms(), workbookLanguage = Some(workbook))
 
     def dialog = Option(dom.document.querySelector(".eva-editor [role=alertdialog]"))
 
@@ -398,6 +399,35 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
 
+  test("a starting program follows the workbook's language, each time, without becoming an answer of the student's") {
+    import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.WorkbookEvaEditor
+    import it.evadid.workbook.control.InteractionSignals.*
+    import it.evadid.workbook.interactions.programming.ProgrammingExercise
+    import it.evadid.workbook.reports.InteractionReport
+    import it.evadid.workbook.sync.UpdateImportance
+
+    val exercise = ProgrammingExercise.free(ElementId("unanswered-start")).copy(initProgram = ProgrammingState.fromRaw("forward(12)", Python))
+    val workbook = Var[ProgrammingLanguage](Java)
+    val languages = List(Java, Python)
+    inOpenWorkbookAsync(exercise) {
+      val editor = EvaEditor(pageInfo.interactions.boundVar(exercise, UpdateImportance.MAJOR), Var(EvaEditorConfig(enabledLanguages = languages)),
+        WorkbookEvaEditor.environment(pageInfo, exercise).copy(labels = specLabels),
+        language = Some(WorkbookLanguage(workbook, Val(languages))), forms = LocalWorker.programForms())
+      val close = mount(editor.getDomElement())
+
+      def shown = pageInfo.interactions.currentValue(exercise).associatedLanguage
+      def report = InteractionReport.of(exercise, pageInfo.interactions.currentHistory(exercise))
+
+      pollUntil(shown == Java, "the starting program is converted", attempts = 1000).flatMap { _ =>
+        assert(!report.interacted, "opening answers nothing")
+        workbook.set(Python)
+        pollUntil(shown == Python, "it follows again", attempts = 1000)
+      }.map { _ =>
+        assert(!report.interacted && pageInfo.interactions.currentHistory(exercise).latestGiven.isEmpty, "following again answers nothing")
+      }.andThen(_ => close())
+    }
+  }
+
   test("a switch's changes are one expandable line that can be closed") {
     // Python defines one function per name, so the switch reports the overload it renames.
     val source = ProgrammingState.fromRaw(
@@ -405,7 +435,7 @@ class EvaEditorSpec extends EditorDomSuite {
         |  static void draw(double size) { forward(size); }
         |  static void draw(double size, double angle) { right(angle); forward(size); }
         |}""".stripMargin, Java)
-    val f = new Fixture(source, List(Java, Python), analyzer = LocalWorker.analyzer())
+    val f = new Fixture(source, List(Java, Python), forms = LocalWorker.programForms())
 
     def notice = Option(dom.document.querySelector(".eva-editor__error--warning"))
 
@@ -502,7 +532,7 @@ class EvaEditorSpec extends EditorDomSuite {
         |  static void draw(int size) { }
         |  static void draw(double size) { }
         |}""".stripMargin, Java)
-    val f = new Fixture(source, List(Java, Python), analyzer = LocalWorker.analyzer(), human = Val(German))
+    val f = new Fixture(source, List(Java, Python), forms = LocalWorker.programForms(), human = Val(German))
     pollUntil(explanation(tab("Python")).contains("Überladung"), "the analysis blocks Python", attempts = 1000).map { _ =>
       val python = tab("Python")
       assertEquals(python.getAttribute("aria-disabled"), "true")
@@ -518,7 +548,7 @@ class EvaEditorSpec extends EditorDomSuite {
     val unfinished = ProgrammingState.fromRaw(
       "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n\n\t  ", Java,
       KnownDependencies.libraries)
-    val f = new Fixture(valid, analyzer = LocalWorker.analyzer())
+    val f = new Fixture(valid, forms = LocalWorker.programForms())
 
     def others = Seq("Python", "Snap!").map(tab)
 
@@ -544,7 +574,7 @@ class EvaEditorSpec extends EditorDomSuite {
       KnownDependencies.libraries)
     val committed = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(2);\n  }\n}\n", Java,
       KnownDependencies.libraries)
-    val f = new Fixture(first, List(Java, Python), analyzer = LocalWorker.analyzer())
+    val f = new Fixture(first, List(Java, Python), forms = LocalWorker.programForms())
     pollUntil(tab("Python").getAttribute("aria-disabled") == "false", "the first analysis enables Python", attempts = 1000).flatMap { _ =>
       // As pressing a tab commits an editor's pending input: the answer changes just before the click.
       f.state.set(committed)
@@ -566,7 +596,7 @@ class EvaEditorSpec extends EditorDomSuite {
       text, Python, libraries, "sha256:deployed"))
     // The workbook's language is Java, which a pseudo answer does not follow; converting it keeps Python.
     val workbook = Var[ProgrammingLanguage](Java)
-    val f = new Fixture(deployed, List(Java, Python), analyzer = LocalWorker.analyzer(), workbookLanguage = Some(workbook))
+    val f = new Fixture(deployed, List(Java, Python), forms = LocalWorker.programForms(), workbookLanguage = Some(workbook))
     laterOnPage(50).flatMap { _ =>
       assertEquals(f.state.now(), deployed, "the workbook's language does not convert a pseudo answer")
       f.state.set(deployed.converted.toOption.get.state)

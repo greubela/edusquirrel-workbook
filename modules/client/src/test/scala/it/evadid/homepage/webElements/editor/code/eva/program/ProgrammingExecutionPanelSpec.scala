@@ -12,7 +12,7 @@ import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry}
 
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.InteractionEditorTexts
@@ -36,9 +36,10 @@ import it.evadid.vm.conversion.{Consequence, ConversionChange}
 import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepId, StructurePath}
 import it.evadid.vm.execution.python.PythonTurtleCalls
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
-import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, ExecutionWorker, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+import it.evadid.workbook.interactions.programming.forms.{ExecutionWorker, ProgramFormCommands, ProgramWorkers}
 import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackSource, FeedbackState}
 import it.evadid.core.util.error.FailureCause
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat
@@ -97,11 +98,11 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
       override def preferredEngine: ProgramEngine = runner.now()
 
-      override def isolatedExecution(timeout: FiniteDuration): Option[ExecutionWorker] = {
+      override lazy val programs: ProgramForms = ProgramForms(ProgramFormCommands.execution, ProgramWorkers(isolated = timeout => {
         // A worker stops at the run's time limit, or sooner where the test says so.
         val worker = runWorkers(workerTimeout.getOrElse(timeout).toMillis.toDouble)
         Some(ExecutionWorker(worker, () => worker.close()))
-      }
+      }))
     }
     val interaction: WorkbookInteractionElement[F] = new WorkbookInteractionElement[F] {
       override val elementId = ElementId("program")
@@ -133,7 +134,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     def panel(running: Signal[Consequence] = Val(Consequence.Unchanged), left: Signal[Option[Seq[StructurePath]]] = Val(Some(Nil)),
         forced: Signal[ProgrammingState] = answer, reveal: Option[Observer[StructurePath]] = None): Element =
       ProgrammingExecutionPanel(ProgramRunState.shown(ProgramRunState.of(forced, left, running,
-        ProgramAnalyzer(SharedWorkerExecutionClient(() => analysisWorkers()))), evaLabels),
+        ProgramForms(SharedWorkerExecutionClient(() => analysisWorkers()))), evaLabels),
         labels, trace, reveal = reveal).getDomElement()
   }
 

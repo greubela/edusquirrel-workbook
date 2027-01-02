@@ -164,7 +164,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     load(sortExercise)
     val sortCard = ElementCard.derived(DerivedContentView.Sources(fullInfo, Some(sortExercise -> Val(sortExercise.initProgram))),
       sortExercise.sidePreviews.head).getDomElement()
-    val turtleCard = ElementCard.derived(DerivedContentView.Sources(fullInfo, analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer()),
+    val turtleCard = ElementCard.derived(DerivedContentView.Sources(fullInfo, forms = it.evadid.homepage.control.analysis.LocalWorker.programForms()),
       DerivedContent(WorkbookContent(InteractionEditorLabel.TurtleSteps("Title")), ContentView.Steps(ProgramSource.Fixed(
         ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python, ProgrammingExercise.defaultDependencies))))).getDomElement()
     val close = mount(div(sortCard, turtleCard))

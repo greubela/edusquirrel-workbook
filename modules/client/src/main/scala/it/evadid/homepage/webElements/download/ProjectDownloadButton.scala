@@ -9,7 +9,7 @@ import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.basic.{AvailabilityMarks, UiIcon}
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionLabels
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic.CheckedDrawing
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleImageFormat
 import it.evadid.core.util.io.DownloadTo
 import it.evadid.core.util.browser.DownloadToDisc
@@ -40,7 +40,7 @@ object ProjectDownloadButton {
     * something (`drawing`), the drawing's files follow after a line ([[DrawingDownload]]).
     */
   def perLanguage(source: Signal[ProgrammingState], languages: Seq[ProgrammingLanguage], availability: ProgrammingLanguage => Signal[Availability],
-      label: Signal[String], downloadAs: Signal[String], messages: Signal[MessageText => String], projectName: String, drawing: Signal[Option[CheckedDrawing]] = Val(None),
+      label: Signal[String], downloadAs: Signal[String], messages: Signal[MessageText => String], projectName: String, drawing: Signal[Option[TurtleScene]] = Val(None),
       downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now()): Element = {
     val failure = Var(Option.empty[MessageText])
     val group = UUID.randomUUID().toString

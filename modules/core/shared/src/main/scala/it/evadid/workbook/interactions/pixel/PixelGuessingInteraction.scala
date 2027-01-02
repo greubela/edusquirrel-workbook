@@ -33,21 +33,25 @@ case class PixelGuessingInteraction(elementId: ElementId, pictures: Seq[PixelPre
   /** The picture covered in round `index`. */
   def secretImage(index: Int): BinaryPixelImage = pictures(secrets(index)).image
 
+  /** Whether round `index` named its picture. */
+  def solved(answer: PixelGuessingAnswer, index: Int): Boolean = answer.rounds(index).solves(secrets(index))
+
+  /** What round `index` cost so far, in fields. */
+  def fields(answer: PixelGuessingAnswer, index: Int): Int = answer.rounds(index).fields(secrets(index))
+
   /** The pictures that round `index` still leaves possible, as indices: only the secret one once it is named, else those
     * that agree with every uncovered field and were not named in vain.
     */
   def possible(answer: PixelGuessingAnswer, index: Int): Seq[Int] = {
-    val (round, secret) = (answer.rounds(index), secrets(index))
-    if round.solves(secret) then Seq(secret)
+    val round = answer.rounds(index)
+    if solved(answer, index) then Seq(secrets(index))
     else pictures.indices.filter(picture => !round.guesses.contains(picture) &&
       round.opened.forall(at => pictures(picture).image.at(at) == secretImage(index).at(at)))
   }
 
   /** `answer` with round `index` changed by `change`; a solved round stays as it is. */
-  def play(answer: PixelGuessingAnswer, index: Int, change: GuessingRound => GuessingRound): PixelGuessingAnswer = {
-    val round = answer.rounds(index)
-    if round.solves(secrets(index)) then answer else PixelGuessingAnswer(answer.rounds.updated(index, change(round)))
-  }
+  def play(answer: PixelGuessingAnswer, index: Int, change: GuessingRound => GuessingRound): PixelGuessingAnswer =
+    if solved(answer, index) then answer else PixelGuessingAnswer(answer.rounds.updated(index, change(answer.rounds(index))))
 }
 
 object PixelGuessingInteraction {
