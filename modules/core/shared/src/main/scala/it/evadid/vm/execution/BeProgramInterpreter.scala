@@ -5,7 +5,7 @@ import it.evadid.vm.code.defining.{
   BeIntrinsic, BeReference
 }
 import it.evadid.vm.conversion.intrinsics.{SharedOperations, TextIntrinsics}
-import it.evadid.vm.execution.behaviour.{Behaviour, CollectionOperands, CollectionResult, Operands, ProgramError, RuntimeValue, StoredCollection, WorldOperands, WorldStep}
+import it.evadid.vm.execution.behaviour.{Behaviour, CollectionOperands, CollectionResult, Operands, ProgramError, RandomNumbers, RuntimeValue, StoredCollection, WorldOperands, WorldStep}
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
@@ -74,8 +74,8 @@ object BeProgramInterpreter {
     */
   def run(expression: BeExpression, entry: ProgramEntry = ProgramEntry.start,
       limits: ExecutionLimits = ExecutionLimits(), isCancelled: () => Boolean = () => false,
-      inputs: ModuleInputs = ModuleInputs.none): ProgramExecution = {
-    val initial = State.initial(expression).copy(robot = inputs.world(RobotFunctionality.moduleName))
+      inputs: ModuleInputs = ModuleInputs.none, randomSeed: Option[Int] = None): ProgramExecution = {
+    val initial = State.initial(expression).copy(robot = inputs.world(RobotFunctionality.moduleName), random = RandomNumbers.seeded(randomSeed))
     val run = Run(limits, isCancelled, inputs)
     val finished = guarded(initial) {
       entry match {
@@ -159,7 +159,10 @@ object BeProgramInterpreter {
       origins: Vector[BeExpression] = Vector.empty,
 
       /** The robot's world after the robot commands recorded so far, if the run was given one. */
-      robot: Option[RobotWorld] = None) {
+      robot: Option[RobotWorld] = None,
+
+      /** The random numbers the rest of the run draws. */
+      random: RandomNumbers = RandomNumbers.seeded(None)) {
     def observeCall(function: BeFunctionSignature): State = {
       val reference = function.reference
       if !running then this else copy(executedCalls = executedCalls.updated(reference, executedCalls.getOrElse(reference, 0) + 1))
@@ -444,6 +447,17 @@ object BeProgramInterpreter {
       case _ => outcome
     }
 
+    /** Runs an operation on the run's next random number: its arguments first, then the draw. */
+    private def drawnNumber(call: BeFunctionCall, result: (Operands, Double) => RuntimeValue, before: State): (RuntimeValue, State) = {
+      val (resolved, argumentsEvaluated) = resolveArguments(call, before)
+      val state = argumentsEvaluated.observeCall(call.signature)
+      if !state.running then (zero, state)
+      else answering(state) {
+        val (drawn, remaining) = state.random.next
+        (result(operands(resolved, state), drawn), state.copy(random = remaining))
+      }
+    }
+
     /** Runs an operation on the world outside the program: its arguments first, then its step; the command it issues is
       * recorded with `call`, as the program holds it, before the error the step ends in.
       */
@@ -506,6 +520,7 @@ object BeProgramInterpreter {
           behaviour(call) match {
             case Some(Behaviour.OnCollections(result)) => answered(collectionOperation(call, result, state))
             case Some(Behaviour.InWorld(step)) => answered(worldOperation(call, step, state))
+            case Some(Behaviour.Drawn(result)) => answered(drawnNumber(call, result, state))
             case _ =>
               val (receiver, receiverEvaluated) = resolveReceiver(call, state)
               val (resolved, argumentsEvaluated) = resolveArguments(call.copy(receiver = receiver), receiverEvaluated)

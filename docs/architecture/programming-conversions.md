@@ -601,7 +601,7 @@ stands, a reporter in a script is an expression statement, text a slot would rea
 a widening shown as text keeps its `float` block (`SnapExpressionSupport`, `SnapReporters`, `SnapControlFlow.shownWidening`).
 
 `vm/conversion/intrinsics` fixes shared semantics: positions count from zero, missing list searches return `-1`, random
-integer bounds are inclusive, rounding is `floor(x + 0.5)`, `None` is distinct from zero and empty text. Directions count as in Python's turtle
+integer bounds are inclusive and random numbers follow from the run's seed, rounding is `floor(x + 0.5)`, `None` is distinct from zero and empty text. Directions count as in Python's turtle
 (0 = right, counterclockwise), also in Snap's `point in direction`: Snap's own executor is not used, and the editor's
 direction menu and dial show that convention ([Snap editor](snap-editor.md)).
 
