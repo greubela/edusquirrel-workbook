@@ -5,7 +5,6 @@ import it.evadid.vm.execution.python.{StepInstance, StepVariable}
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.vm.state.ProgrammingStateTextBased
-import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 

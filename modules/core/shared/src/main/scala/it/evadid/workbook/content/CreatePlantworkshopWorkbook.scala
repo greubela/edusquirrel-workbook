@@ -183,7 +183,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
   private lazy val plantSketch: ProgrammingExercise = {
     val console = Seq(ExercisePreviews.console)
     ProgrammingExercise(ElementId("plant-sketch"),
-      ProgrammingStateTextBased.single(AppLanguage.ArduinoC, startingSketch.trim, Set(KnownDependencies.arduino, KnownDependencies.system)),
+      ProgrammingStateTextBased.written(AppLanguage.ArduinoC, startingSketch, Set(KnownDependencies.arduino, KnownDependencies.system)),
       ProgrammingEditorConfig(allowedLanguages = Seq(AppLanguage.ArduinoC), allowedDependencies = Seq(KnownDependencies.arduino, KnownDependencies.system)),
       ProgrammingGraders(messenTests ++ istTrockenTests ++ giessenTests ++ loopTests), previews = ExercisePreviews.Listed(console, console))
   }

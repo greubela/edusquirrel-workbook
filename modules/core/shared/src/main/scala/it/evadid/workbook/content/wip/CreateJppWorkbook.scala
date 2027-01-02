@@ -57,7 +57,7 @@ object CreateJppWorkbook {
   /** The one program of a section, which its tasks continue, with the tests and the hint cards of all its tasks. */
   private def sharedProgram(id: String, start: String, tests: Seq[ProgrammingUnitTestGrader], hints: Seq[Seq[LanguageMapContentId]]): ProgrammingExercise = {
     val console = Seq(ExercisePreviews.console)
-    ProgrammingExercise(ElementId(id), ProgrammingStateTextBased.single(Java, start.trim, Set.empty), javaOrPython,
+    ProgrammingExercise(ElementId(id), ProgrammingStateTextBased.written(Java, start, Set.empty), javaOrPython,
       ProgrammingGraders(tests, stageHintCards = hints), previews = ExercisePreviews.Listed(console, console))
   }
 

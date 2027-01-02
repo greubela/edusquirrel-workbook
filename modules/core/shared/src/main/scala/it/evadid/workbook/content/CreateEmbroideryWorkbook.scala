@@ -7,7 +7,6 @@ import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgramStr
 import it.evadid.vm.code.defining.BeReference
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.WorkbookContent

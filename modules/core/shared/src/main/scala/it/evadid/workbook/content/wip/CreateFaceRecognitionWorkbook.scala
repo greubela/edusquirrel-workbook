@@ -314,7 +314,7 @@ object CreateFaceRecognitionWorkbook {
 
   private lazy val classifier: ProgrammingExercise = {
     val console = Seq(ExercisePreviews.console)
-    ProgrammingExercise(ElementId("face-s7-classifier"), ProgrammingStateTextBased.single(Python, startingProgram.trim, Set.empty), ProgrammingEditorConfig.python,
+    ProgrammingExercise(ElementId("face-s7-classifier"), ProgrammingStateTextBased.written(Python, startingProgram, Set.empty), ProgrammingEditorConfig.python,
       ProgrammingGraders(abstandTests ++ knnTests), previews = ExercisePreviews.Listed(console, console))
   }
 

@@ -17,7 +17,7 @@ the submission review. A renderer never decides correctness itself.
    configured or persisted in the element definition. Ungraded tasks have no grader and stay outside score and jump bar.
 2. **The rule lives in the grader**, which holds the check (as `FindLineGrader.isCorrect`); the shared trait
    [`ImmediateVerdictGrader`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/grading/ImmediateVerdictGrader.scala)
-   turns it into a result. The graders are in `blockchain/HashGraders.scala` and `pixel/PixelTargetGrader.scala`. What
+   turns it into a result. Examples are `blockchain/HashGraders.scala` and `pixel/PixelTargetGrader.scala`. What
    renderers show besides the verdict (computed hashes, invalid input, matching pixel count, probe
    outputs) stays model logic.
 3. **Graders run on every change** (`RUN_ON_AT_LEAST_MINOR`; the editors write `MAJOR` updates), so the learner keeps

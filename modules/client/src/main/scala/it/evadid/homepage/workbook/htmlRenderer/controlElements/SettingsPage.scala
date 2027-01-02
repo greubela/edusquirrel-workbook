@@ -9,7 +9,6 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId
 import it.evadid.vm.execution.ProgramEngine
 import it.evadid.workbook.session.user.UserConfig
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.editor.code.eva.CodeView
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionLabels
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{flowchartShownVar, privateMembersShownVar, runnerVar, silentWarningsShownVar, structureButtonsShownVar}
 import it.evadid.evacuation.core.graphic.spritemap.SpriteMapResourceIdentifier

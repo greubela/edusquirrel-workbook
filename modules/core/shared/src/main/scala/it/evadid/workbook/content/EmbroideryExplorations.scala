@@ -50,7 +50,7 @@ object EmbroideryExplorations {
     * it is: nothing is read while the workbook is built.
     */
   def program(code: String): ProgrammingState =
-    ProgrammingStateTextBased.single(Python, ("import turtle\n\n" + code).trim, Set(KnownDependencies.turtle))
+    ProgrammingStateTextBased.written(Python, "import turtle\n\n" + code, Set(KnownDependencies.turtle))
 
   /** `code` to explore: which statement draws its line `lineIndex`. */
   def explore(id: String, code: String, lineIndex: Int): FindLineProgrammingExercise =

@@ -2,10 +2,8 @@ package it.evadid.homepage.webElements.download
 
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.core.datastructures.language.MessageText
-import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingScenes, TurtleScene}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic.CheckedDrawing
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, English, EvaLanguage, German, HumanLanguage, Java, ProgrammingLanguage, Python, Rust, SnapLanguage}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import com.raquo.laminar.api.L.{Signal, Val, Var}

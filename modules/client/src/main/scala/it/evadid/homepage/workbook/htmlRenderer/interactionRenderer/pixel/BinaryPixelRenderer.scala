@@ -19,7 +19,7 @@ case object BinaryPixelRenderer extends AnswerView.Factory[BinaryPixelInteractio
     val state = answer.answer
 
     def grid(image: Signal[BinaryPixelImage], editable: Boolean): Element = PixelGrid(e.initial.rows, e.initial.columns,
-      fullInfo.signals.textSignal(InteractionEditorLabel.PixelEditor(if editable then "Canvas" else "Target")), { position =>
+      fullInfo.signals.textSignal(if editable then InteractionEditorLabel.PixelEditor("Canvas") else InteractionEditorLabel.PixelEditor("Target")), { position =>
         val active = image.map(_.at(position))
         val label = fullInfo.signals.textSignal(InteractionEditorLabel.PixelEditor("Coordinate"), Seq((position.row + 1).toString, (position.column + 1).toString))
         if editable then button(typ := "button", cls := "pixel-cell", cls("pixel-cell--on") <-- active,

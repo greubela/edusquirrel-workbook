@@ -173,7 +173,7 @@ object CreatePrimmPythonWorkbook {
     * read while the workbook is built.
     */
   def program(code: String): ProgrammingState =
-    ProgrammingStateTextBased.single(Python, code.trim, ProgrammingEditorConfig.python.allowedDependencies.toSet)
+    ProgrammingStateTextBased.written(Python, code, ProgrammingEditorConfig.python.allowedDependencies.toSet)
 
   /** A worksheet: its `program` stands beside the explanations of its parts (`helpers` of them), after the text
     * `<stem>ProgramIntro` where `programIntro` says so. */
