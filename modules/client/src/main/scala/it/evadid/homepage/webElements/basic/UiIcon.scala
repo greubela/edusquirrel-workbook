@@ -55,6 +55,7 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   // Languages and editing modes
   case Java extends UiIcon("java")
   case Python extends UiIcon("python", logo = true)
+  case Scala extends UiIcon("scala", logo = true)
   case Snap extends UiIcon("snap", logo = true)
   case Blocks extends UiIcon("blocks")
   case Function extends UiIcon("function")
@@ -169,6 +170,7 @@ object UiIcon {
   def of(language: ProgrammingLanguage): UiIcon = LanguageProfile.mark(language) match {
     case LanguageMark.Java => Java
     case LanguageMark.Python => Python
+    case LanguageMark.Scala => Scala
     case LanguageMark.Snap => Snap
     case LanguageMark.Blocks => Blocks
     case LanguageMark.Source => Source

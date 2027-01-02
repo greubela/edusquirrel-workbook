@@ -6,7 +6,7 @@ import scala.scalajs.js
 import CodeMirrorApi.*
 
 private[evadid] object CodeMirrorHighlighting {
-  // Words of every highlighted language (Python, Java, C/C++ of Arduino) left unmarked: not SourceNames.reservedWords,
+  // Words of every highlighted language (Python, Java, Scala, C/C++ of Arduino) left unmarked: not SourceNames.reservedWords,
   // which holds only the languages programs are written in.
   private val reservedIdentifiers = Set(
     "if", "else", "elif", "for", "while", "do", "switch", "case", "default", "break", "continue", "return",
@@ -16,7 +16,8 @@ private[evadid] object CodeMirrorHighlighting {
     "def", "import", "from", "as", "pass", "and", "or", "not", "in", "is", "with", "try", "except",
     "finally", "raise", "yield", "lambda", "global", "nonlocal", "assert", "async", "await",
     "self", "cls", "new", "delete", "this", "using", "namespace", "template", "typename", "virtual",
-    "override", "inline", "extern", "auto", "include", "define", "ifdef", "ifndef", "endif"
+    "override", "inline", "extern", "auto", "include", "define", "ifdef", "ifndef", "endif",
+    "object", "val", "var", "extends", "trait", "then", "match", "catch", "throw", "sealed", "abstract", "final"
   )
   private val accentIdentifiers = Set("HIGH", "LOW", "INPUT", "OUTPUT", "INPUT_PULLUP", "LED_BUILTIN")
 
@@ -45,12 +46,19 @@ private[evadid] object CodeMirrorHighlighting {
     }
   }
 
+  // Parsers name the nodes `LineComment` and `StringLiteral`, line-by-line modes `comment` and `string`.
+  private def isComment(node: SyntaxNode): Boolean = node.name.toLowerCase.contains("comment")
+
+  private def isText(node: SyntaxNode): Boolean = node.name.toLowerCase match {
+    case "charliteral" | "character" => true
+    case name => name.contains("string")
+  }
+
   private def isInCommentOrString(state: State, position: Int): Boolean = {
     var node: SyntaxNode | Null = Libraries.syntaxTree(state).resolveInner(position, -1)
     while (node != null) {
       val current = node.asInstanceOf[SyntaxNode]
-      val name = current.name
-      if (name == "CharLiteral" || name.contains("Comment") || name.contains("String")) return true
+      if (isComment(current) || isText(current)) return true
       node = current.parent
     }
     false
@@ -72,7 +80,7 @@ private[evadid] object CodeMirrorHighlighting {
       if styleComments then Libraries.syntaxTree(view.state).iterate(js.Dynamic.literal(
         from = visible.from, to = visible.to,
         enter = ((node: SyntaxNode) => {
-          if node.name.contains("Comment") then {
+          if isComment(node) then {
             val from = math.max(node.from, visible.from)
             val to = math.min(node.to, visible.to)
             if from < to then ranges.push(Libraries.Decoration.mark(js.Dynamic.literal(`class` = "cm-comment")).range(from, to))

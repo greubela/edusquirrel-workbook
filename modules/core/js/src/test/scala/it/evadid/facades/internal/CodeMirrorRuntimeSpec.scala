@@ -4,7 +4,7 @@ import it.evadid.core.util.browser.Polling.pollUntil
 import com.raquo.airstream.state.Var
 import it.evadid.facades.CodeMirror.{CodeMirrorHandle, EditorConfig, Flowchart, FlowchartRow, FlowchartSlice}
 import it.evadid.facades.CodeMirrorSuite
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, C, Cpp, Java, ProgrammingLanguage, Python, Rust, SQL}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, C, Cpp, Java, ProgrammingLanguage, Python, Rust, SQL, Scala}
 import it.evadid.vm.conversion.views.CodeCompletion
 import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
@@ -103,10 +103,11 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     }
   }
 
-  test("Enter indents unfinished Python and Java functions without a complete syntax tree") {
+  test("Enter indents unfinished Python, Java and Scala functions without a complete syntax tree") {
     withLibraries { libs =>
       Seq((Python, "def draw():", "def draw():\n    "),
-        (Java, "void draw() {", "void draw() {\n    \n}")).foreach { (language, source, expected) =>
+        (Java, "void draw() {", "void draw() {\n    \n}"),
+        (Scala, "def draw(): Unit = {", "def draw(): Unit = {\n    \n}")).foreach { (language, source, expected) =>
         val parent = host()
         val handle = editor(parent, source, language)
         try {
@@ -373,6 +374,23 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
       assertEquals(tree(C, "int x;"), tree(ArduinoC, "int x;"))
       assert(tree(Python, "x = 1").contains("AssignStatement"))
       assert(!tree(Rust, "x = 1").contains("AssignStatement"), tree(Rust, "x = 1"))
+      Future.unit
+    }
+  }
+
+  test("Scala keeps the colours of comments and texts and folds a function's block") {
+    withLibraries { libs =>
+      val parent = host()
+      val source = "def go(): Unit = {\n    print(\"on\") // off\n}\n"
+      val handle = editor(parent, source, Scala)
+      try {
+        assertEquals(parent.querySelectorAll(".cm-plain-name, .cm-accent-name").toSeq.map(_.textContent)
+          .filter(Set("on", "off", "def")), Seq.empty)
+        handle.fold(js.Array(js.Dynamic.literal(from = 0, to = source.length)))
+        assertEquals(parent.querySelectorAll(".cm-foldPlaceholder").length, 1)
+        handle.unfoldAll()
+        assertEquals(parent.querySelectorAll(".cm-foldPlaceholder").length, 0)
+      } finally handle.destroy()
       Future.unit
     }
   }

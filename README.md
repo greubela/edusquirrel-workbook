@@ -131,7 +131,7 @@ pages at `http://localhost:8000/homepage/` and the backend on port 9000 against 
 (`--pages-only` without backend, `--skip-build`, more in its header and the [deployment guide](docs/workflow/deployment.md#local-backend)).
 To serve only the repository's pages after a build, run `node tools/dev/serve-site.mjs` in the repository root (port
 8000). A plain file server such as `python -m http.server` answers the page addresses
-(`homepage/workbook/<id>/` and so on) with 404, because it does not deliver `app.html` for them. The npm `build` command runs `sbt buildJS`, updating both published browser artifacts. The client loads CodeMirror from the vendored `resources/programs/20261211CodeMirror/codemirror.js`, which no build regenerates ([update procedure](docs/architecture/browser-startup-loading.md#ownership)).
+(`homepage/workbook/<id>/` and so on) with 404, because it does not deliver `app.html` for them. The npm `build` command runs `sbt buildJS`, updating both published browser artifacts. The client loads CodeMirror from the vendored `resources/programs/20270102CodeMirror/codemirror.js`, which no build regenerates ([update procedure](docs/architecture/browser-startup-loading.md#ownership)).
 
 Useful artifact tasks:
 

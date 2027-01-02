@@ -233,8 +233,17 @@ private[evadid] object CodeMirrorRuntime {
     case AppLanguage.JavaScript => Libraries.javascript()
     // Python's tree is reliable enough to re-indent `else:` and the like as they are typed.
     case AppLanguage.Python => js.Array[Extension](Libraries.python(), Libraries.indentOnInput())
+    case AppLanguage.Scala => js.Array[Extension](Libraries.StreamLanguage.define(Libraries.scala), Libraries.foldService.of(foldedBlock))
     case AppLanguage.SnapLanguage | AppLanguage.Rust | AppLanguage.Lisp | AppLanguage.EvaLanguage => js.Array[Extension]()
   }
+
+  /** The block that a line's last open brace starts, up to its closing brace. */
+  private val foldedBlock: js.Function3[State, Int, Int, js.Any] = (state, lineStart, lineEnd) =>
+    Option(state.doc.sliceString(lineStart, lineEnd).lastIndexOf("{")).filter(_ >= 0).map(lineStart + _)
+      .flatMap(open => Option(Libraries.matchBrackets(state, open, 1)).map(_.asInstanceOf[BracketMatch])
+        .flatMap(_.end.toOption).filter(_.from > lineEnd)
+        .map(close => js.Dynamic.literal(from = open + 1, to = close.from)))
+      .orNull
 
   private def isPython(language: ProgrammingLanguage): Boolean = language == AppLanguage.Python
 

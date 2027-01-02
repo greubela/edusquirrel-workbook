@@ -291,6 +291,16 @@ object CodeMirror {
 
       def java(): Extension = js.native
 
+      /** The line-by-line mode for Scala, which has no parser of its own in CodeMirror. */
+      val scala: js.Object = js.native
+
+      val StreamLanguage: StreamLanguageFactory = js.native
+      /** Ranges to fold, asked for a line's start and end, in languages whose mode builds no tree. */
+      val foldService: Facet[js.Function3[State, Int, Int, js.Any]] = js.native
+
+      /** The bracket that closes or opens the one at `position`, searching in direction `dir`. */
+      def matchBrackets(state: State, position: Int, dir: Int): BracketMatch | Null = js.native
+
       def sql(config: js.Object): Extension = js.native
 
       def gutter(config: js.Object): Extension = js.native
@@ -312,6 +322,14 @@ object CodeMirror {
         * the document after it), which skip the change filters.
         */
       val transactionFilter: Facet[js.Function1[Transaction, js.Any]] = js.native
+    }
+
+    @js.native trait StreamLanguageFactory extends js.Object {
+      def define(mode: js.Object): Extension = js.native
+    }
+
+    @js.native trait BracketMatch extends js.Object {
+      val end: js.UndefOr[VisibleRange] = js.native
     }
 
     @js.native trait ViewFactory extends js.Object {
@@ -501,7 +519,7 @@ object CodeMirror {
     * stays in the browser's module cache, so the next attempt is quick.
     */
   private lazy val runtime = NativeRuntime(
-    Seq(NativeResource.Module(FetchFromRemote.resourceUrl("programs/20261211CodeMirror/codemirror.js"), deadlineMillis = 15000)),
+    Seq(NativeResource.Module(FetchFromRemote.resourceUrl("programs/20270102CodeMirror/codemirror.js"), deadlineMillis = 15000)),
     () => Api.available, results => results.headOption.filter(_ => !Api.available).foreach { module =>
       val libraries = js.Dynamic.literal()
       js.Object.keys(module.asInstanceOf[js.Object]).foreach(key => libraries.updateDynamic(key)(module.asInstanceOf[js.Dynamic].selectDynamic(key)))

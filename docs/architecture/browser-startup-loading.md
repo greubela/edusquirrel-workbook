@@ -31,7 +31,7 @@ Page startup owns scheduling and configuration. Facades declare their native cod
 `NativeRuntime` (compatibility patches included) and create native handles; all of it is
 loaded through `FetchFromRemote.getAsResource`, which fetches in parallel, runs in order and
 retries failed loads ([native dependency loading](native-dependency-loading.md)). CodeMirror imports one vendored
-module, `resources/programs/20261211CodeMirror/codemirror.js`: a third-party file
+module, `resources/programs/20270102CodeMirror/codemirror.js`: a third-party file
 like Snap's and JSXGraph's, which nothing in this repository builds. It ends in `.js`, not
 `.mjs`: some static servers (such as Python's `http.server` on Windows) send `.mjs` as
 `text/plain`, which browsers refuse for module scripts. Its header lists
