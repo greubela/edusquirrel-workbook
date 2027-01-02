@@ -31,9 +31,11 @@ private[pythoncode] final case class PythonScope(declared: Set[String], classVar
 }
 
 /** How Python spells the program's names: entities in the human language (snake case), types and classes. `classes`
-  * are the program's classes whose source has no shared form, which a plain call names as a class (`Box()`).
+  * are the program's classes whose source has no shared form, which a plain call names as a class (`Box()`); names of
+  * `kept` are spelled as the program has them ([[it.evadid.vm.conversion.writing.KeptNames]]).
   */
-private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classes: Set[String] = Set.empty, functions: Set[String] = Set.empty) {
+private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classes: Set[String] = Set.empty, functions: Set[String] = Set.empty,
+    kept: Set[String] = Set.empty) {
   /** The name a plain call of `name` calls: a class of [[classes]], else a function; one the program does not define
     * ([[functions]]: a library's or an undefined one) is named as written, not kept apart.
     */
@@ -42,18 +44,22 @@ private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classe
     else if functions(name.universalInterpretation()) then entityName(name) else styled(name)
 
   /** A name in Python's style, before Python keeps it apart ([[entityName]]). */
-  def styled(name: BeEntityName): String = name.getNameIn(humanLanguage, NamingStyle.SnakeCase)
+  def styled(name: BeEntityName): String =
+    Some(name.spelling(humanLanguage)).filter(kept).getOrElse(name.getNameIn(humanLanguage, NamingStyle.SnakeCase).trim)
 
-  def entityName(name: BeEntityName): String = SourceNames.python(name, humanLanguage)
+  def entityName(name: BeEntityName): String = SourceNames.identifier(styled(name), Python)
 
   def typeName(dataType: BeDataType): String = dataType.formatTypeForDisplay.getInLanguage(Python)
 
   /** A variable as a parameter names it with its hint: `count: int`; in no `scope`, for a message, every class exists. */
   def typed(variable: BeDefineVariable, scope: PythonScope = PythonScope(Set.empty, Set.empty)): String = s"${entityName(variable.name)}: ${hint(variable.variableType, scope)}"
 
-  /** `dataType` as a type hint, quoted where it names a class that does not exist yet: `next: "Node"`. */
+  /** `dataType` as a type hint, quoted where it names a class that does not exist yet: `next: "Node"`. The value of a
+    * function kept as source has no type in the shared tree, which is `Any`.
+    */
   def hint(dataType: BeDataType, scope: PythonScope): String =
-    if dataType.classes.exists(name => scope.later(name.universalInterpretation())) then StringLiteral.quote(typeName(dataType)) else typeName(dataType)
+    if dataType == BeDataType.Unit then typeName(BeDataType.AnyType)
+    else if dataType.classes.exists(name => scope.later(name.universalInterpretation())) then StringLiteral.quote(typeName(dataType)) else typeName(dataType)
 
   def className(name: BeEntityName): String = typeName(BeDataType.ClassType(name))
 
@@ -61,6 +67,13 @@ private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classe
     * public; package-private ones are public by then ([[PythonWritingPatterns.PackageMembersPublic]]).
     */
   def memberName(name: BeEntityName, visibility: BeVisibility): String = PythonMemberVisibility.spelled(entityName(name), visibility)
+}
+
+private[pythoncode] object PythonNames {
+  /** The names of `program`, those of `kept` as written. */
+  def of(program: BeExpression, humanLanguage: HumanLanguage, kept: Set[String] = Set.empty): PythonNames = PythonNames(humanLanguage,
+    program.subtree.collect { case BeExpressionUnsupported.OfClass(name) => name.universalInterpretation() }.toSet,
+    program.subtree.collect { case function: BeDefineFunction if !function.signature.isConstructor => function.signature.universalName }.toSet, kept)
 }
 
 /** Python values: literals, variables, members, calls of functions and intrinsics, operators, text and collection

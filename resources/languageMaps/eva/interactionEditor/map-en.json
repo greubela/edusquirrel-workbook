@@ -757,7 +757,7 @@
   "Message-LibrariesLost": {"template": "Plain source cannot keep the program's libraries: _."},
   "Message-LibraryClassConflict": {"template": "The class _ conflicts with the library _ this program uses; rename the program's own class."},
   "Message-LoopVariableKept": {"template": "Java's loop variable exists only in its loop: _, also used outside it, is set from the counter _ in each pass."},
-  "Message-ModulesNotApart": "The modules cannot be rewritten one by one, as renaming would no longer connect them.",
+  "Message-ModulesNotApart": "The modules cannot be rewritten one by one without changing what the program does.",
   "Message-ModulesClash": {"template": "Several modules define _; rename them before merging the modules."},
   "Message-ModulesMergedInto": {"template": "_ is merged into _ by the _ writer."},
   "Message-ModulesWrittenAs": {"template": "_ is written as _ by the _ writer."},

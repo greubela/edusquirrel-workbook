@@ -111,12 +111,30 @@ class ProgramDownloadSpec extends FunSuite {
       assert(files("main.py").contains("from kreis import Kreis\n") && files("main.py").contains("    kreis = Kreis(3)"), files))
   }
 
-  test("Python modules no import connects are downloaded as typed") {
+  test("source kept as typed names the program's functions as the normalized modules define them") {
+    val uses = "from kreis import flaecheVon, zeichneKreis\n\nergebnis = flaecheVon(2)\nalle = [flaecheVon(k) for k in [1, 2]]\nzeichneKreis(ergebnis)\n"
+    // A list comprehension, a default value and a local named like a variable of another module have no shared form.
+    downloaded(module("kreis.py", "def flaecheVon(r):\n    return  r * r\n\n\ndef zeichneKreis(k, farbe=1):\n    ergebnis  =  k\n    print(ergebnis)\n"), main(uses)).flatMap { files =>
+      assert(files("kreis.py").contains("def flaecheVon(r: int) -> int:\n    return r * r\n") &&
+        files("kreis.py").contains("def zeichneKreis(k, farbe=1):\n    ergebnis = k\n    print(ergebnis)"), files)
+      assert(Seq("import kreis\n", "ergebnis = kreis.flaecheVon(2)\n", "alle = [kreis.flaecheVon(k) for k in [1, 2]]\n", "kreis.zeichneKreis(ergebnis)\n")
+        .forall(files("main.py").contains), files)
+      downloaded(files.toSeq.collect { case (name, text) if name != "turtle.py" => module(name, text.trim) }*).map(again => assertEquals(again, files))
+    }
+  }
+
+  test("Python modules no import connects, or that do not run as one program, are downloaded as typed") {
     Future.traverse(Seq(
       // The variable hides the module whose function the program calls.
       Seq(circle, main("from kreis import *\nkreis = Kreis(3)\nzeichneKreis(kreis)\n")),
       // One program cannot tell functions of one name apart.
       Seq(circle, main("from kreis import *\nx  =  Kreis(3)\n"), module("offen.py", "def zeichneKreis(k):\n    pass")),
+      // Each module has a variable of its own by one name.
+      Seq(module("kreis.py", "wert  =  2.5"), main("import kreis\nwert  =  7\nprint(wert)")),
+      // A module runs code only when it is started itself, or two modules run code.
+      Seq(module("kreis.py", "def zeichne(r):\n    print(r)\nif __name__ == \"__main__\":\n    zeichne(5)"), main("import kreis\nkreis.zeichne( 3 )")),
+      Seq(module("kreis.py", "print( 1 )"), main("import kreis\ndef zeichne():\n    print( 2 )")),
+      Seq(module("a.py", "print( 1 )"), module("b.py", "print( 2 )")),
       // Another module's variable is set.
       Seq(circle, main("import kreis\nkreis.zaehler  =  3\n")),
       // A name is the other module's first, then its own.
@@ -129,10 +147,12 @@ class ProgramDownloadSpec extends FunSuite {
 
   test("each Java class stays in its file, and what normalizing leaves out is named") {
     val java = ProgrammingStateTextBased(Vector("Main.java" -> "class Main {\n    public static void main(String[] args) {\n        Turtle.fd(Helper.twice(5));\n    }\n}",
-      "Helper.java" -> "/* Doubles numbers. */\nclass Helper {\n    static int twice(int x) {\n        return 2 * x;\n    }\n}").map((name, text) =>
+      "Farbe.java" -> "enum Farbe { ROT, BLAU }",
+      "Helper.java" -> "/* Doubles numbers. */\n// Helps.\nclass Helper {\n    static int twice(int x) {\n        return 2 * x;\n    }\n}").map((name, text) =>
       TextBasedProgramModule(ModuleIdPathBased(name), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), text)), Set(KnownDependencies.turtle))
     val normalized = ProgrammingStateConverter.normalization(java).get.state.modules.map(module => module.id.name -> module.text).toMap
-    assert(normalized("Main.java").contains("Turtle.forward(Helper.twice(5))") && normalized("Helper.java").startsWith("class Helper"), normalized)
+    assert(normalized("Main.java").contains("Turtle.forward(Helper.twice(5))") && normalized("Helper.java").startsWith("// Helps.\nclass Helper") &&
+      normalized("Farbe.java").trim == "enum Farbe {\n    ROT, BLAU\n}", normalized)
     ProgramDownload.consequence(java, Java, ProgrammingStateConverter.conversionAnalysis(java, Seq(Java), normalize = true)) match {
       case Some(Consequence.Changes(changes)) => assert(changes.exists(change => change.message.getInLanguage(English) == "Left out: /* Doubles numbers. */" &&
         change.location.exists(_.module.name == "Helper.java")), changes)
